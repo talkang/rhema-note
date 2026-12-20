@@ -1,0 +1,100 @@
+// 레마 노트 (모바일 PWA) — 서비스 워커: 오프라인 캐시
+'use strict';
+
+const VERSION = 'rhema-note-v1.2.41';
+// 캐시 이름에 개정 번호를 붙인다 (같은 버전으로 다시 올릴 때 옛 캐시와 확실히 갈라 새로 받게)
+// v1.2.18: 구글 드라이브 자동 동기화(js/sync.js 추가) · 주요 액션 버튼 #011337 · 기도 탭 활성 필터 #011337 — 새 버전이므로 r1
+// v1.2.19: 오늘의 체크 헤더(✓·0/6)를 아이콘 타일 폭(36px)에 맞춰 가운데 정렬 — ✓ 왼쪽 끝이 이모티콘 박스 왼쪽 시작선과 일치
+// v1.2.19: 같은 버전에 이어 넣은 수정(주간 체크표 색·하단 탭 색·체크 배지 제거·날씨 이모지 크기·만다라트 핵심 칸 색)이 캐시에 남지 않도록 r5로 올림
+// v1.2.20: 버튼·포인트 색상 4종(계절별 네이비·그린·레드·브라운) + 연동 하이라이트(--sky-soft) · 구글 일정 칩/행 연동 · 동기화 반영 시 테마 즉시 적용 — 새 버전이므로 r1
+// v1.2.21: 3번째 글꼴 '연필체'(나눔바른펜, jsDelivr CDN) 추가 · CSP style-src/font-src에 https://cdn.jsdelivr.net 허용 — 새 버전이므로 r1
+// v1.2.22: 그린 테마 색 보정 — 진한 딥 그린 #004D33(누를 때 #003825) · 차분한 세이지 하이라이트 #e4ece8(누를 때 #d6e2dc) — 새 버전이므로 r1
+// v1.2.23: '연필체'를 나눔바른펜 → 개구체(Gaegu, Google Fonts 400·700)로 교체 · CSP style-src/font-src를 fonts.googleapis.com·fonts.gstatic.com으로 변경 — 새 버전이므로 r1
+// v1.2.24: '연필체'를 주소미체(Jusomi, 원작자 무료·상업적 이용 가능)로 교체하고 fonts/Jusomi.woff2를 앱에 내장(Google Fonts 링크 제거, CSP style-src/font-src는 'self'만) — ASSETS에 Jusomi.woff2 추가 · 새 버전이므로 r1
+// v1.2.25: 미니 달력 오늘/선택 날짜 동그라미(.dm-day.sel) — 고정 형광 노랑(#f4e842·#c9a000) → 고른 버튼색(var(--btn-soft-accent)) 테두리·숫자로 연동(네이비·딥 그린·레드·브라운·다크 #f4e842) — 새 버전이므로 r1
+// v1.2.26: 미니 달력 오늘 동그라미(.dm-day.sel) — v1.2.25의 버튼색 연동을 되돌려 형광 노랑 복원(라이트 #f4e842 테두리 + #c9a000 그림자, 다크 0 0 8px rgba(244,232,66,.35)). 주간 하이라이트 띠(.dm-week.this-week)는 var(--sky-soft) 연동 유지 — 새 버전이므로 r1
+// v1.2.27: 오늘 화면 디데이 배지(.dday-badge) — 연베이지(#f7ecc8/#7a5600)·금색 today를 형광 노랑(#f4e842) 바탕 + 진한 글씨(#1c1a14, 다크 #171c18)로 강조(테두리 #e5d825). 지난 디데이(.past)는 은은하게 유지 — 새 버전이므로 r1
+// v1.2.28: 미니 달력 탭 → 달력 → 월간 이동 · 날짜를 누르면 일정 추가(오늘 큰 날짜·주간 왼쪽 날짜·월간 선택 날짜 한 번 더·체크표 요일 헤더·상세 날짜 헤더) · 더보기 → 내 구글 캘린더 연결(.ics 불러오기·3단계 안내·기본 내장 캘린더 표시 켜기/끄기·내 .ics 일정 개수/지우기) — 새 버전이므로 r1
+// v1.2.29: 하단 7탭(설교 탭 추가 · 펼친 성경 선 아이콘) · 설교노트 탭(일자·본문·설교자·제목·긴 내용·적용/깨달은 점 박스, 검색, 읽기/수정/삭제 창) · 달력 월간 점·상세·주간 행 & 오늘 화면 설교 카드 연동 · 꿈 기록도 날짜로 달력(월간 점·상세·주간 행)과 연결(Store.dreamsOn · DreamView.openView) · js/views-sermon.js 추가 · 빠른 입력 ＋ 설교노트 쓰기 — 새 버전이므로 r1
+// v1.2.30: 태블릿·가로 화면 꽉 찬 레이아웃 — 760px 이상 앱 폭 제한(max-width 540px) 해제·종이색 전체 배경·탭바 100% + 아이콘 820px 가운데·날짜 카드 확대·오늘 체크 가로 타일 · 900px 이상 오늘 2단(일일 기록·체크 | 토라포션·일정·할 일)·설교/기도/꿈/회의록/더보기 2열 · 960px 이상 달력 왼쪽 달력 | 오른쪽 선택 날짜 상세 2단 — 모바일(390·360px) 레이아웃 변경 없음(display:contents) · 새 버전이므로 r1
+// v1.2.31: 모든 팝업(모달) 입력창·강조 색상 테마 연동 — 모달 입력창 평소 옅은 테마 틴트(color-mix 45%)·포커스 var(--sky-soft) · 설교노트/꿈 읽기·쓰기 강조 박스(.sf-apply-box·.sv-apply·.sc-apply·.si-apply)와 절기 안내(.tp-fest) 금색 고정 → var(--sky-soft)·var(--btn-soft-accent) · 적용 textarea 포커스 덮어쓰기 수정 · input[type=password] 포함 · 다크 구글 배지 하드코딩 남청 제거 — 새 버전이므로 r1
+// v1.2.31(추가): 글씨 크기 조절(− 100% ＋) — 더보기 → 테마 → 글씨 크기 · settings.fontScale(85~130, 5% 단위, 기본 100) · html data-font-scale·--font-scale · css 모든 font-size calc(Npx * var(--font-scale, 1)) (상단바·탭바·날짜 카드 고정) — 새 버전이므로 r1
+// v1.2.33: 더보기 → 📖 토라포션 성경 본문 (내 성경 TXT 불러오기 · 기본 본문으로 되돌리기 · js/torah-bible.js 추가 · IndexedDB 저장) — 새 버전이므로 r1
+// v1.2.32: 글씨 크기 최대 130% → 200% 확장 · 두 손가락 핀치 줌(어디서든 85~200% 실시간 조절·손 뗄 때 저장·토스트 1회) · 고배율(150~200%) 레이아웃 넘침 보정 · body touch-action pan-x pan-y로 브라우저 기본 핀치 확대 차단 — 새 버전이므로 r1
+// v1.2.34: 설교노트 표시 순서 통일(오늘·설교 탭·달력 상세·주간 행·읽기 창 — 1줄 본문 → 2줄 제목 (설교자 이름)) · 돌아보기 진행 막대 테마색 통일 · 오늘의 체크 헤더(✓ n/m) → 돌아보기 이동 — 새 버전이므로 r1
+// v1.2.36: 할 일 A·B·C 커스텀 드롭다운(A · 매우중요 / B · 중요 / C · 보통 · 테마 팝오버 · 바깥/ESC 닫힘 · 화살표 키) · A>B>C 배지·버튼을 테마 버튼색에 맞춤(다크 포함) · 오늘 큰 날짜 ＋ 힌트 삭제 · 달력 → 주간 날짜·빈 칸·요일 헤더 클릭 시 일정 추가(일정 칩은 상세/고치기) — 새 버전이므로 r1
+// v1.2.37: 감사·오늘 기록 입력칸 공간 확보(최소 3~4줄 + auto-resize · 수입·지출과 여유 간격) · 더보기 → 🙏 감사 모아보기(일자별 감사 기록·전체/이번 달·검색·날짜로 이동) · 토라포션 '이번 주 안식일' 표기 삭제 — 새 버전이므로 r1
+// v1.2.35: 수면시간 😴 아이콘·시간 배지 누르면 수면시간 선택 창(SleepPicker) — 7.0h 기본값 · 빠른 선택 칩 즉시 저장 · −/＋ 0.5시간 · '기록 지우기(체크 해제)' · 주간 체크표 수면 칸도 같은 창 · 오늘 화면 하단 여유(padding-bottom 56px) — 새 버전이므로 r1
+// v1.2.38: 뒤로가기(Back) 종료 확인 — 루트 가드 히스토리(pushState·popstate) · 열린 모달/시트/드롭다운/토라포션 본문/날씨 팝오버는 먼저 닫고 가드 복원 · 기본 화면 뒤로가기는 '레마 노트를 종료할까요?' 확인 창(취소·바깥·ESC 닫기 · 종료 history.back()) — 새 버전이므로 r1
+// v1.2.39: 구글 캘린더 일정 갱신 — 2026-12-19 ~ 2028-12-31 구간을 최신 조회 1,607건으로 교체(새벽예배 · 강현주전도사/ 김승연권사 · 담임목사님 부부 보바스팀 식사 3건 추가 · 변경/삭제 0) · 모두 1,695건 — 새 버전이므로 r1
+// v1.2.40: 오늘 화면 토라포션 제목 옆 날짜('12월 26일 (토)' · '오늘 · …') 삭제 · 본문 읽기 창 헤더의 날짜 표기도 삭제(주차·포션·다음 주 정보는 유지) — 새 버전이므로 r1
+// v1.2.41: 상단 머리글 '오늘' 버튼을 정중앙 형광 노랑 박스+검정 글씨로 배치 · 실행 중 날짜 변경 자동 추적(syncDayRollover — 매분·visibilitychange·focus) — 새 버전이므로 r1
+const CACHE = VERSION + '-r1';
+const ASSETS = [
+  './', './index.html', './manifest.json?v=1.2.41', './css/style.css?v=1.2.41',
+  './js/data.js?v=1.2.41', './js/util.js?v=1.2.41', './js/lectionary.js?v=1.2.41', './js/torah-data.js?v=1.2.41', './js/torah-bible.js?v=1.2.41', './js/torah.js?v=1.2.41', './js/google-calendar.js?v=1.2.41', './js/store.js?v=1.2.41', './js/sync.js?v=1.2.41', './js/ui.js?v=1.2.41',
+  './js/views-shared.js?v=1.2.41', './js/views-sermon.js?v=1.2.41', './js/views-today.js?v=1.2.41', './js/views-calendar.js?v=1.2.41', './js/views-ministry.js?v=1.2.41', './js/views-more.js?v=1.2.41', './js/app.js?v=1.2.41',
+  './fonts/GowunBatang-Regular.woff2', './fonts/GowunBatang-Bold.woff2', './fonts/GowunDodum.woff2', './fonts/Jusomi.woff2',
+  './icons/icon-192.png?v=1.2.41', './icons/icon-512.png?v=1.2.41', './icons/icon-maskable-192.png?v=1.2.41', './icons/icon-maskable-512.png?v=1.2.41', './icons/apple-touch-icon.png?v=1.2.41'
+];
+
+self.addEventListener('install', (e) => {
+  // GitHub Pages의 HTTP 캐시(max-age=600)를 건너뛰고 새 파일을 받아 캐시에 넣는다
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => Promise.all(ASSETS.map((url) =>
+        fetch(new Request(url, { cache: 'reload' })).then((res) => {
+          if (!res.ok) throw new Error('캐시 실패: ' + url + ' (' + res.status + ')');
+          return c.put(url, res);
+        })
+      )))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    const old = keys.filter((k) => k !== CACHE);
+    await Promise.all(old.map((k) => caches.delete(k)));
+    await self.clients.claim();
+    // v1.2.9: 새 서비스 워커가 활성화될 때 열려 있는 화면을 자동으로 새로고침(navigate)하던 코드를 뺐다.
+    // 그 새로고침 때문에 메인 화면에 들어온 뒤 스플래시(아이콘+글씨)가 다시 짧게 떠 오르는 일이 생겼다.
+    // 새 버전은 다음에 앱을 열 때 자연스럽게 적용된다.
+  })());
+});
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  // v1.2.12: 같은 origin(우리 앱 파일)만 가로챈다 — 날씨 자동 조회(api.open-meteo.com) 같은 외부 요청은
+  // 서비스 워커가 건드리지 않고 브라우저가 그대로 보낸다(오프라인·차단 시에도 SW 쪽 오류 없음).
+  if (url.origin !== self.location.origin) return;
+
+  // 화면(index.html)은 온라인이면 새로 받고, 오프라인이면 캐시로
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(new Request(req.url, { cache: 'no-store' })).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put('./index.html', copy));
+        return res;
+      }).catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // 정적 파일은 지금 버전 쿼리와 정확히 같은 캐시 먼저, 없으면 받아서 저장
+  e.respondWith(
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
+        if (res && res.ok && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match('./index.html'));
+    })
+  );
+});

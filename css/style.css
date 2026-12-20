@@ -1,0 +1,1358 @@
+/* 레마 노트 (모바일 PWA) — 종이 수첩 느낌의 한 손 플래너 */
+@font-face { font-family: 'Gowun Batang'; src: url(../fonts/GowunBatang-Regular.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Gowun Batang'; src: url(../fonts/GowunBatang-Bold.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Gowun Dodum'; src: url(../fonts/GowunDodum.woff2) format('woff2'); font-display: swap; }
+/* v1.2.24: 3번째 글꼴 '연필체' — 주소미체(Jusomi, 둘기마요, 손글씨·연필 느낌)를 앱에 직접 내장한다.
+   fonts/Jusomi.woff2(원본 TTF 1.9MB → WOFF2 478KB)를 같은 origin에서 불러와 외부 CDN·Google Fonts가 필요 없고,
+   sw.js ASSETS에 넣어 오프라인에서도 바로 뜬다. 글꼴이 없는 글자(히브리어 원어 등)는 뒤의 산세리프로 넘어간다. */
+@font-face { font-family: 'Jusomi'; src: url(../fonts/Jusomi.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+
+:root {
+  --paper: #fbf8f1; --grid: #e6ddcc; --frame: #6b4a34;
+  --ink: #2b2620; --ink-2: #62594e; --ink-3: #91877a; --line: #e3d9c7;
+  --accent: #2f6b4f; --accent-soft: #e2efe6;
+  --sky-soft: #e4effb; /* v1.2.15: 백업·가계부 잠금 버튼의 옅은 하늘색 하이라이트(오늘 일정 구글 하이라이트 계열) · v1.2.20: 버튼색(btnColor)에 맞춰 연동 */
+  --sky-soft-active: #d3e5f8; /* v1.2.20: 연동 하이라이트를 누를 때 */
+  --btn-soft-accent: #011337; --btn-soft-accent-active: #0b2558; --btn-soft-accent-ink: #ffffff; /* v1.2.18: 주요 액션 버튼 색 — 진한 남색(#011337, 사용자 견본 RGB(1,19,55)) · v1.2.20: 버튼색(btnColor) 4종 */
+  --A: #b3372b; --B: #c07a12; --C: #2f6f9f; --church: #6b3fa0;
+  /* v1.2.36: 할 일 우선순위 A·B·C 색 — 고른 버튼색 테마(--btn-soft-accent)·하이라이트(--sky-soft)에 맞춰 A(진한 테마색) > B(중간 톤) > C(은은한 테마색) 위계 */
+  --pri-a-bg: var(--btn-soft-accent); --pri-a-fg: var(--btn-soft-accent-ink);
+  --pri-b-bg: color-mix(in srgb, var(--btn-soft-accent) 78%, var(--sky-soft)); --pri-b-fg: var(--btn-soft-accent-ink);
+  --pri-c-bg: var(--sky-soft); --pri-c-fg: var(--btn-soft-accent); --pri-c-line: color-mix(in srgb, var(--btn-soft-accent) 34%, transparent);
+  --pri-a-ink: var(--btn-soft-accent); --pri-b-ink: color-mix(in srgb, var(--btn-soft-accent) 72%, var(--ink-3)); --pri-c-ink: color-mix(in srgb, var(--btn-soft-accent) 46%, var(--ink-3));
+  --card: rgba(255, 255, 255, .62);
+  --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", Roboto, sans-serif; /* v1.2.21: 산세리프 대체 글꼴 묶음(시스템 폰트·연필체 fallback) · v1.2.24: 주소미체(Jusomi) fallback */
+  --title-font: 'Gowun Batang', 'Batang', serif;
+  --body-font: 'Gowun Dodum', 'Malgun Gothic', sans-serif;
+  --tab-h: 60px; --top-h: 48px;
+  --font-scale: 1; /* v1.2.31: 글씨 크기 배율 — 더보기 → 테마 → 글씨 크기(− 100% ＋, 85~130% · 5% 단위) · v1.2.32: 최대 200% 확장 + 두 손가락 핀치 줌 */
+}
+/* v1.2.13: 더보기 → 테마 → 글꼴 '시스템 폰트' — 기기 기본 글꼴로 앱 전체(스플래시·본문·입력창·버튼)를 쓴다 */
+:root[data-font="system"] {
+  --title-font: var(--font-sans);
+  --body-font: var(--font-sans);
+}
+/* v1.2.21: 더보기 → 테마 → 글꼴 '연필체' · v1.2.23: 개구체(Gaegu) · v1.2.24: 주소미체(Jusomi, 손글씨·연필 느낌) 내장으로 교체
+   제목·본문·입력창·버튼을 주소미체로 바꾼다. 글꼴에 없는 글자는 var(--font-sans)로 넘어가고,
+   미니 달력 숫자(.dm-day)와 토라포션 히브리어 원어(.tp-he·.tp-d-he)는
+   작은 크기에서도 또렷하고 정렬이 흐트러지지 않도록 산세리프를 그대로 쓴다. */
+:root[data-font="pencil"] {
+  --title-font: 'Jusomi', var(--font-sans);
+  --body-font: 'Jusomi', var(--font-sans);
+}
+/* v1.2.24: 주소미체는 개구체보다 글자 폭이 넓고 작은 크기에서도 또박또박 보여 zoom은 적용하지 않는다(1.00) */
+:root[data-font="pencil"] .view { zoom: 1; }
+:root[data-font="pencil"] .dm-day,
+:root[data-font="pencil"] .tp-he,
+:root[data-font="pencil"] .tp-d-he { font-family: var(--font-sans); }
+/* v1.2.20: 버튼·포인트 색상 4종(계절별) — 라이트·종이색 테마 7종에서 주요 버튼(--btn-soft-accent)과
+   연동 하이라이트(--sky-soft: 오늘 일정 칩/행·내역 보기·백업·잠금·동기화 버튼)를 함께 바꾼다.
+   v1.2.24: 앱 전체의 옅은 하이라이트(달력 주간 오늘 행·주간 루틴표 오늘 헤더·월간 선택/오늘 칸·회의록 선택 행·기도/꿈 배지·포커스/활성 배경 등)도 모두 --sky-soft로 연결했다.
+   다크 테마(:root[data-dark="1"], 아래)에서는 형광 노랑·어두운 남청을 그대로 유지한다. */
+:root[data-btn-color="navy"] {
+  --btn-soft-accent: #011337; --btn-soft-accent-active: #0b2558; --btn-soft-accent-ink: #ffffff;
+  --sky-soft: #e4effb; --sky-soft-active: #d3e5f8;
+}
+:root[data-btn-color="green"] {
+  /* v1.2.22: 사용자 요청 — 메뉴색을 더 진하게(딥 포레스트 그린 #004D33), 하이라이트는 채도를 낮춘 차분한 세이지 그레이(#e4ece8) */
+  --btn-soft-accent: #004D33; --btn-soft-accent-active: #003825; --btn-soft-accent-ink: #ffffff;
+  --sky-soft: #e4ece8; --sky-soft-active: #d6e2dc;
+}
+:root[data-btn-color="red"] {
+  --btn-soft-accent: #7E1924; --btn-soft-accent-active: #65131c; --btn-soft-accent-ink: #ffffff;
+  --sky-soft: #f7e7e9; --sky-soft-active: #efd5d9;
+}
+:root[data-btn-color="brown"] {
+  --btn-soft-accent: #5A3E36; --btn-soft-accent-active: #47302a; --btn-soft-accent-ink: #ffffff;
+  --sky-soft: #f2ebe5; --sky-soft-active: #e6dcd3;
+}
+/* v1.2.31: 글씨 크기 조절 — 더보기 → 테마 → 글씨 크기(− 100% ＋, 5%씩 최소 85% ~ 최대 200%, 기본 100% · v1.2.32 최대 200%)
+   js/app.js의 applyFont()가 settings.fontScale에 맞춰 html의 --font-scale·data-font-scale을 바꾼다.
+   css 안의 모든 font-size 값이 calc(Npx * var(--font-scale, 1))로 되어 있어, --font-scale만 바꾸면
+   본문·입력창·설교노트·기도·꿈·일정·팝업 글씨가 함께 조절된다.
+   상단바·하단 탭바·날짜 카드(미니 달력·큰 날짜)·＋ 버튼은 레이아웃이 깨지지 않도록 100%(=1)로 고정한다. */
+.topbar, .tabbar, .datecard, .fab { --font-scale: 1; }
+:root[data-dark="1"] {
+  --paper: #171c18; --grid: #2a332e; --frame: #0d120f;
+  --ink: #e4ebe5; --ink-2: #aebbb2; --ink-3: #7d8c82; --line: #34423a;
+  --accent: #6cc290; --accent-soft: #24382c;
+  --sky-soft: #1f3044; --sky-soft-active: #2e455e; /* v1.2.15: 다크 테마 — 어두운 남청 하이라이트 · v1.2.20: 버튼색 선택과 무관하게 유지 */
+  --btn-soft-accent: #f4e842; --btn-soft-accent-active: #e0d53a; --btn-soft-accent-ink: #171c18; /* v1.2.17: 다크 테마 주요 액션 버튼 — 형광 노랑 유지·통일 */
+  --A: #ef7b6e; --B: #e0a94b; --C: #7fb4e6; --church: #c7a6f2;
+  --pri-b-bg: color-mix(in srgb, var(--btn-soft-accent) 58%, var(--paper)); --pri-b-fg: var(--btn-soft-accent-ink);
+  --pri-c-line: color-mix(in srgb, var(--btn-soft-accent) 55%, transparent);
+  --pri-b-ink: color-mix(in srgb, var(--btn-soft-accent) 70%, var(--ink-3)); --pri-c-ink: color-mix(in srgb, var(--btn-soft-accent) 45%, var(--ink-3));
+  --card: rgba(255, 255, 255, .045);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+/* v1.2.9: 안드로이드 시스템 바(하단 내비게이션 바·상태 바) 영역이 앱 종이색으로 물들지 않게 검정 바탕 — 앱 화면(#app)은 종이색 그대로 */
+html { background: #000; }
+body { font-family: var(--body-font); color: var(--ink); background: #000; font-size: calc(14px * var(--font-scale, 1)); line-height: 1.5; overflow: hidden; }
+/* v1.2.32: 두 손가락 핀치 줌 — 브라우저 기본 핀치 확대(pinch-zoom)는 막고, 1손가락 가로·세로 스크롤(pan-x pan-y)은 그대로 둔다.
+   JS(PinchZoom)는 두 손가락일 때만 touchmove를 preventDefault하고 글씨 크기(85~200%)를 바꾼다.
+   touch-action은 스크롤 컨테이너(.view·.mbody·.wk-wrap 등)에서 계산되므로 스크롤 컨테이너에도 함께 지정한다. */
+html, body, .app, .view, .wk-wrap, .modal-back, .modal, .mbody, .sheet, textarea { touch-action: pan-x pan-y; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3 { font-family: var(--title-font); margin: 0; }
+img { max-width: 100%; }
+.hidden { display: none !important; }
+.muted { color: var(--ink-3); }
+.small { font-size: calc(12px * var(--font-scale, 1)); }
+.grow { flex: 1; min-width: 0; }
+.spacer { flex: 1; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.block { display: block; }
+.empty { text-align: center; color: var(--ink-3); padding: 18px 10px; line-height: 1.6; }
+
+/* ── 앱 틀 (폴드·태블릿에서는 가운데 정렬) ── */
+/* v1.2.11: 앱(#app)은 하단 시스템 내비게이션 바(safe-area-inset-bottom) 위까지만 차지하고,
+   그 아래 띠는 html/body의 검정(#000)이 그대로 보이게 한다 — 시스템 바가 종이색을 비춰 황토색으로 보이지 않도록. */
+.app { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 540px; height: 100vh; height: calc(100dvh - env(safe-area-inset-bottom, 0px)); margin: 0 auto; background: var(--paper); overflow: hidden; }
+@media (min-width: 560px) { .app { box-shadow: 0 0 50px rgba(0, 0, 0, .35); } }
+
+/* v1.2.41: 상단바 3열 그리드 — 왼쪽 레마 노트(.brand) · 정중앙 오늘 버튼(#btnToday) · 오른쪽 날짜(#topDate).
+   #btnToday가 hidden(display:none)일 때도 가운데 auto 열은 0폭으로 남아 날짜는 오른쪽 끝에 고정된다. */
+.topbar { flex: none; height: var(--top-h); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 8px; padding: 0 12px; background: var(--frame); color: #f3ece1; padding-top: env(safe-area-inset-top); box-sizing: content-box; }
+.brand { grid-column: 1; justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.brand img { width: 30px; height: 30px; border-radius: 4px; flex: none; background: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, .30), 0 1px 3px rgba(0, 0, 0, .28); }
+.brand-name { font-family: var(--title-font); font-weight: 700; font-size: calc(16px * var(--font-scale, 1)); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-date { grid-column: 3; justify-self: end; font-size: calc(12px * var(--font-scale, 1)); color: rgba(246, 239, 226, .78); white-space: nowrap; }
+/* v1.2.41: 오늘 버튼 — 어떤 상단바 프레임 색 위에서도 한눈에 띄는 형광 노랑 박스 + 검정 글씨 */
+.top-btn { grid-column: 2; justify-self: center; border: 0; border-radius: 6px; padding: 5px 14px; background: #ffee33; color: #111111; font-size: calc(12px * var(--font-scale, 1)); font-weight: 800; line-height: 1.25; letter-spacing: -.01em; white-space: nowrap; box-shadow: 0 1px 4px rgba(0, 0, 0, .28); }
+.top-btn:active { background: #e9d81f; }
+
+.view { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: calc(var(--tab-h) + 28px); scrollbar-width: none; }
+.view::-webkit-scrollbar, .wk-wrap::-webkit-scrollbar { display: none; }
+.wk-wrap { scrollbar-width: none; }
+.view-inner { min-height: 100%; }
+.page { display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 18px; }
+.section { margin: 0; }
+
+/* v1.2.14: 큰 카드(.card·.datecard) 외곽 테두리·그림자 삭제 — 페이지 종이 배경(var(--paper))과 하나로 어우러지고, 구분은 섹션 제목 밑 가로선(border-bottom)으로만 */
+.card { background: transparent; border: 0; border-radius: 4px; padding: 12px 14px; }
+.card .card { background: transparent; }
+.section-head { display: flex; align-items: center; gap: 7px; padding-bottom: 7px; margin-bottom: 8px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.section-head h3 { font-size: calc(15px * var(--font-scale, 1)); font-weight: 700; white-space: nowrap; }
+.section-head .hint { color: var(--ink-3); font-size: calc(11px * var(--font-scale, 1)); }
+.section-head .spacer { flex: 1; }
+
+/* ── 공통 단추·표시 ── */
+.btn { border: 0; background: color-mix(in srgb, var(--paper) 78%, transparent); border-radius: 4px; padding: 7px 12px; font-size: calc(13px * var(--font-scale, 1)); color: var(--ink); white-space: nowrap; }
+.btn:active { background: var(--sky-soft); transform: translateY(1px); }
+.btn.sm { padding: 5px 9px; font-size: calc(12px * var(--font-scale, 1)); border-radius: 4px; }
+.btn.icon { padding: 4px 10px; font-size: calc(17px * var(--font-scale, 1)); line-height: 1.2; }
+.btn.dark, .btn.accent { background: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); border-color: var(--btn-soft-accent); } /* v1.2.17: 주요 액션 버튼을 부드러운 스틸 블루로 통일 */
+.btn.dark:active, .btn.accent:active { background: var(--btn-soft-accent-active); }
+@media (hover: hover) { .btn.dark:hover, .btn.accent:hover { background: var(--btn-soft-accent-active); } }
+.btn.danger { color: var(--A); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
+.icon-btn { border: 0; background: transparent; color: var(--ink-3); padding: 6px 8px; border-radius: 4px; font-size: calc(15px * var(--font-scale, 1)); line-height: 1.2; flex: none; }
+.icon-btn:active { background: var(--sky-soft); }
+.icon-btn.danger { color: var(--A); }
+.task-del { color: var(--A); font-size: calc(12px * var(--font-scale, 1)); padding: 4px 5px; opacity: .8; }
+.task-del:active { background: color-mix(in srgb, var(--A) 14%, transparent); color: var(--A); opacity: 1; }
+
+.pill { display: inline-flex; align-items: center; gap: 2px; font-size: calc(10.5px * var(--font-scale, 1)); font-weight: 700; padding: 2px 7px; border-radius: 4px; background: var(--sky-soft); color: var(--btn-soft-accent); white-space: nowrap; } /* v1.2.24: 하이라이트 연동(--sky-soft·--btn-soft-accent) */
+.pill.soft { background: var(--sky-soft); color: var(--ink-2); font-weight: 600; }
+.pill.gold { background: #f7ecc8; color: #8a6200; }
+.pill.red { background: #f7dcd8; color: var(--A); }
+:root[data-dark="1"] .pill.gold { background: #4a3d17; color: #f2d886; }
+:root[data-dark="1"] .pill.red { background: #4a2622; color: #f3a49b; }
+
+.season-chip { display: inline-block; padding: 2px 8px; border-radius: 4px; color: #fff; font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; white-space: nowrap; }
+.holiday-chip { color: var(--A); font-weight: 700; font-size: calc(12px * var(--font-scale, 1)); }
+.church-chip { color: var(--church); font-weight: 700; font-size: calc(12px * var(--font-scale, 1)); }
+.dc-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 5px; }
+
+.src-chip { font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; padding: 1px 6px; border-radius: 3px; background: var(--sky-soft); color: var(--btn-soft-accent); white-space: nowrap; flex: none; }
+.src-chip.google { background: var(--sky-soft); color: var(--btn-soft-accent); } /* v1.2.20: 구글 배지 — 연동 하이라이트·버튼색에 맞춤 */
+/* v1.2.31: 다크 테마 구글 배지의 하드코딩 남청(#22364a·#8fc3f0) 제거 — 기본 sky-soft·btn-soft-accent(다크 형광 노랑) 연동 유지 */
+
+.seg { display: flex; gap: 3px; padding: 3px; border-radius: 4px; background: var(--sky-soft); } /* v1.2.23: 고정 민트 틴트(--accent-soft) → 고른 버튼색 연동 하이라이트(--sky-soft) */
+.seg-btn { flex: 1; border: 0; background: transparent; padding: 9px 6px; border-radius: 3px; font-size: calc(14px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+.seg-btn.on { background: var(--paper); color: var(--btn-soft-accent); box-shadow: 0 1px 3px rgba(0, 0, 0, .14); } /* v1.2.23: 활성 글씨도 고른 버튼색에 맞춤 */
+.seg.small .seg-btn { padding: 7px 6px; font-size: calc(13px * var(--font-scale, 1)); }
+/* v1.2.31: 더보기 → 테마 → 글씨 크기 — − 100% ＋ 버튼 (옅은 테마 하이라이트 + 진한 테마 버튼색) */
+.font-scale-ctl { display: flex; align-items: stretch; gap: 6px; margin-top: 2px; }
+.fs-btn { flex: none; width: 50px; height: 42px; border: 0; border-radius: 4px; background: var(--sky-soft); color: var(--btn-soft-accent); font-size: calc(20px * var(--font-scale, 1)); font-weight: 700; line-height: 1; padding: 0; display: grid; place-items: center; }
+.fs-btn:active { background: var(--sky-soft-active); }
+.fs-btn:disabled { opacity: .38; }
+.fs-val { flex: 1; min-width: 0; height: 42px; border: 0; border-radius: 4px; background: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); font-size: calc(15px * var(--font-scale, 1)); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; padding: 0; }
+.fs-val:active { background: var(--btn-soft-accent-active); }
+
+.chip-row { display: flex; gap: 6px; margin: 4px 0 10px; flex-wrap: wrap; }
+.chip { border: 0; background: var(--paper); border-radius: 4px; padding: 6px 12px; font-size: calc(12.5px * var(--font-scale, 1)); white-space: nowrap; }
+.chip.on { background: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); font-weight: 700; } /* v1.2.13: 버튼·칩 테두리 선 없이 배경 톤으로 구분 · v1.2.19: 선택 칩을 주요 버튼 색(--btn-soft-accent)으로 통일 */
+
+/* ── 입력 ── */
+/* v1.2.13: 앱 전체 입력 칸 — 사각 테두리 선 없이 종이 톤 배경으로 통일, 포커스 시 은은한 강조 배경만 */
+input[type=text], input[type=date], input[type=time], input[type=number], input[type=tel], input[type=url], input[type=password], input[type=search], input[type=email], input:not([type]), select, textarea {
+  border: 0; background: var(--paper); border-radius: 4px; padding: 8px 10px; color: var(--ink); outline: none; min-width: 0; box-shadow: none;
+} /* v1.2.31: 팝업(가계부 잠금 비밀번호 등) input[type=password]·search·email까지 포함해 모든 입력창을 종이 톤·테마 하이라이트로 통일 */
+input:focus, select:focus, textarea:focus { border: 0; background: var(--sky-soft); box-shadow: none; outline: none; } /* v1.2.24: 포커스 하이라이트도 버튼색 연동 */
+textarea { width: 100%; resize: vertical; line-height: 1.65; }
+.f { display: block; font-size: calc(12px * var(--font-scale, 1)); color: var(--ink-2); margin: 10px 0 4px; font-weight: 700; }
+.checkrow { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: calc(13.5px * var(--font-scale, 1)); }
+.checkrow input { width: 18px; height: 18px; accent-color: var(--btn-soft-accent); } /* v1.2.19: 체크박스 선택 색을 주요 버튼 색으로 통일 */
+
+/* ── 하단 7탭 (v1.2.29: 설교 탭 추가) ── */
+/* v1.2.11: 탭바는 하단 내비게이션 바(safe-area-inset-bottom) 위에만 놓는다. 예전엔 탭바가 화면 맨 아래까지
+   종이색으로 닿아(안쪽 padding-bottom 포함) 시스템 내비게이션 바/작업 표시줄이 종이색을 비춰 황토색으로 보였다.
+   이제 탭바 아래 띠는 html/body의 검정(#000)이 그대로 보인다.
+   v1.2.29: 오늘·달력·설교·기도·꿈·계획·더보기 7개 탭 — 360px에서도 한 줄에 깔끔히 들어가도록 7열로 나눈다. */
+.tabbar { position: fixed; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 40; width: 100%; max-width: 540px; margin: 0 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: var(--tab-h); background: color-mix(in srgb, var(--paper) 94%, transparent); border-top: 1px solid var(--line); backdrop-filter: blur(8px); }
+/* v1.2.19: 하단 탭 아이콘·글씨 — 비활성 탭도 모두 진한 색(var(--ink))으로 통일하고, 선택된 탭(.on)은 주요 버튼 색(#011337 / 다크 #f4e842) + 굵은 글씨 + 굵은 선으로 구분 */
+.tab-btn { border: 0; background: transparent; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: calc(10.5px * var(--font-scale, 1)); line-height: 1.35; letter-spacing: -.02em; white-space: nowrap; color: var(--ink); padding: 5px 0 3px; font-weight: 500; overflow: hidden; }
+.tab-btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 374px) { .tab-btn { font-size: calc(10px * var(--font-scale, 1)); padding: 5px 0 3px; } .tab-btn svg { width: 22px; height: 22px; } }
+.tab-btn svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.tab-btn.on { color: var(--btn-soft-accent); font-weight: 700; }
+.tab-btn.on svg { stroke-width: 2.1; }
+.tab-btn:active { background: var(--sky-soft); }
+
+.fab { position: fixed; z-index: 45; right: max(16px, calc(50% - 270px + 16px)); bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px); width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); font-size: calc(25px * var(--font-scale, 1)); line-height: 1; font-weight: 400; box-shadow: 0 6px 18px rgba(0, 0, 0, .28); padding-bottom: 2px; } /* v1.2.13: 54→46px 아담하게, ＋ 기호도 비례 축소 · v1.2.17: 주요 액션 버튼 색 통일(라이트 스틸 블루 · 다크 형광 노랑) */
+.fab:active { background: var(--btn-soft-accent-active); transform: scale(.95); }
+@media (max-width: 559px) { .fab { right: 16px; } }
+
+/* ── 오늘: 날짜 카드 (v1.2.13: 미니 달력 테두리 없음 · 우측 정보 오른쪽 정렬 · 큰 날짜 양옆 ‹ › · 요일 옆 날씨) ── */
+.datecard { position: relative; background: transparent; border: 0; border-radius: 4px; padding: 10px 12px; }
+.dc-top { display: flex; align-items: flex-start; gap: 9px; }
+.dc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.dc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 8px; max-width: 100%; }
+.dc-stepper { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+.dc-stepper .dc-step { border: 0; background: transparent; box-shadow: none; padding: 4px 8px; min-width: 32px; min-height: 32px; font-size: calc(18px * var(--font-scale, 1)); line-height: 1.1; border-radius: 4px; color: var(--ink-2); }
+.dc-stepper .dc-step:active { background: var(--sky-soft); transform: none; }
+.dc-num { font-family: var(--title-font); font-weight: 700; font-size: calc(34px * var(--font-scale, 1)); line-height: 1; color: var(--accent); flex: none; padding-top: 1px; font-variant-numeric: tabular-nums; }
+.dc-num.hol { color: var(--A); }
+/* v1.2.28: 큰 날짜 숫자가 버튼 — 누르면 그 날짜로 일정 추가 모달이 열린다 · v1.2.36: 숫자 옆 작은 ＋ 힌트 삭제 */
+button.dc-num { border: 0; background: transparent; border-radius: 4px; padding: 1px 4px 0; cursor: pointer; display: inline-flex; align-items: flex-start; }
+button.dc-num:active { background: var(--sky-soft); }
+button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 1px; }
+/* v1.2.19: 날짜 카드 요일 줄 — 날씨 이모지를 요일 글씨 높이에 맞춰 15→19px(버튼 23→26px)로 키우고 flex 세로 가운데 정렬 */
+.dc-ymd { min-width: 0; max-width: 100%; font-family: var(--title-font); font-size: calc(14.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.3; word-break: keep-all; padding-top: 1px; text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 3px; flex-wrap: nowrap; white-space: nowrap; }
+.dc-ymd .wx-btn { display: inline-grid; width: 26px; height: 26px; margin-left: 0; border-radius: 4px; flex: none; }
+.dc-meta { font-size: calc(11px * var(--font-scale, 1)); color: var(--ink-2); margin-top: 2px; line-height: 1.45; word-break: keep-all; text-align: right; }
+.dc-foot { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px 6px; margin-top: 5px; }
+.dc-foot .dc-chips { margin-top: 0; justify-content: flex-end; }
+.dc-ddays { justify-content: flex-end; }
+
+/* 미니 달력 (v1.2.12 · v1.2.13) — 외곽선·배경 상자 없이 종이 위에 바로 얹고, 보고 있는 주(일~토 7칸)에
+   끝이 네모난 형광펜 띠(테두리·둥근 끝 없음) */
+.dc-mini { flex: none; width: clamp(112px, 33vw, 134px); padding: 2px 0 0; border: 0; border-radius: 4px; background: transparent; box-shadow: none; cursor: pointer; } /* v1.2.28: 미니 달력 전체가 버튼(role="button") — 누르면 달력 → 월간으로 이동 */
+.dc-mini:active { background: color-mix(in srgb, var(--sky-soft) 60%, transparent); }
+.dc-mini:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 2px; }
+.dm-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px 1px; }
+.dm-month { font-family: var(--title-font); font-weight: 700; font-size: calc(12.5px * var(--font-scale, 1)); line-height: 1.15; color: var(--accent); letter-spacing: -.01em; }
+.dm-year { font-size: calc(8.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-3); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.dm-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 1px 0 2px; }
+.dm-dow span { text-align: center; font-size: calc(8.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.3; color: var(--ink-3); }
+.dm-dow span:first-child { color: color-mix(in srgb, var(--A) 62%, var(--ink-3) 38%); }
+.dm-dow span:last-child { color: color-mix(in srgb, var(--C) 66%, var(--ink-3) 34%); }
+.dm-weeks { display: flex; flex-direction: column; gap: 1px; }
+.dm-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; height: 18px; border: 0; border-radius: 0; outline: 0; }
+.dm-week.this-week { background: var(--sky-soft); border: 0; border-radius: 0; outline: 0; box-shadow: none; } /* v1.2.23: 미니 달력 주간 하이라이트 — 고른 버튼색 연동 하이라이트(네이비=연하늘·그린=연세이지·레드=연로즈·브라운=연베이지) */
+.dm-day { height: 18px; min-width: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; display: grid; place-items: center; font-family: var(--body-font); font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; line-height: 1; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.dm-day.sun { color: color-mix(in srgb, var(--A) 72%, var(--ink) 28%); }
+.dm-day.sat { color: color-mix(in srgb, var(--C) 78%, var(--ink) 22%); }
+.dm-day.out { opacity: .34; font-weight: 400; }
+.dm-day.today { position: relative; }
+.dm-day.today::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 3.5px; height: 3.5px; border-radius: 50%; background: var(--btn-soft-accent); transform: translateX(-50%); } /* v1.2.24: 오늘 점도 버튼색 연동 */
+/* v1.2.15: 미니 달력 오늘/선택 날짜 — 어두운 원 채우기를 빼고 형광 노랑 동그라미로 표시(안쪽 글씨는 var(--ink), 종이색 위에서도 또렷하게 금색 테두리 보강)
+   v1.2.26: 사용자가 형광 노랑 동그라미가 더 예쁘다고 해서 v1.2.25의 버튼색 연동을 되돌려 복원(주간 하이라이트 띠 .dm-week.this-week는 var(--sky-soft) 연동 유지) */
+.dm-day.sel { background: transparent; color: var(--ink); font-weight: 700; opacity: 1; border: 2px solid #f4e842; box-shadow: 0 0 0 1.5px #c9a000; }
+.dm-day.sel.today::after { display: none; }
+.dm-day:active { background: var(--sky-soft); }
+.dm-day.sel:active { background: color-mix(in srgb, #f4e842 24%, transparent); }
+:root[data-dark="1"] .dm-day.sel { border: 2px solid #f4e842; box-shadow: 0 0 8px rgba(244, 232, 66, 0.35); color: var(--ink); }
+
+/* 날씨 이모지 버튼 & 팝오버 (v1.2.12 · v1.2.13: 요일 바로 옆 인라인) */
+.wx-btn { flex: none; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--paper) 78%, transparent); line-height: 1; }
+.wx-btn .wx-emo { line-height: 1; display: grid; place-items: center; }
+/* v1.2.23: 날씨 이모지 → 하단 탭과 같은 결의 미니멀 선 아이콘 SVG */
+.wx-btn .wx-ico { width: 20px; height: 20px; display: block; }
+.wx-btn.none .wx-ico { opacity: .55; }
+.wx-btn.auto { border: 0; }
+.wx-btn.manual { border: 0; background: var(--sky-soft); }
+.wx-btn:active { transform: translateY(1px); }
+.wx-pop { position: absolute; z-index: 30; top: 44px; right: 6px; max-width: calc(100% - 12px); display: flex; align-items: stretch; gap: 2px; padding: 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); box-shadow: 0 10px 26px rgba(0, 0, 0, .22); }
+.wx-opt { width: 36px; padding: 4px 0 3px; border: 0; border-radius: 3px; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.wx-opt .wx-emo { line-height: 1; display: grid; place-items: center; }
+.wx-opt .wx-ico { width: 18px; height: 18px; display: block; }
+.wx-opt .wx-lb { font-size: calc(8.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); line-height: 1.1; white-space: nowrap; }
+.wx-opt.on { background: var(--sky-soft); box-shadow: inset 0 0 0 1.5px var(--btn-soft-accent); }
+.wx-opt.on .wx-lb { color: var(--btn-soft-accent); }
+.wx-opt.on .wx-ico { color: var(--btn-soft-accent); }
+.wx-opt:active { background: var(--sky-soft); }
+.wx-clear { border: 0; border-left: 1px solid var(--line); margin-left: 2px; padding: 4px 7px 4px 8px; border-radius: 0 3px 3px 0; background: transparent; color: var(--ink-2); font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; white-space: nowrap; }
+.wx-clear:active { background: var(--sky-soft); }
+
+/* 디데이 배지 (v1.2.9) — '디데이로 표시'를 켠 일정이 있을 때만 날짜 옆에 나타난다
+   v1.2.27: 사용자 요청 — 형광펜 노랑(#f4e842) 바탕 + 진한 글씨(#1c1a14)로 한눈에 띄게 (D-N·D-Day 모두 · 다크 테마도 같은 형광 노랑 + #171c18) */
+.dc-ddays { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin-top: 4px; }
+.dday-badge { display: inline-block; max-width: 100%; min-width: 0; border: 1px solid #e5d825; background: #f4e842; color: #1c1a14; border-radius: 4px; padding: 2px 9px; font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.dday-badge b { font-family: var(--title-font); font-weight: 700; font-size: calc(12.5px * var(--font-scale, 1)); letter-spacing: .01em; }
+.dday-badge .t { font-weight: 700; }
+.dday-badge.today { background: #f4e842; border-color: #e5d825; color: #1c1a14; }
+.dday-badge.past { background: var(--sky-soft); border-color: var(--line); color: var(--ink-2); }
+.dday-badge:active { transform: translateY(1px); }
+.dday-more { border: 0; background: color-mix(in srgb, var(--paper) 78%, transparent); color: var(--ink-2); border-radius: 4px; padding: 2px 8px; font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; line-height: 1.4; }
+.dday-sheet-row b { font-family: var(--title-font); color: #8a6200; }
+.ev-dday { font-size: calc(10px * var(--font-scale, 1)); }
+:root[data-dark="1"] .dday-badge { background: #f4e842; border-color: #e5d825; color: #171c18; }
+:root[data-dark="1"] .dday-badge.today { background: #f4e842; border-color: #e5d825; color: #171c18; }
+:root[data-dark="1"] .dday-badge.past { background: var(--sky-soft); border-color: var(--line); color: var(--ink-2); }
+:root[data-dark="1"] .dday-sheet-row b { color: #f2d886; }
+
+/* 성서일과 카드 */
+.lection { padding: 11px 13px; }
+.lection-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.lection .label { font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; color: var(--accent); }
+.lection-date { font-size: calc(12px * var(--font-scale, 1)); color: var(--ink-2); }
+.lx-special { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.lx-grid { display: grid; grid-template-columns: 46px 1fr; gap: 4px 10px; margin-top: 8px; }
+.lx-k { font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-3); padding-top: 2px; }
+.lx-ref { font-family: var(--title-font); font-size: calc(13.5px * var(--font-scale, 1)); font-weight: 700; overflow-wrap: anywhere; }
+
+/* ── 토라포션 카드 · 본문 읽기 ── */
+/* v1.2.15: 토라포션 — 📜·📖 이모티콘 삭제, 전체 폭 '본문 읽기' 버튼을 제목 줄(12주차 바예히) 오른쪽 끝으로 컴팩트하게 이동 */
+.torah-card { padding: 11px 13px; }
+.torah-card .section-head { margin-bottom: 6px; }
+.tp-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tp-title-row .tp-title { flex: 1; min-width: 0; }
+.tp-title { font-family: var(--title-font); font-size: calc(16px * var(--font-scale, 1)); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.tp-num { display: inline-block; font-family: var(--body-font); font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; color: var(--btn-soft-accent); background: var(--sky-soft); border-radius: 4px; padding: 2px 7px; vertical-align: 2px; margin-right: 2px; white-space: nowrap; }
+.tp-sub { font-size: calc(12px * var(--font-scale, 1)); color: var(--ink-2); margin-top: 3px; line-height: 1.5; overflow-wrap: anywhere; }
+.tp-he { font-size: calc(13.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink); }
+.tp-sub i { font-style: italic; }
+.tp-theme { font-size: calc(12.5px * var(--font-scale, 1)); color: var(--ink-2); margin: 6px 0 0; line-height: 1.6; overflow-wrap: anywhere; }
+.tp-refs { display: grid; grid-template-columns: 78px 1fr; gap: 5px 8px; margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.tp-k { font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-3); padding-top: 2px; line-height: 1.35; word-break: keep-all; }
+.tp-k small { display: block; font-weight: 600; font-size: calc(10px * var(--font-scale, 1)); }
+.tp-v.ref { font-family: var(--title-font); font-size: calc(13.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
+.tp-fest { margin-top: 7px; font-size: calc(11.5px * var(--font-scale, 1)); color: var(--ink-2); line-height: 1.55; background: var(--sky-soft); border-left: 3px solid var(--btn-soft-accent); border-radius: 0 4px 4px 0; padding: 5px 8px; overflow-wrap: anywhere; } /* v1.2.31: 절기 안내 박스도 고른 버튼색 테마 연동 */
+.tp-foot { display: none; }
+.tp-read { flex: none; padding: 5px 10px; font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; border-radius: 4px; } /* v1.2.17: .btn.accent 색 통일(--btn-soft-accent: 라이트 #6282a3 · 다크 #f4e842) */
+.tp-next { margin-top: 8px; font-size: calc(11.5px * var(--font-scale, 1)); color: var(--ink-3); overflow-wrap: anywhere; }
+.tp-next::before { content: '▸ '; }
+.tp-modal-head { font-size: calc(12px * var(--font-scale, 1)); color: var(--ink-2); padding-bottom: 8px; border-bottom: 1.5px solid var(--line); margin-bottom: 10px; line-height: 1.5; }
+.tp-d { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.tp-d:last-of-type { border-bottom: 0; }
+.tp-d-he { font-size: calc(19px * var(--font-scale, 1)); font-weight: 700; color: var(--accent); line-height: 1.3; }
+.tp-d-name { font-family: var(--title-font); font-size: calc(18px * var(--font-scale, 1)); font-weight: 700; margin-top: 2px; }
+.tp-d-tr { font-family: var(--body-font); font-size: calc(13px * var(--font-scale, 1)); font-weight: 400; color: var(--ink-2); font-style: italic; }
+.tp-d-mean { font-size: calc(13px * var(--font-scale, 1)); color: var(--ink-2); margin-top: 1px; }
+.tp-d-theme { font-size: calc(12.5px * var(--font-scale, 1)); color: var(--ink-2); margin: 6px 0 0; line-height: 1.6; }
+.tp-sec { margin-top: 12px; }
+.tp-sec-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.tp-sec-head b { font-size: calc(12.5px * var(--font-scale, 1)); color: var(--accent); }
+.tp-sec-head span { font-family: var(--title-font); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; }
+.tp-sec-head small { font-size: calc(10.5px * var(--font-scale, 1)); font-weight: 400; color: var(--ink-3); }
+.tp-verses { margin-top: 6px; }
+.tp-ch { margin-top: 8px; }
+.tp-ch-head { font-size: calc(11.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-3); margin-bottom: 3px; }
+.tp-v { margin: 0 0 5px; font-size: calc(14px * var(--font-scale, 1)); line-height: 1.78; overflow-wrap: anywhere; }
+.tp-vn { display: inline-block; min-width: 1.25em; margin-right: 4px; font-size: calc(10.5px * var(--font-scale, 1)); font-weight: 700; color: var(--accent); vertical-align: 2px; font-family: var(--body-font); }
+.tp-d-note { font-size: calc(11px * var(--font-scale, 1)); color: var(--ink-3); line-height: 1.6; margin: 8px 0 0; }
+.tp-ext { margin-top: 10px; display: flex; justify-content: flex-end; }
+.tp-ext a { text-decoration: none; }
+.tp-merged-note { font-size: calc(12px * var(--font-scale, 1)); color: var(--btn-soft-accent); background: var(--sky-soft); border-radius: 4px; padding: 7px 9px; margin-bottom: 10px; line-height: 1.55; }
+.tp-modal .tp-d + .tp-d { padding-top: 2px; }
+/* v1.2.33: 내 성경 TXT 적용 안내 (본문 읽기 모달) */
+.tp-src-note { font-size: calc(11.5px * var(--font-scale, 1)); color: var(--ink-2); background: var(--sky-soft); border-left: 3px solid var(--btn-soft-accent); border-radius: 0 4px 4px 0; padding: 5px 8px; margin: 0 0 10px; line-height: 1.55; overflow-wrap: anywhere; }
+.tp-src-note b { color: var(--btn-soft-accent); }
+/* v1.2.33: 더보기 → 📖 토라포션 성경 본문 (내 성경 TXT 불러오기) */
+.tbh-cur { font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.tbh-cur b { color: var(--btn-soft-accent); }
+.tbh-meta { font-size: calc(11.5px * var(--font-scale, 1)); color: var(--ink-2); line-height: 1.6; margin-top: 3px; overflow-wrap: anywhere; }
+.tbh-meta b { color: var(--ink); }
+.tbh-file { color: var(--ink-3); word-break: break-all; }
+.tbh-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.tbh-actions .btn { padding: 10px 8px; font-size: calc(13px * var(--font-scale, 1)); white-space: normal; line-height: 1.4; background: var(--sky-soft); color: var(--ink); }
+.tbh-actions .btn:active { background: var(--sky-soft-active); }
+.tbh-actions .btn.dark { background: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); }
+.tbh-actions .btn.dark:active { background: var(--btn-soft-accent-active); }
+.tbh-actions .btn:disabled { opacity: .42; }
+
+/* ── 오늘: 일일 기록 | 오늘의 체크 (2열) ── */
+.today-page { gap: 10px; }
+/* v1.2.35: 오늘 화면 오른쪽 체크 열·맨 아래 카드가 플로팅 ＋ 버튼(46~52px)에 가리지 않도록 하단 여유 확보 */
+.page.today-page { padding-bottom: 56px; }
+.today-top { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 8px; align-items: stretch; }
+.today-top > .card { padding: 10px 9px 10px 10px; min-width: 0; }
+.daily-card, .routine-card { display: flex; flex-direction: column; }
+.today-top .section-head { padding-bottom: 5px; margin-bottom: 6px; gap: 4px; flex-wrap: nowrap; }
+.today-top .section-head h3 { font-size: calc(13.5px * var(--font-scale, 1)); }
+.today-top .section-head .hint { font-size: calc(9.5px * var(--font-scale, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.today-top .pill { font-size: calc(10px * var(--font-scale, 1)); padding: 2px 6px; }
+.weekly-card { grid-column: 1 / -1; }
+
+/* 일일 기록 (오늘 기록 · 감사 · 수입·지출) — v1.2.13: 오늘 기록·감사 입력칸은 사각 테두리 없이 종이 위에 바로 쓰고, 구분 점선도 없다 */
+/* v1.2.37: 감사·오늘 기록 입력칸 공간 확보 — 넉넉한 최소 높이(3~4줄) · 내부 여백 · 아래 수입·지출과의 여유 간격, 입력한 만큼 auto-resize */
+.daily-card { gap: 12px; }
+.daily-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.daily-field textarea { width: 100%; min-width: 0; background: var(--paper); font-size: calc(13px * var(--font-scale, 1)); line-height: 1.65; padding: 10px; border: 0; border-radius: 4px; box-shadow: none; outline: none; resize: none; overflow-y: hidden; }
+.daily-field textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft); }
+.daily-field textarea::placeholder { color: var(--ink-3); }
+.daily-label { display: inline-flex; align-items: center; gap: 5px; font-size: calc(11.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); }
+.daily-label::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+.daily-label.grat::before { background: var(--B); }
+.daily-label.fin::before { background: var(--C); }
+.daily-sep { display: none; }
+.df-main { flex: 1; }
+.df-main textarea { flex: 1 1 auto; min-height: calc(100px * var(--font-scale, 1)); }
+.df-grat { margin-top: 2px; }
+.df-grat textarea { min-height: calc(96px * var(--font-scale, 1)); }
+.df-ledger { margin-top: 4px; padding-top: 2px; }
+
+/* 수입·지출 (ledger: 지출·수입·선물·나눔, 금액 선택) — v1.2.13: 입력칸(구분·금액·내역)도 테두리 없이 종이 톤으로 통일 */
+.df-ledger { min-width: 0; }
+.df-ledger .ld-type, .df-ledger .ld-amt, .df-ledger .ld-desc { border: 0; background: var(--paper); box-shadow: none; outline: none; }
+.df-ledger .ld-type:focus, .df-ledger .ld-amt:focus, .df-ledger .ld-desc:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft); }
+.ld-form { display: grid; grid-template-columns: 86px 1fr auto; gap: 4px; align-items: center; }
+.ld-type { grid-column: 1; grid-row: 1; width: 100%; padding: 5px 2px 5px 4px; font-size: calc(11px * var(--font-scale, 1)); border-radius: 4px; height: 30px; }
+.ld-amt { grid-column: 2 / 4; grid-row: 1; width: 100%; padding: 5px 7px; font-size: calc(12px * var(--font-scale, 1)); border-radius: 4px; height: 30px; }
+.ld-desc { grid-column: 1 / 3; grid-row: 2; width: 100%; padding: 5px 7px; font-size: calc(12px * var(--font-scale, 1)); border-radius: 4px; height: 30px; }
+.ld-add { grid-column: 3; grid-row: 2; justify-self: end; padding: 4px 7px; font-size: calc(11px * var(--font-scale, 1)); border-radius: 4px; height: 30px; }
+.ld-sum { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.ld-t { display: inline-flex; align-items: baseline; gap: 3px; font-size: calc(10.5px * var(--font-scale, 1)); font-weight: 700; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+.ld-t b { font-size: calc(11.5px * var(--font-scale, 1)); font-variant-numeric: tabular-nums; }
+.ld-t.in { background: var(--accent-soft); color: var(--accent); }
+.ld-t.out { background: color-mix(in srgb, var(--A) 13%, transparent); color: var(--A); }
+.ld-list { display: flex; flex-direction: column; margin-top: 5px; }
+.ld-item { display: flex; align-items: flex-start; gap: 4px; padding: 4px 0; border-top: 0; font-size: calc(11.5px * var(--font-scale, 1)); line-height: 1.4; }
+.ld-badge { flex: none; font-size: calc(9.5px * var(--font-scale, 1)); font-weight: 700; padding: 1px 5px; border-radius: 3px; white-space: nowrap; margin-top: 1px; }
+.ld-item.expense .ld-badge { background: color-mix(in srgb, var(--A) 14%, transparent); color: var(--A); }
+.ld-item.income .ld-badge { background: var(--accent-soft); color: var(--accent); }
+.ld-item.gift .ld-badge { background: color-mix(in srgb, var(--B) 20%, transparent); color: #9a6200; }
+:root[data-dark="1"] .ld-item.gift .ld-badge { color: #f0c362; }
+.ld-item.give .ld-badge { background: color-mix(in srgb, var(--C) 15%, transparent); color: var(--C); }
+.ld-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ld-num { flex: none; font-size: calc(11.5px * var(--font-scale, 1)); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.ld-item.expense .ld-num { color: var(--A); }
+.ld-item.income .ld-num { color: var(--accent); }
+.ld-del { flex: none; border: 0; background: transparent; color: var(--ink-3); font-size: calc(10px * var(--font-scale, 1)); line-height: 1; padding: 3px 3px; border-radius: 3px; }
+.ld-del:active { background: color-mix(in srgb, var(--A) 15%, transparent); color: var(--A); }
+.ld-empty { font-size: calc(10.5px * var(--font-scale, 1)); color: var(--ink-3); padding: 4px 0 0; }
+/* 가계부 잠금 (수입·지출 비밀번호) */
+.ld-lockbtn { width: 100%; display: block; border: 0; background: var(--sky-soft); color: var(--ink); border-radius: 4px; padding: 9px 6px; font-size: calc(11.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.45; text-align: center; }
+.ld-lockbtn:active { background: var(--sky-soft-active); } /* v1.2.15: 옅은 하늘색 하이라이트 4px 네모, 테두리 없음 · v1.2.20: 버튼색 연동 */
+.ld-locknote { font-size: calc(10px * var(--font-scale, 1)); color: var(--ink-3); margin-top: 5px; line-height: 1.45; }
+.ld-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+.ld-state { font-size: calc(10.5px * var(--font-scale, 1)); font-weight: 700; color: var(--accent); }
+.ld-lock { padding: 3px 7px; font-size: calc(11px * var(--font-scale, 1)); border-radius: 4px; border: 0; background: var(--sky-soft); }
+.stat-locked { width: 100%; border: 0; background: var(--sky-soft); color: var(--ink); border-radius: 4px; padding: 12px 10px; font-size: calc(12.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.5; text-align: center; }
+.stat-locked:active { background: var(--sky-soft-active); }
+
+/* 오늘의 체크: 74px 좁은 열 — 아이콘 타일(36px) + 아주 작은 라벨 세로 가운데 정렬 */
+.routine-card, .today-top > .routine-card { padding: 9px 4px 9px 5px; }
+/* v1.2.19: 헤더(✓ · 0/6)를 아이콘 타일 폭(36px)에 맞춰 가운데 정렬 — ✓ 왼쪽 끝이 이모티콘 박스 왼쪽 시작선과 수직으로 맞고, 0/6 오른쪽 끝은 박스 오른쪽 끝에 맞으며, 가로선도 아이콘 박스 폭에 맞춘다 */
+.routine-card .section-head { width: 36px; margin-left: auto; margin-right: auto; padding-bottom: 4px; margin-bottom: 5px; gap: 0; justify-content: space-between; }
+.routine-card .section-head .spacer { flex: 1 1 0; min-width: 0; }
+.routine-card .section-head h3 { font-size: calc(12px * var(--font-scale, 1)); }
+/* v1.2.16: 오늘의 체크 헤더 '체크' 글씨 → 테두리 없는 V 체크 선 아이콘(박스·원 없음) */
+.routine-card .section-head h3.check-head { display: inline-flex; align-items: center; line-height: 0; font-size: 0; }
+/* v1.2.34: 오늘의 체크 헤더(✓ n/m)를 누르면 더보기 → 돌아보기로 이동 */
+.routine-card .section-head.check-head-link { cursor: pointer; border-radius: 4px; transition: background .15s; }
+.routine-card .section-head.check-head-link:active { background: var(--sky-soft); }
+.routine-card .section-head.check-head-link:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 2px; }
+.check-head-ico { width: 16px; height: 16px; display: block; color: var(--ink); }
+/* v1.2.23: 더보기 → 일일 체크 항목 관리 제목 앞 초록 ✅ 이모지 → 고른 버튼색에 어우러지는 선 체크 아이콘 */
+.sec-check-ico { width: 16px; height: 16px; display: inline-block; vertical-align: -2.5px; margin-right: 5px; color: var(--btn-soft-accent); }
+.routine-card .pill { font-size: calc(9px * var(--font-scale, 1)); padding: 1px 3.5px; }
+.routine-list { display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; gap: 3px; flex: 1; }
+.rt-row { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; min-width: 0; }
+.rt-btn { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 0; background: transparent; padding: 1px 0; text-align: center; border-radius: 4px; }
+.rt-ic { position: relative; width: 36px; height: 36px; border-radius: 4px; flex: none; display: grid; place-items: center; background: color-mix(in srgb, var(--c, var(--accent)) 16%, transparent); box-shadow: none; transition: background .15s, box-shadow .15s, transform .1s; }
+.rt-emo { font-size: calc(18px * var(--font-scale, 1)); line-height: 1; }
+/* v1.2.13: 체크 아이콘 타일 테두리 라인 삭제 — 완료 상태는 은은한 색 배경과 ✓ 배지로만 구분 */
+/* v1.2.19: 체크 완료 — 원형 ✓ 배지 없이 이모티콘 배경색이 진해지는 것만으로 구분(38%→50%로 대비를 또렷하게) */
+.rt-row.on .rt-ic { background: color-mix(in srgb, var(--c, var(--accent)) 50%, transparent); box-shadow: none; }
+.rt-btn:active .rt-ic { transform: scale(.93); }
+.rt-lb { font-size: calc(9.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); white-space: nowrap; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.rt-row.on .rt-lb { color: var(--accent); }
+.rt-sleep .rt-lb { font-size: calc(9.5px * var(--font-scale, 1)); }
+.rt-time { flex: none; border: 0; background: color-mix(in srgb, var(--paper) 78%, transparent); color: var(--ink-3); border-radius: 4px; padding: 1px 6px; font-size: calc(9.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rt-time.on { background: var(--btn-soft-accent); border: 0; color: var(--btn-soft-accent-ink); } /* v1.2.19: 수면 체크 배지 — 주요 버튼 색 통일 */
+.routine-bar { height: 5px; border-radius: 4px; background: var(--sky-soft); overflow: hidden; margin-top: 6px; } /* v1.2.24: 진행 막대 트랙·채움도 버튼색 연동 */
+.routine-bar i { display: block; height: 100%; background: var(--btn-soft-accent); border-radius: 4px; transition: width .2s; }
+.wk-toggle { width: 100%; margin-top: 6px; padding: 3px 1px; font-size: calc(10px * var(--font-scale, 1)); border-radius: 4px; white-space: nowrap; }
+.rt-empty { text-align: center; font-size: calc(9.5px * var(--font-scale, 1)); line-height: 1.5; color: var(--ink-3); padding: 6px 0; }
+.rt-empty .btn { margin-top: 3px; padding: 3px 5px; font-size: calc(9.5px * var(--font-scale, 1)); border-radius: 4px; }
+
+/* ✅ 일일 체크 항목 관리 (더보기) — v1.2.11: 기본 항목 표시/숨김 · 새 항목(이모지+이름) 추가 · 직접 추가 항목 삭제 */
+.rc-list { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 8px; }
+/* v1.2.24: 일일 체크 항목 순서 바꾸기 — 잡고 위아래로 끄는 ⋮⋮(6점) 드래그 핸들(터치·마우스 겸용, touch-action:none) */
+.rc-drag { flex: none; width: 30px; height: 36px; margin-left: -2px; display: grid; place-items: center; border: 0; background: transparent; color: var(--ink-3); border-radius: 4px; padding: 0; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+.rc-drag svg { display: block; pointer-events: none; }
+.rc-drag:active, .rc-drag.active { background: var(--sky-soft); color: var(--btn-soft-accent); cursor: grabbing; }
+.rc-row { display: flex; align-items: center; gap: 6px; padding: 6px 2px; border-bottom: 1px dashed var(--line); }
+.rc-list.dragging { -webkit-user-select: none; user-select: none; }
+.rc-row.dragging { position: relative; z-index: 5; opacity: .94; background: var(--sky-soft); border-radius: 4px; box-shadow: 0 4px 12px rgba(0, 0, 0, .14); }
+.rc-row:last-child { border-bottom: 0; }
+.rc-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.rc-toggle input { width: 18px; height: 18px; accent-color: var(--btn-soft-accent); flex: none; } /* v1.2.19: 체크박스 선택 색을 주요 버튼 색으로 통일 */
+.rc-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 4px; font-size: calc(15px * var(--font-scale, 1)); flex: none; background: color-mix(in srgb, var(--c, var(--accent)) 16%, transparent); box-shadow: none; }
+/* v1.2.13: 일일 체크 항목 관리 — 이모지 칩·입력창·행 구분선의 테두리 라인 삭제 */
+#routineCfgCard .rc-row { border-bottom: 0; }
+#routineCfgCard .rc-add { border-top: 0; }
+#routineCfgCard .rc-emo { border: 0; background: var(--paper); box-shadow: none; }
+#routineCfgCard .rc-emo:active { background: var(--sky-soft); }
+#routineCfgCard .rc-icon, #routineCfgCard .rc-add-row input { border: 0; background: var(--paper); box-shadow: none; outline: none; }
+#routineCfgCard .rc-icon:focus, #routineCfgCard .rc-add-row input:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft); }
+.rc-name { font-size: calc(13.5px * var(--font-scale, 1)); font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-name small { font-weight: 400; font-size: calc(10.5px * var(--font-scale, 1)); }
+.rc-row.off .rc-ic, .rc-row.off .rc-name { opacity: .42; }
+/* v1.2.15: 일일 체크 항목 이름 수정 — 각 행의 ✎로 인라인 입력(저장·취소) */
+.rc-edit-wrap { flex: 1; min-width: 0; display: none; align-items: center; gap: 5px; }
+.rc-row.editing .rc-drag, .rc-row.editing .rc-toggle, .rc-row.editing .rc-edit, .rc-row.editing .rc-del { display: none; }
+.rc-row.editing .rc-edit-wrap { display: flex; }
+.rc-rename { flex: 1; min-width: 0; font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; padding: 6px 8px; border: 0; background: var(--paper); box-shadow: none; outline: none; }
+.rc-rename:focus { border: 0; background: var(--sky-soft); box-shadow: none; outline: none; }
+.rc-edit-wrap .btn { flex: none; padding: 5px 8px; font-size: calc(12px * var(--font-scale, 1)); border-radius: 4px; }
+.rc-edit { flex: none; border: 0; background: transparent; color: var(--ink-3); font-size: calc(14px * var(--font-scale, 1)); line-height: 1; padding: 6px 5px; border-radius: 4px; }
+.rc-edit:active { background: var(--sky-soft); }
+.rc-del { flex: none; border: 0; background: transparent; color: var(--ink-3); font-size: calc(14px * var(--font-scale, 1)); line-height: 1; padding: 6px 6px; border-radius: 4px; }
+.rc-del:active { background: color-mix(in srgb, var(--A) 15%, transparent); }
+.rc-add { border-top: 1.5px dashed var(--line); padding-top: 9px; margin-top: 2px; }
+.rc-emoji-row { display: flex; align-items: center; gap: 6px; }
+.rc-icon { width: 44px; flex: none; text-align: center; font-size: calc(17px * var(--font-scale, 1)); padding: 6px 4px; }
+.rc-presets { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; }
+.rc-emo { border: 1px solid var(--line); background: var(--card); border-radius: 4px; width: 30px; height: 30px; font-size: calc(15px * var(--font-scale, 1)); line-height: 1; padding: 0; display: grid; place-items: center; }
+.rc-emo:active { background: var(--sky-soft); }
+.rc-add-row { display: flex; gap: 6px; margin-top: 6px; }
+.rc-add-row input { flex: 1; min-width: 0; }
+
+/* 수면시간 빠른 선택 (0.5시간 · 5.0h~9.5h + −/＋) */
+.sleep-pick { padding: 2px 0 4px; }
+.sp-cur { text-align: center; font-size: calc(12px * var(--font-scale, 1)); color: var(--ink-3); line-height: 1.4; margin-bottom: 4px; }
+.sp-cur b { color: var(--accent); font-weight: 700; }
+.sp-top { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 0 10px; }
+.sp-step { width: 44px; height: 44px; border-radius: 4px; border: 1px solid var(--line); background: var(--card); font-size: calc(22px * var(--font-scale, 1)); font-weight: 700; line-height: 1; }
+.sp-step:active { background: var(--sky-soft); }
+.sp-val { display: flex; align-items: baseline; gap: 3px; min-width: 110px; justify-content: center; }
+.sp-val b { font-family: var(--title-font); font-size: calc(34px * var(--font-scale, 1)); color: var(--accent); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sp-val span { font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); }
+.sp-quick-lb { font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
+.sp-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.sp-chip { padding: 9px 0; border-radius: 4px; border: 1px solid var(--line); background: var(--card); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; font-variant-numeric: tabular-nums; }
+.sp-chip.on { background: var(--btn-soft-accent); border-color: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); } /* v1.2.19: 선택 칩 — 주요 버튼 색 통일 */
+.sp-chip:active { background: var(--sky-soft); }
+/* v1.2.35: 기록 지우기(체크 해제) — 수면 체크를 한 번에 끄는 버튼 */
+.sp-clear { width: 100%; margin-top: 10px; padding: 10px 8px; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--A) 12%, transparent); color: var(--A); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; line-height: 1.3; }
+.sp-clear:active { background: color-mix(in srgb, var(--A) 20%, transparent); }
+.sp-clear:disabled { opacity: .42; }
+.sp-note { margin: 9px 0 0; line-height: 1.55; }
+
+/* 주간 루틴 체크표 */
+.weekly-box { margin-top: 10px; border-top: 1.5px dashed var(--line); padding-top: 10px; }
+.wk-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } /* v1.2.32: 180~200% 큰 글씨에서 버튼이 화면 밖으로 넘치지 않도록 줄바꿈 허용 */
+.wk-range { flex: 1 1 140px; min-width: 0; text-align: center; font-size: calc(12.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.wk-wrap { margin-top: 8px; overflow-x: auto; }
+.wk-grid { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; }
+.wk-grid th, .wk-grid td { padding: 0; }
+.wk-corner { font-size: calc(10px * var(--font-scale, 1)) !important; color: var(--ink-3); font-weight: 400 !important; text-align: center; }
+.wk-item { width: 46px; text-align: center; vertical-align: middle; }
+.wk-item .wk-ic { display: inline-grid; place-items: center; width: 21px; height: 21px; border-radius: 3px; font-size: calc(11px * var(--font-scale, 1)); background: var(--accent-soft); background: color-mix(in srgb, var(--c, var(--accent)) 20%, transparent); }
+.wk-label { display: block; font-size: calc(9.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); margin-top: 1px; white-space: nowrap; }
+.wk-day button { width: 100%; border: 0; background: transparent; border-radius: 4px; padding: 2px 0 3px; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.wk-day .wk-dow { font-size: calc(10px * var(--font-scale, 1)); color: var(--ink-3); }
+.wk-day b { font-family: var(--title-font); font-size: calc(14px * var(--font-scale, 1)); }
+.wk-day.sun .wk-dow, .wk-day.sun b { color: var(--A); }
+.wk-day.sat .wk-dow, .wk-day.sat b { color: var(--C); }
+.wk-day.today button { background: var(--sky-soft); border: 0; border-radius: 4px; } /* v1.2.24: 주간 루틴 체크표 오늘 요일 헤더 — 연동 하이라이트 */
+.wk-day.sel button { background: var(--sky-soft); border: 0; border-radius: 4px; } /* v1.2.28: 선택한 날짜 헤더 — 한 번 더 누르면 일정 추가 */
+.wk-cell { text-align: center; }
+.wk-cell button { width: 100%; height: 34px; border-radius: 4px; border: 1px solid var(--line); background: transparent; font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; }
+.wk-cell.on button { background: var(--btn-soft-accent); border-color: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); } /* v1.2.19: 주간 루틴 체크표 완료 칸 — 주요 버튼 색(#011337 / 다크 #f4e842) 통일 */
+.wk-cell.off button { color: var(--ink-3); }
+.wk-cell.on.sleep button { font-size: calc(10px * var(--font-scale, 1)); }
+.wk-sum { width: 34px; text-align: center; font-size: calc(10.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); }
+.wk-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: calc(10.5px * var(--font-scale, 1)); color: var(--ink-3); align-items: center; }
+.wk-legend .lg { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 3px; border: 1px solid var(--line); font-style: normal; font-size: calc(10px * var(--font-scale, 1)); margin-right: 3px; }
+.wk-legend .lg.on { background: var(--btn-soft-accent); border-color: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); } /* v1.2.19: 범례 ✓ 했어요 박스 — 완료 칸과 같은 주요 버튼 색 통일 */
+
+/* ── 오늘: 오늘 일정 | 할 일 (2열) ── */
+.today-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: stretch; }
+.today-bottom > .card { padding: 10px 8px; min-width: 0; display: flex; flex-direction: column; }
+.today-bottom .section-head { padding-bottom: 5px; margin-bottom: 6px; gap: 4px; flex-wrap: nowrap; }
+.today-bottom .section-head h3 { font-size: calc(13.5px * var(--font-scale, 1)); }
+.today-bottom .section-head .hint { font-size: calc(9.5px * var(--font-scale, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.today-bottom .pill { font-size: calc(10px * var(--font-scale, 1)); padding: 2px 6px; }
+.today-bottom .ev-list { gap: 5px; flex: 1; }
+/* v1.2.13: 오늘 일정 카드 안 개별 일정은 테두리 선 없이 — 구분은 은은한 배경 톤 차이과 여백으로 */
+/* v1.2.14: 일정 행·종일 칩 모서리 9px/8px → 4px 네모 */
+.today-bottom .ev-row { display: grid; grid-template-columns: 1fr auto; gap: 1px 4px; align-items: center; padding: 6px 7px; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: none; }
+.today-bottom .ev-row.g { border: 0; background: var(--sky-soft); } /* v1.2.20: 구글 일정 행 — 연동 하이라이트 */
+.today-bottom .ev-time { order: 1; min-width: 0; font-size: calc(10.5px * var(--font-scale, 1)); }
+.today-bottom .ev-row .src-chip { order: 2; font-size: calc(8.5px * var(--font-scale, 1)); padding: 0 4px; }
+.today-bottom .ev-title { order: 3; grid-column: 1 / -1; font-size: calc(12px * var(--font-scale, 1)); line-height: 1.4; }
+.today-bottom .allday-row { gap: 4px; }
+.today-bottom .allday-chip { font-size: calc(11px * var(--font-scale, 1)); padding: 4px 6px; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: none; }
+.today-bottom .allday-chip.g { border: 0; background: var(--sky-soft); } /* v1.2.20: 구글 종일 칩 — 연동 하이라이트 */
+.today-bottom .empty.small { font-size: calc(11px * var(--font-scale, 1)); padding: 12px 4px; }
+.today-bottom .add-btn { width: 100%; margin-top: 7px; padding: 5px 6px; font-size: calc(11.5px * var(--font-scale, 1)); border-radius: 4px; }
+.today-bottom .leftover { padding: 6px 7px; font-size: calc(10.5px * var(--font-scale, 1)); gap: 4px; line-height: 1.4; }
+.today-bottom .leftover .btn { padding: 3px 6px; font-size: calc(10.5px * var(--font-scale, 1)); border-radius: 4px; }
+.today-bottom .addbar { gap: 4px; margin-bottom: 3px; }
+.today-bottom .addbar .pri-btn { height: 28px; min-width: 42px; padding: 4px 6px; font-size: calc(11.5px * var(--font-scale, 1)); }
+/* v1.2.13: 할 일 입력 칸(우선순위·할 일 적기)도 테두리 없이 종이 톤으로 통일 */
+.today-bottom .addbar select, .today-bottom .addbar input { padding: 5px 6px; font-size: calc(12px * var(--font-scale, 1)); border: 0; border-radius: 4px; height: 28px; background: var(--paper); box-shadow: none; outline: none; }
+.today-bottom .addbar select { width: 36px; padding: 5px 1px; font-size: calc(11.5px * var(--font-scale, 1)); }
+.today-bottom .addbar select:focus, .today-bottom .addbar input:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft); }
+.today-bottom .addbar .btn { padding: 4px 7px; font-size: calc(11px * var(--font-scale, 1)); border-radius: 4px; height: 28px; }
+.today-bottom .task-list { flex: 1; }
+.today-bottom .task { gap: 4px; padding: 6px 0; }
+.today-bottom .task-box { width: 22px; height: 22px; border-radius: 4px; border-width: 1.5px; font-size: calc(12px * var(--font-scale, 1)); }
+.today-bottom .code { font-size: calc(9px * var(--font-scale, 1)); padding: 1px 4px; border-radius: 3px; }
+.today-bottom .task-title { font-size: calc(12px * var(--font-scale, 1)); line-height: 1.4; }
+.today-bottom .task-title small { font-size: calc(10px * var(--font-scale, 1)); }
+.today-bottom .icon-btn { padding: 3px 2px; font-size: calc(13px * var(--font-scale, 1)); }
+.today-bottom .task-del { color: var(--A); font-size: calc(11.5px * var(--font-scale, 1)); padding: 3px 3px; }
+
+/* ── 일정 ── */
+/* v1.2.14: 달력 선택 날짜 목록의 일정도 오늘 화면과 같이 테두리 없이 은은한 배경 톤 + 모서리 4px (구글 일정은 10% 파란 배경) */
+.ev-list { display: flex; flex-direction: column; gap: 6px; }
+.ev-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 4px; padding: 8px 10px; }
+.ev-row.g { border: 0; background: var(--sky-soft); } /* v1.2.20: 구글 일정 행 — 연동 하이라이트 */
+.ev-time { flex: none; min-width: 64px; font-size: calc(11.5px * var(--font-scale, 1)); font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.ev-row.g .ev-time { color: var(--btn-soft-accent); } /* v1.2.20: 구글 일정 시간 — 버튼색에 맞춤 */
+.ev-title { flex: 1; min-width: 0; font-size: calc(13px * var(--font-scale, 1)); overflow-wrap: anywhere; }
+.allday-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 2px; }
+.allday-chip { border: 0; border-radius: 4px; padding: 5px 8px; font-size: calc(12px * var(--font-scale, 1)); background: color-mix(in srgb, var(--ink) 6%, transparent); text-align: left; }
+.allday-chip.g { border: 0; background: var(--sky-soft); } /* v1.2.20: 구글 종일 칩 — 연동 하이라이트 */
+.ev-detail .ev-when { font-size: calc(14px * var(--font-scale, 1)); font-weight: 700; }
+.ev-detail .ev-place { font-size: calc(13px * var(--font-scale, 1)); margin-top: 4px; }
+.ev-detail .ev-desc { font-size: calc(12.5px * var(--font-scale, 1)); white-space: pre-wrap; line-height: 1.65; background: var(--sky-soft); border-radius: 4px; padding: 8px 10px; margin-top: 6px; overflow-wrap: anywhere; }
+
+/* ── 할 일 ── */
+.leftover { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 4px; background: var(--sky-soft); font-size: calc(12px * var(--font-scale, 1)); margin-bottom: 8px; }
+.addbar { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+.addbar select { width: 54px; flex: none; padding: 8px 4px; }
+.addbar .pri-btn { height: 36px; min-width: 50px; padding: 6px 8px; font-size: calc(13px * var(--font-scale, 1)); }
+.addbar input { flex: 1; min-width: 0; }
+.addbar .btn { flex: none; }
+
+/* v1.2.36: 할 일 우선순위 A·B·C 커스텀 드롭다운 — 크롬 기본 검정 <select> 대신 테마 색 팝오버 */
+.pri-dd { position: relative; display: inline-block; flex: none; }
+.pri-dd.full { display: block; width: 100%; }
+.pri-btn { display: inline-flex; align-items: center; justify-content: center; gap: 1px; border: 0; border-radius: 4px; padding: 4px 6px; font-weight: 800; line-height: 1; white-space: nowrap; cursor: pointer; background: var(--pri-b-bg); color: var(--pri-b-fg); }
+.pri-dd[data-value="A"] .pri-btn { background: var(--pri-a-bg); color: var(--pri-a-fg); }
+.pri-dd[data-value="B"] .pri-btn { background: var(--pri-b-bg); color: var(--pri-b-fg); }
+.pri-dd[data-value="C"] .pri-btn { background: var(--pri-c-bg); color: var(--pri-c-fg); box-shadow: inset 0 0 0 1px var(--pri-c-line); }
+.pri-btn:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 1px; }
+.pri-btn:active { filter: brightness(.94); }
+.pri-caret { font-style: normal; font-size: .82em; opacity: .9; }
+.pri-dd.full .pri-btn { width: 100%; justify-content: flex-start; padding: 10px 12px; font-size: calc(14px * var(--font-scale, 1)); }
+.pri-menu { position: absolute; left: 0; top: calc(100% + 4px); z-index: 70; min-width: 148px; display: flex; flex-direction: column; gap: 2px; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 8px 22px rgba(0, 0, 0, .24); }
+.pri-menu[hidden] { display: none; }
+.pri-opt { display: flex; align-items: center; width: 100%; border: 0; background: transparent; color: var(--ink); border-radius: 4px; padding: 8px 9px; font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; line-height: 1.25; text-align: left; white-space: nowrap; }
+.pri-opt-code { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; margin-right: 5px; border-radius: 3px; font-size: calc(11px * var(--font-scale, 1)); font-weight: 800; line-height: 1; }
+.pri-opt-code.A { background: var(--pri-a-bg); color: var(--pri-a-fg); }
+.pri-opt-code.B { background: var(--pri-b-bg); color: var(--pri-b-fg); }
+.pri-opt-code.C { background: var(--pri-c-bg); color: var(--pri-c-fg); box-shadow: inset 0 0 0 1px var(--pri-c-line); }
+.pri-opt:hover, .pri-opt:focus-visible { background: var(--sky-soft); outline: none; }
+.pri-opt:active { background: var(--sky-soft-active); }
+.pri-opt.on { background: var(--sky-soft); color: var(--btn-soft-accent); }
+.pri-opt.on::after { content: '✓'; margin-left: auto; padding-left: 10px; font-weight: 800; color: var(--btn-soft-accent); }
+.pri-txt { font-weight: 800; }
+.pri-txt.A { color: var(--pri-a-ink); }
+.pri-txt.B { color: var(--pri-b-ink); }
+.pri-txt.C { color: var(--pri-c-ink); }
+.task-list { display: flex; flex-direction: column; }
+.task { display: flex; align-items: center; gap: 8px; padding: 7px 1px; border-bottom: 0; }
+.task:last-child { border-bottom: 0; } /* v1.2.13: 할 일 목록 항목 구분선 삭제 */
+.task-box { width: 26px; height: 26px; border-radius: 4px; border: 1.8px solid var(--line); background: transparent; flex: none; font-size: calc(14px * var(--font-scale, 1)); font-weight: 700; color: var(--accent); display: grid; place-items: center; }
+.task.done .task-box { background: var(--btn-soft-accent); border-color: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); } /* v1.2.19: 완료 체크박스 — 주요 버튼 색 통일 */
+.task.doing .task-box { border-color: var(--accent); }
+.code { font-size: calc(10.5px * var(--font-scale, 1)); font-weight: 800; border-radius: 3px; padding: 2px 5px; color: #fff; flex: none; line-height: 1.2; }
+.code.A { background: var(--pri-a-bg); color: var(--pri-a-fg); }
+.code.B { background: var(--pri-b-bg); color: var(--pri-b-fg); }
+.code.C { background: var(--pri-c-bg); color: var(--pri-c-fg); box-shadow: inset 0 0 0 1px var(--pri-c-line); } /* v1.2.36: A·B·C 배지 — 테마 버튼색에 맞춘 진한/중간/은은한 테마 톤 */
+.task-title { flex: 1; min-width: 0; text-align: left; border: 0; background: transparent; padding: 0; font-size: calc(13.5px * var(--font-scale, 1)); display: flex; flex-direction: column; }
+.task-title span { overflow-wrap: anywhere; }
+.task-title small { color: var(--ink-3); font-size: calc(11px * var(--font-scale, 1)); margin-top: 1px; }
+.task.done .task-title span { text-decoration: line-through; color: var(--ink-3); }
+.task.cancelled .task-title span { color: var(--ink-3); text-decoration: line-through dotted; }
+.task.doing .task-title span { color: var(--ink-2); }
+
+/* ── 달력 ── */
+.cal-card { padding: 10px 8px 12px; }
+.cal-head { display: flex; align-items: center; gap: 6px; padding: 2px 4px 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.cal-title { flex: 1; text-align: center; font-family: var(--title-font); font-size: calc(17px * var(--font-scale, 1)); font-weight: 700; }
+.month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.mg-head { text-align: center; font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); padding: 3px 0 4px; }
+.mg-head.sun { color: var(--A); }
+.mg-head.sat { color: var(--C); }
+.mcell { display: flex; flex-direction: column; align-items: stretch; gap: 1px; min-height: 62px; padding: 3px 3px 4px; border-radius: 4px; border: 1px solid transparent; background: transparent; text-align: left; overflow: hidden; }
+.mcell:active { background: var(--sky-soft); }
+.mcell.out { opacity: .35; }
+.mcell.sel { background: var(--sky-soft); border-color: var(--btn-soft-accent); } /* v1.2.24: 선택 날짜 칸 — 버튼색 연동 */
+.mcell.today { background: var(--sky-soft); } /* v1.2.24: 오늘 칸 — 버튼색 연동 */
+.mcell.today.sel { border-color: var(--btn-soft-accent); }
+.mc-top { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+.mcell .dn { font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; line-height: 1.3; font-family: var(--title-font); }
+.mcell.sun .dn, .mcell.hol .dn { color: var(--A); }
+.mcell.sat .dn { color: var(--C); }
+.mcell.today .dn { background: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-size: calc(12px * var(--font-scale, 1)); } /* v1.2.24: 오늘 날짜 원 — 버튼색 연동 */
+.mcell.hol.today .dn { background: var(--A); }
+.sdot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.mcell .lun { font-size: calc(8.5px * var(--font-scale, 1)); color: var(--ink-3); line-height: 1.15; }
+.mcell .hn { font-size: calc(8.5px * var(--font-scale, 1)); color: var(--A); font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcell .cn { font-size: calc(8.5px * var(--font-scale, 1)); color: var(--church); font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mdots { display: flex; gap: 2px; align-items: center; margin-top: auto; min-height: 5px; flex-wrap: wrap; }
+.mdots .d, .cal-legend .d { display: inline-block; width: 5px; height: 5px; border-radius: 50%; }
+.mdots .d.g { background: var(--C); }
+.mdots .d.u { background: var(--accent); }
+.mdots .d.t { background: var(--B); border-radius: 1px; }
+.mdots .d.more { width: auto; height: auto; font-size: calc(7px * var(--font-scale, 1)); font-style: normal; color: var(--ink-3); background: transparent; }
+.mdots .d.s, .cal-legend .d.s { background: var(--church); } /* v1.2.29: 설교노트 표시 점 */
+.mdots .d.dr, .cal-legend .d.dr { background: #17a589; } /* v1.2.29(추가): 꿈 기록 표시 점 */
+.mdots .madd { margin-left: auto; font-style: normal; font-size: calc(10px * var(--font-scale, 1)); line-height: 1; font-weight: 700; color: var(--btn-soft-accent); } /* v1.2.28: 선택된 날짜 칸의 ＋ 힌트 — 한 번 더 누르면 일정 추가 */
+.cal-legend { display: flex; flex-wrap: wrap; gap: 3px 10px; padding: 8px 4px 0; align-items: center; }
+.cal-legend span { display: inline-flex; align-items: center; gap: 3px; }
+
+.week-list { display: flex; flex-direction: column; gap: 4px; }
+/* v1.2.13: 주간 보기 오늘 날짜 하이라이트(.wrow.sel/.wrow.today)는 테두리 없이 모서리 4px의 거의 네모난 띠 */
+.wrow { display: flex; gap: 8px; width: 100%; text-align: left; border: 0; background: transparent; border-radius: 4px; padding: 8px 7px; }
+.wrow.sel { background: var(--sky-soft); border: 0; border-radius: 4px; } /* v1.2.14: 4px 네모 유지 · v1.2.24: 선택/오늘 행 하이라이트를 버튼색 연동(--sky-soft)으로 */
+.wrow.today:not(.sel) { background: color-mix(in srgb, var(--sky-soft) 45%, transparent); border: 0; border-radius: 4px; } /* v1.2.24: 오늘 행 — 버튼색 연동 */
+.wr-date { width: 34px; flex: none; display: flex; flex-direction: column; align-items: center; line-height: 1.15; padding: 1px 0 0; border: 0; background: transparent; border-radius: 4px; cursor: pointer; } /* v1.2.28: 왼쪽 날짜/요일 칸이 일정 추가 버튼(.wday) */
+.wr-date:active { background: color-mix(in srgb, var(--btn-soft-accent) 16%, transparent); }
+.wr-date:focus-visible, .wr-body:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 1px; }
+.wr-date b { font-family: var(--title-font); font-size: calc(20px * var(--font-scale, 1)); }
+.wr-date span { font-size: calc(10px * var(--font-scale, 1)); color: var(--ink-3); font-weight: 700; }
+.wrow.sun .wr-date b, .wrow.sun .wr-date span { color: var(--A); }
+.wrow.sat .wr-date b, .wrow.sat .wr-date span { color: var(--C); }
+.wrow .wr-date .wr-add { font-size: calc(9px * var(--font-scale, 1)); line-height: 1; font-weight: 700; color: var(--btn-soft-accent); margin-top: 1px; opacity: .85; } /* 날짜 칸 아래 작은 ＋ 힌트 */
+.wr-body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left; border: 0; background: transparent; padding: 0; border-radius: 4px; cursor: pointer; }
+.wr-body:active { background: color-mix(in srgb, var(--btn-soft-accent) 10%, transparent); }
+.wr-meta { font-size: calc(10.5px * var(--font-scale, 1)); color: var(--ink-2); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.wr-meta .hn { color: var(--A); }
+.wr-meta .cn { color: var(--church); }
+.today-tag { color: var(--btn-soft-accent); }
+.wr-ev, .wr-task { display: block; font-size: calc(12px * var(--font-scale, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wr-ev i { font-style: normal; font-weight: 700; font-size: calc(10.5px * var(--font-scale, 1)); color: var(--accent); margin-right: 4px; }
+.wr-ev.g { color: var(--ink); }
+.wr-ev.g i { color: var(--C); }
+.wr-ev em { font-style: normal; font-size: calc(9px * var(--font-scale, 1)); }
+/* v1.2.29: 주간 행의 설교 기록 — 누르면 설교 읽기/수정 창이 열린다 */
+.wr-ev.wr-sermon { color: var(--ink); font-weight: 700; background: var(--sky-soft); border-radius: 3px; padding: 2px 5px; margin-top: 2px; }
+.wr-ev.wr-sermon i { color: var(--btn-soft-accent); margin-right: 4px; }
+/* v1.2.29(추가): 주간 행의 꿈 기록 — 누르면 꿈 읽기/수정 창이 열린다 */
+.wr-ev.wr-dream { color: var(--ink); font-weight: 700; background: color-mix(in srgb, #17a589 13%, transparent); border-radius: 3px; padding: 2px 5px; margin-top: 2px; }
+.wr-ev.wr-dream i { color: #0e7c70; margin-right: 4px; }
+:root[data-dark="1"] .wr-ev.wr-dream i { color: #7bd6cc; }
+.wr-task.done { text-decoration: line-through; color: var(--ink-3); }
+.wr-more, .wr-empty { font-size: calc(10.5px * var(--font-scale, 1)); color: var(--ink-3); }
+
+.selday-card .section-head { border-bottom-width: 1px; }
+/* v1.2.28: 달력 상세 날짜 헤더 — 누르면 그 날짜로 일정 추가 */
+.selday-date { display: inline-flex; align-items: center; gap: 3px; border: 0; background: transparent; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 4px; }
+.selday-date:active { background: var(--sky-soft); }
+.selday-date:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 1px; }
+.selday-date .sd-plus { font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; line-height: 1; color: var(--btn-soft-accent); }
+.sel-meta { margin-top: 2px; }
+.detail-sub { display: flex; align-items: center; gap: 6px; margin: 12px 0 6px; font-size: calc(13px * var(--font-scale, 1)); }
+.detail-sub b { font-size: calc(13.5px * var(--font-scale, 1)); }
+.detail-sub .hint { color: var(--ink-3); font-size: calc(11px * var(--font-scale, 1)); }
+
+/* ── 기도: 기도 탭 ── */
+/* v1.2.13: 기도 탭은 응답 체크칸(.pcheck)만 선명히 남기고 카드·목록 구분선·입력창·필터 칩·분류 칩·응답 메모의 테두리 선을 없애 종이 노트처럼 */
+.prayer-page .card { border: 0; }
+.prayer-page .pick { display: flex; align-items: flex-start; gap: 7px; padding: 7px 0; font-size: calc(13.5px * var(--font-scale, 1)); border-bottom: 0; line-height: 1.5; }
+.prayer-page .pick + .pick { margin-top: 2px; }
+.pk-ic { flex: none; } /* v1.2.13: 오늘 기도할 제목 앞 🙏 이모지 삭제 */
+.pick .pill { margin-left: auto; }
+.prayer-page .pick .pill, .prayer-page .pcat { border: 0; border-radius: 4px; box-shadow: none; outline: none; background: var(--sky-soft); color: var(--ink-2); font-weight: 600; } /* v1.2.24: 기도 분류 칩 — 액센트 혼합 민트 → 연동 하이라이트 */
+.prayer-cat { margin-top: 10px; }
+.pc-head { display: flex; align-items: center; gap: 6px; padding: 0 0 4px; border-bottom: 1px solid var(--line); font-size: calc(13px * var(--font-scale, 1)); }
+.pc-head .hint { color: var(--ink-3); font-size: calc(11px * var(--font-scale, 1)); }
+.prayer-item { display: flex; gap: 8px; align-items: flex-start; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+.prayer-item:last-child { border-bottom: 0; }
+.pi-main { flex: 1; min-width: 0; }
+.pi-title { font-size: calc(14px * var(--font-scale, 1)); font-weight: 700; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.prayer-item.answered .pi-title { color: var(--ink-2); }
+.pi-answer { font-size: calc(12.5px * var(--font-scale, 1)); margin-top: 5px; color: var(--ink-2); background: var(--sky-soft); padding: 6px 8px; border-radius: 4px; white-space: pre-wrap; line-height: 1.55; }
+.pi-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+
+/* ── 기도 탭 ── */
+.prayer-add { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.prayer-add input[type=date] { flex: none; width: 128px; padding: 7px 6px; font-size: calc(12.5px * var(--font-scale, 1)); }
+.prayer-add input[type=text] { flex: 1; min-width: 0; padding: 8px 9px; font-size: calc(13px * var(--font-scale, 1)); }
+.prayer-page .prayer-add input[type=date], .prayer-page .prayer-add input[type=text] { border: 0; background: var(--paper); box-shadow: none; outline: none; }
+.prayer-page .prayer-add input[type=date]:focus, .prayer-page .prayer-add input[type=text]:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft); }
+.prayer-add .btn { flex: none; padding: 7px 10px; }
+.prayer-page .chip { border: 0; box-shadow: none; background: var(--paper); }
+.prayer-page .chip.on { background: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); } /* v1.2.18: 기도 탭 필터 활성 버튼 — 라이트 #011337·흰 글씨 / 다크 형광 노랑 */
+.prayer-list { display: flex; flex-direction: column; }
+.prayer-page .pitem { display: flex; align-items: flex-start; gap: 7px; padding: 9px 2px; border-bottom: 0; }
+.prayer-page .pitem + .pitem { margin-top: 2px; }
+.pcheck { width: 26px; height: 26px; border-radius: 4px; border: 1.8px solid var(--line); background: transparent; color: #fff; font-size: calc(14px * var(--font-scale, 1)); font-weight: 800; flex: none; display: grid; place-items: center; margin-top: 1px; }
+.pcheck.on { background: var(--btn-soft-accent); border-color: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); } /* v1.2.19: 기도 응답 체크박스 — 주요 버튼 색 통일 */
+.pdate { flex: none; font-size: calc(11.5px * var(--font-scale, 1)); font-weight: 700; color: var(--btn-soft-accent); background: var(--sky-soft); border-radius: 4px; padding: 4px 6px; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 40px; text-align: center; margin-top: 1px; }
+.pbody { flex: 1; min-width: 0; }
+.ptitle { font-size: calc(13.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pitem.answered .ptitle { color: var(--ink-2); }
+.pmeta { font-size: calc(11px * var(--font-scale, 1)); color: var(--ink-3); margin-top: 2px; display: flex; align-items: center; flex-wrap: wrap; gap: 3px 5px; }
+.pcat { font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--sky-soft); color: var(--btn-soft-accent); }
+.plink { border: 0; background: transparent; padding: 0 2px; font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.panswer { display: block; width: 100%; text-align: left; margin-top: 5px; border: 0; border-left: 3px solid var(--btn-soft-accent); background: var(--sky-soft); color: var(--ink); border-radius: 0 4px 4px 0; padding: 5px 8px; font-size: calc(12px * var(--font-scale, 1)); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.prayer-page .panswer { border-left: 0; border-radius: 4px; }
+.panswer b { color: var(--btn-soft-accent); font-weight: 800; }
+.panswer.empty { color: var(--ink-3); font-style: italic; }
+.peditbtn { padding: 4px 5px; font-size: calc(13px * var(--font-scale, 1)); }
+.ptip { margin: 8px 0 0; line-height: 1.55; font-size: calc(11px * var(--font-scale, 1)); }
+.ans-prayer { font-size: calc(12.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); background: var(--sky-soft); border-radius: 4px; padding: 7px 9px; line-height: 1.5; overflow-wrap: anywhere; }
+.ans-sheet .f { margin-top: 11px; }
+.ans-sheet .f span { font-weight: 400; }
+.ans-sheet input[type=date], .ans-sheet textarea { width: 100%; }
+
+/* ── 계획: 회의록 ── */
+/* v1.2.13: 회의록 탭 — 카드·찾기 입력창·목록 항목·편집 입력창·결의 카드/추가 칸의 테두리 선을 없애 종이 노트처럼 */
+.meeting-page { display: flex; flex-direction: column; gap: 10px; }
+.meeting-page .card { border: 0; }
+.meeting-page input[type=text], .meeting-page input[type=date], .meeting-page select, .meeting-page textarea { border: 0; background: var(--paper); box-shadow: none; outline: none; }
+.meeting-page input[type=text]:focus, .meeting-page input[type=date]:focus, .meeting-page select:focus, .meeting-page textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft); }
+.meeting-page .meeting-row { border: 0; border-radius: 4px; background: var(--paper); }
+.meeting-page .meeting-row.sel { background: var(--sky-soft); }
+.meeting-page .m-title { border-bottom: 0; border-radius: 4px; padding: 6px 8px; background: var(--paper); }
+.meeting-page .m-title:focus { border-bottom: 0; box-shadow: none; background: var(--sky-soft); }
+.meeting-page .dec-card { border: 0; background: var(--paper); }
+.meeting-page .dec-add { border: 0; background: var(--paper); }
+.meeting-page .dec-text:focus { border-bottom: 0; box-shadow: none; background: var(--sky-soft); }
+.meeting-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.meeting-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--line); background: transparent; border-radius: 4px; padding: 9px 10px; }
+.meeting-row.sel { border-color: var(--btn-soft-accent); background: var(--sky-soft); } /* v1.2.24: 선택 회의록 행 — 버튼색 연동 */
+.meeting-row b { font-size: calc(13.5px * var(--font-scale, 1)); }
+.meeting-row .small { margin-top: 2px; }
+.m-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.m-title { width: 100%; font-family: var(--title-font); font-size: calc(18px * var(--font-scale, 1)); font-weight: 700; margin: 8px 0 2px; padding: 6px 2px; border: 0; border-bottom: 2px solid var(--line); border-radius: 0; background: transparent; }
+.m-title:focus { box-shadow: none; border-bottom-color: var(--btn-soft-accent); }
+.meeting-editor label.f { margin-top: 10px; }
+.dec-list { display: flex; flex-direction: column; gap: 8px; }
+.dec-card { border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; background: var(--card); }
+.dec-card.done { opacity: .68; background: transparent; }
+.dec-top { display: flex; align-items: center; gap: 7px; }
+.dec-check { width: 24px; height: 24px; border-radius: 4px; border: 1.8px solid var(--line); background: transparent; flex: none; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: calc(13px * var(--font-scale, 1)); }
+.dec-check.on { background: var(--btn-soft-accent); border-color: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); } /* v1.2.19: 회의 결정 체크박스 — 주요 버튼 색 통일 */
+.dec-text { flex: 1; min-width: 0; border: 0; background: transparent; padding: 4px 2px; font-size: calc(13.5px * var(--font-scale, 1)); border-radius: 4px; }
+.dec-text:focus { box-shadow: none; border-bottom: 1px solid var(--btn-soft-accent); }
+.dec-card.done .dec-text { text-decoration: line-through; }
+.dec-bottom { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+.dec-bottom input[type=text] { flex: 1; min-width: 0; padding: 6px 8px; font-size: calc(12px * var(--font-scale, 1)); border-radius: 4px; }
+.dec-bottom input[type=date] { width: 122px; flex: none; padding: 5px 5px; font-size: calc(11.5px * var(--font-scale, 1)); border-radius: 4px; }
+.dec-bottom .btn { flex: none; }
+.dec-add { margin-top: 10px; border: 1px dashed var(--line); border-radius: 4px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.dec-add input[type=text] { width: 100%; }
+.dec-add-row { display: flex; gap: 6px; align-items: center; }
+.dec-add-row input[type=text] { flex: 1; min-width: 0; }
+.dec-add-row input[type=date] { width: 122px; flex: none; padding: 5px 5px; font-size: calc(11.5px * var(--font-scale, 1)); }
+.dec-add-row .btn { flex: none; }
+
+/* ── 꿈 기록 ── */
+/* v1.2.13: 꿈 탭 — 입력창(날짜·제목·내용·메모)과 저장된 꿈 목록 항목의 테두리 선을 없애 종이 노트처럼 */
+.dream-page .card { border: 0; }
+.dream-page input[type=date], .dream-page input[type=text], .dream-page textarea { border: 0; background: var(--paper); box-shadow: none; outline: none; }
+.dream-page input[type=date]:focus, .dream-page input[type=text]:focus, .dream-page textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft); }
+.min-seg .seg-btn { padding: 8px 2px; font-size: calc(12.5px * var(--font-scale, 1)); letter-spacing: -.02em; }
+.dream-date-row { display: flex; align-items: center; gap: 6px; }
+.dream-date-row .f { margin: 0; flex: none; }
+.dream-date-row input[type=date] { flex: 1; min-width: 0; }
+.dream-date-row .btn { flex: none; }
+.dream-entry textarea { min-height: 104px; }
+.dream-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.dream-list { display: flex; flex-direction: column; }
+.dream-page .dream-item { padding: 10px 2px; border-bottom: 0; }
+.dream-page .dream-item + .dream-item { margin-top: 2px; }
+.dream-page .dream-item:last-child { padding-bottom: 2px; }
+.di-head { display: flex; align-items: center; gap: 6px; }
+.di-date { flex: none; font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; color: var(--btn-soft-accent); background: var(--sky-soft); border-radius: 4px; padding: 2px 8px; white-space: nowrap; }
+.di-title { font-family: var(--title-font); font-size: calc(14px * var(--font-scale, 1)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.di-head .icon-btn { padding: 4px 6px; font-size: calc(14px * var(--font-scale, 1)); }
+.di-content { margin-top: 6px; font-size: calc(13.5px * var(--font-scale, 1)); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.di-note { margin-top: 6px; padding: 6px 9px; border-left: 3px solid var(--B); background: color-mix(in srgb, var(--B) 9%, transparent); border-radius: 0 4px 4px 0; font-size: calc(12.5px * var(--font-scale, 1)); color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.dream-page .di-note { border-left: 0; border-radius: 4px; }
+
+/* ── 계획: 만다라트 ── */
+.mandal-card .section-head select { max-width: 120px; padding: 5px 6px; font-size: calc(12px * var(--font-scale, 1)); }
+.mini-title { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 8px; margin: 8px 0 5px; flex-wrap: wrap; }
+.mini-title b { font-size: calc(12.5px * var(--font-scale, 1)); }
+.mmap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 5px; border-radius: 4px; background: var(--sky-soft); }
+.mm-block { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; border-radius: 3px; border: 2px solid transparent; background: var(--paper); }
+.mm-block.sel { border-color: var(--c); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 28%, transparent); }
+.mm-cell { height: 16px; border-radius: 3px; background: color-mix(in srgb, var(--line) 55%, transparent); }
+.mm-cell.filled { background: color-mix(in srgb, var(--c, var(--accent)) 32%, transparent); }
+.mm-cell.core.filled { background: var(--btn-soft-accent); } /* v1.2.19: 미니맵 가운데 블록 핵심 칸 — 주요 버튼 색(#011337 / 다크 #f4e842) */
+.mm-cell.sub.filled { background: color-mix(in srgb, var(--c, var(--accent)) 55%, transparent); }
+.mm-cell.item.done { background: var(--c, var(--accent)); }
+.mm-cell.cur { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+.zoom-head { display: flex; align-items: center; gap: 8px; margin: 10px 0 5px; }
+.zoom-title { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; line-height: 1.3; }
+.zoom-title b { font-family: var(--title-font); font-size: calc(16px * var(--font-scale, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zoom-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.zcell { position: relative; min-height: 60px; padding-right: 4px; border-radius: 4px; border: 1.5px solid var(--line); background: var(--card); padding: 6px 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2px; overflow: hidden; }
+.zcell.center { border-color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 10%, var(--card)); }
+.zcell.core { background: var(--btn-soft-accent); border-color: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); } /* v1.2.19: 만다라트 핵심 목표 칸 — 주요 버튼 색 통일 */
+.zcell.sub { background: color-mix(in srgb, var(--c) 15%, var(--card)); font-weight: 700; }
+.zcell.item.done { background: color-mix(in srgb, var(--c) 16%, var(--card)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 45%, transparent); }
+.zcell.item.done .zc-text { text-decoration: line-through; color: var(--ink-2); }
+.zcell.item.done::after { content: '✓'; position: absolute; top: 4px; right: 5px; font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; color: var(--accent); opacity: .85; }
+.zcell.sel { border-color: var(--btn-soft-accent); box-shadow: 0 0 0 2px var(--sky-soft); }
+.zc-kind { font-size: calc(9px * var(--font-scale, 1)); color: var(--ink-3); letter-spacing: .02em; line-height: 1.2; }
+.zc-kind:empty { display: none; }
+.zcell.core .zc-kind { color: color-mix(in srgb, var(--btn-soft-accent-ink) 82%, transparent); } /* v1.2.19: 핵심 목표 칸 라벨 — 주요 버튼 글씨 색 기준 */
+.zc-text { font-size: calc(12.5px * var(--font-scale, 1)); line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 4.1em; overflow: hidden; }
+.zcell.core .zc-text { font-family: var(--title-font); font-size: calc(14px * var(--font-scale, 1)); font-weight: 700; }
+.zcell.sub .zc-text { font-family: var(--title-font); font-size: calc(14px * var(--font-scale, 1)); }
+.zcell.empty .zc-text { color: var(--ink-3); }
+.zc-done { display: none; }
+
+.ma { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.ma-label { font-size: calc(12.5px * var(--font-scale, 1)); margin-bottom: 8px; overflow-wrap: anywhere; }
+.ma-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.ma-btns .btn { padding: 7px 11px; font-size: calc(12.5px * var(--font-scale, 1)); }
+.ma-hint { margin-top: 8px; line-height: 1.5; text-align: center; }
+@media (max-height: 700px) { .zcell { min-height: 54px; } .mm-cell { height: 14px; } }
+
+/* ── 더보기 ── */
+/* v1.2.13: 더보기 → 돌아보기 — 카드·통계 박스·잠금 버튼·이전/다음 달 버튼의 테두리 선 없이 배경 톤으로만 구분 */
+/* v1.2.37: 더보기 → 감사 모아보기 (일자별 감사 기록) */
+.gratitude-card { border: 0; }
+.gratitude-card.grat-flash, .daily-card.grat-target { animation: gratFlash 1s ease; }
+@keyframes gratFlash { 0%, 100% { background: transparent; } 30% { background: var(--sky-soft); } }
+.grat-head-ico { font-size: calc(14px * var(--font-scale, 1)); margin-right: 4px; }
+.grat-tools { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; flex-wrap: wrap; }
+.grat-seg { flex: none; }
+.grat-seg .seg-btn { padding: 6px 10px; font-size: calc(12px * var(--font-scale, 1)); }
+.grat-search { flex: 1; min-width: 100px; width: auto; font-size: calc(12.5px * var(--font-scale, 1)); padding: 7px 9px; background: color-mix(in srgb, var(--sky-soft) 45%, var(--paper)); }
+.grat-list { display: flex; flex-direction: column; gap: 8px; }
+.grat-item { display: flex; flex-direction: column; gap: 5px; width: 100%; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--sky-soft) 55%, var(--paper)); padding: 10px 11px; text-align: left; color: var(--ink); cursor: pointer; }
+.grat-item:active { background: var(--sky-soft); }
+.grat-item[hidden] { display: none; }
+.grat-date { display: flex; align-items: baseline; gap: 6px; width: 100%; font-size: calc(11.5px * var(--font-scale, 1)); color: var(--ink-2); }
+.grat-date b { font-weight: 700; }
+.grat-go { margin-left: auto; color: var(--btn-soft-accent); font-weight: 700; white-space: nowrap; font-size: calc(10.5px * var(--font-scale, 1)); }
+.grat-text { display: block; font-size: calc(13px * var(--font-scale, 1)); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+.grat-empty, .grat-noresult { padding: 10px 2px 4px; line-height: 1.7; text-align: center; }
+.grat-noresult[hidden] { display: none; }
+.rs-link { width: 100%; border: 0; background: transparent; padding: 3px 2px; margin: -3px -2px; border-radius: 4px; text-align: left; color: inherit; cursor: pointer; }
+.rs-link:active { background: var(--sky-soft); }
+.rs-link:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 1px; }
+.review-card { border: 0; }
+.review-card .stat { border: 0; background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 4px; }
+.review-card .stat-locked { border: 0; background: var(--sky-soft); }
+.review-card .m-nav .btn { border: 0; background: var(--paper); }
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 10px 11px; display: flex; flex-direction: column; gap: 2px; }
+.stat b { font-family: var(--title-font); font-size: calc(24px * var(--font-scale, 1)); color: var(--accent); line-height: 1.2; }
+.stat b.amt { font-size: calc(19px * var(--font-scale, 1)); overflow-wrap: anywhere; }
+.stat span { font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; }
+.stat small { color: var(--ink-3); font-size: calc(10.5px * var(--font-scale, 1)); }
+.m-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 8px; font-size: calc(13px * var(--font-scale, 1)); }
+.rstat { display: flex; flex-direction: column; gap: 8px; }
+.rs-row { display: grid; grid-template-columns: 86px 1fr auto auto; align-items: center; gap: 6px; font-size: calc(11.5px * var(--font-scale, 1)); } /* v1.2.31: 글씨 크기 조절 시 '1일 기록' 등이 줄바꿈되지 않도록 마지막 칸을 내용 폭에 맞춤 */
+.rs-name { display: flex; align-items: center; gap: 5px; font-weight: 700; white-space: nowrap; }
+.rs-name i { width: 20px; height: 20px; border-radius: 3px; display: inline-grid; place-items: center; font-size: calc(11px * var(--font-scale, 1)); font-style: normal; background: var(--accent-soft); background: color-mix(in srgb, var(--c, var(--accent)) 20%, transparent); flex: none; }
+.rs-bar { height: 7px; border-radius: 4px; background: var(--sky-soft); overflow: hidden; }
+.rs-bar i { display: block; height: 100%; border-radius: 4px; background: var(--btn-soft-accent); } /* v1.2.34: 돌아보기 진행 막대 채움 — 고른 버튼/테마 색으로 통일 */
+.rs-row b { font-size: calc(11px * var(--font-scale, 1)); white-space: nowrap; }
+.rs-row small { color: var(--ink-3); font-size: calc(10.5px * var(--font-scale, 1)); text-align: right; } .rs-row small { white-space: nowrap; }
+.rs-sep { border-top: 1px dashed var(--line); margin: 2px 0; }
+.daily-stat-label { font-size: calc(11.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); margin: 12px 0 6px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px 4px; margin-top: 10px; }
+.swatch { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: transparent; padding: 2px; width: 62px; font-size: calc(11px * var(--font-scale, 1)); color: var(--ink-2); }
+.swatch i { width: 38px; height: 38px; border-radius: 50%; border: 2px solid; display: block; }
+.swatch.on { color: var(--accent); font-weight: 700; }
+.swatch.on i { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* v1.2.20: 버튼·포인트 색상 4종(네이비·그린·레드·브라운) — 종이색 스와치처럼 동그란 원, 선택 시 고른 색 바깥 링 */
+.swatches.btn-swatches { margin-top: 8px; }
+.btn-swatch i { border: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .10); }
+.btn-swatch.on { color: var(--btn-soft-accent); }
+.btn-swatch.on i { outline: 2px solid var(--ring, var(--btn-soft-accent)); outline-offset: 2px; }
+:root[data-dark="1"] .btn-swatch i { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+.btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* v1.2.15: 데이터 백업·복원 / 가계부 잠금 버튼 — 옅은 하늘색 하이라이트(테두리 없는 4px 네모) */
+.btn-grid .btn { padding: 10px 6px; font-size: calc(13px * var(--font-scale, 1)); white-space: normal; background: var(--sky-soft); color: var(--ink); }
+.btn-grid .btn:active { background: var(--sky-soft-active); }
+/* v1.2.13: 가계부 잠금 카드 버튼 — 테두리 선 없이 부드러운 배경 톤으로 (v1.2.15: 하늘색 하이라이트로 통일 · v1.2.20: 버튼색 연동) */
+.lock-card .btn-grid .btn { border: 0; background: var(--sky-soft); }
+.lock-card .btn-grid .btn:active { background: var(--sky-soft-active); }
+/* v1.2.18: 더보기 → 구글 드라이브 동기화 상태 표시 */
+.sync-state { display: flex; align-items: center; gap: 7px; font-size: calc(12.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.5; margin: 2px 0 10px; }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
+.sync-dot[data-state="ok"] { background: #2f9e6b; }
+.sync-dot[data-state="syncing"] { background: var(--B); }
+.sync-dot[data-state="error"] { background: var(--A); }
+.about-row { display: flex; align-items: center; gap: 10px; }
+/* v1.2.15: 더보기 → 기본 정보 — 라벨과 입력 칸을 한 줄로 나란히(라벨 오른쪽 옆에 입력) */
+.set-row { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; }
+.section-head + .set-row { margin-top: 2px; }
+.set-row .f { flex: none; min-width: 62px; margin: 0; font-size: calc(13px * var(--font-scale, 1)); white-space: nowrap; }
+.set-row input { flex: 1; min-width: 0; font-size: calc(14px * var(--font-scale, 1)); }
+.about-row img { width: 42px; height: 42px; border-radius: 4px; flex: none; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+/* v1.2.28: 더보기 → 내 구글 캘린더 연결 (.ics 불러오기·3단계 안내·기본 내장 캘린더 표시) */
+.sec-gcal-ico { width: 16px; height: 16px; display: inline-block; vertical-align: -2.5px; margin-right: 5px; color: var(--btn-soft-accent); }
+.gcal-status { font-size: calc(12.5px * var(--font-scale, 1)); font-weight: 700; margin: 2px 0 10px; line-height: 1.5; }
+.gcal-status b { color: var(--btn-soft-accent); }
+.gcal-actions { display: flex; flex-direction: column; gap: 8px; }
+.gcal-actions .btn { padding: 10px 8px; font-size: calc(13.5px * var(--font-scale, 1)); white-space: normal; }
+.gcal-actions .btn.dark { background: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); }
+.gcal-actions .btn.dark:active { background: var(--btn-soft-accent-active); }
+.gcal-actions .btn:not(.dark) { background: var(--sky-soft); color: var(--ink); }
+.gcal-actions .btn:not(.dark):active { background: var(--sky-soft-active); }
+.gcal-actions .btn:disabled { opacity: .45; }
+.gcal-guide { margin-top: 10px; background: color-mix(in srgb, var(--ink) 5%, transparent); border-radius: 4px; padding: 8px 10px; }
+.gcal-guide summary { font-size: calc(12.5px * var(--font-scale, 1)); font-weight: 700; cursor: pointer; line-height: 1.5; color: var(--btn-soft-accent); }
+.gcal-guide ol { margin: 8px 0 0; padding-left: 20px; font-size: calc(12.5px * var(--font-scale, 1)); line-height: 1.75; }
+.gcal-guide li + li { margin-top: 3px; }
+.gcal-toggle { margin-top: 12px; align-items: flex-start; }
+.gcal-toggle span { line-height: 1.5; }
+
+/* ── 설교노트 (v1.2.29: 설교 탭 · 읽기/수정 창 · 달력·오늘 설교 카드) ── */
+.sermon-page .card { border: 0; }
+.sermon-page input[type=text], .sermon-page input[type=date], .sermon-page textarea { border: 0; background: var(--paper); box-shadow: none; outline: none; }
+.sermon-page input[type=text]:focus, .sermon-page input[type=date]:focus, .sermon-page textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft); }
+.sermon-search { width: 100%; font-size: calc(13px * var(--font-scale, 1)); margin-bottom: 8px; }
+.sermon-list { display: flex; flex-direction: column; gap: 7px; }
+.sermon-tip { margin: 10px 0 0; line-height: 1.6; }
+.sermon-card { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; text-align: left; border: 0; background: color-mix(in srgb, var(--ink) 5%, transparent); border-radius: 4px; padding: 10px 11px; color: var(--ink); }
+.sermon-card:active { background: var(--sky-soft); }
+.sc-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: calc(11.5px * var(--font-scale, 1)); }
+.sc-date { font-weight: 700; color: var(--btn-soft-accent); background: var(--sky-soft); border-radius: 4px; padding: 2px 7px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sc-preacher { font-weight: 700; font-size: calc(12.5px * var(--font-scale, 1)); }
+.sc-passage { font-family: var(--title-font); font-weight: 700; font-size: calc(13.5px * var(--font-scale, 1)); color: var(--accent); overflow-wrap: anywhere; }
+.sc-title { font-family: var(--title-font); font-size: calc(14.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.sc-content { font-size: calc(12.5px * var(--font-scale, 1)); color: var(--ink-2); line-height: 1.55; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+.sc-apply { margin-top: 2px; padding: 5px 8px; border-left: 3px solid var(--btn-soft-accent); background: var(--sky-soft); border-radius: 0 4px 4px 0; font-size: calc(12px * var(--font-scale, 1)); color: var(--ink-2); line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* v1.2.31: 적용·깨달은 점 강조도 고른 버튼색 테마 연동(--sky-soft·--btn-soft-accent) */
+.sc-apply b { color: var(--ink); font-size: calc(11px * var(--font-scale, 1)); margin-right: 4px; }
+
+.sermon-view .sv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-bottom: 8px; }
+.sv-preacher { font-size: calc(12.5px * var(--font-scale, 1)); font-weight: 700; }
+.sv-passage { font-family: var(--title-font); font-size: calc(14px * var(--font-scale, 1)); font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
+/* v1.2.34: 설교노트 표시 순서 통일 — 1줄 본문, 2줄 '제목 (설교자 이름)' */
+.sv-title { font-family: var(--title-font); font-size: calc(16px * var(--font-scale, 1)); font-weight: 700; line-height: 1.45; margin: 0 0 10px; overflow-wrap: anywhere; }
+.si-title .si-preacher, .sc-title .sc-preacher, .sv-title .sv-preacher { font-family: var(--font-sans); font-weight: 700; color: var(--ink-2); }
+.sv-title .sv-preacher { font-size: calc(13px * var(--font-scale, 1)); }
+.sv-label, .sv-apply-label { font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); margin: 10px 0 4px; display: flex; align-items: center; gap: 5px; }
+.sv-label::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--btn-soft-accent); flex: none; }
+.sv-apply-label::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--btn-soft-accent); flex: none; } /* v1.2.31: 읽기 창 라벨 점도 고른 버튼색 연동 */
+.sv-content { font-size: calc(14.5px * var(--font-scale, 1)); line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); padding: 2px 2px 4px; }
+.sv-apply { font-size: calc(13.5px * var(--font-scale, 1)); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sky-soft); border-left: 3px solid var(--btn-soft-accent); border-radius: 0 4px 4px 0; padding: 9px 11px; margin-bottom: 4px; } /* v1.2.31: 설교·꿈 읽기 창 강조 박스 — 테마 연동 */
+.sv-apply .muted, .sv-content .muted { font-style: italic; }
+
+.sf-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sf-grid2 .f { margin-top: 6px; }
+.sf-grid2 input { width: 100%; }
+.sermon-form input[type=text], .sermon-form input[type=date], .sermon-form textarea { width: 100%; }
+#sfContent { min-height: 190px; font-size: calc(14px * var(--font-scale, 1)); }
+#sfApplication { min-height: 92px; font-size: calc(13.5px * var(--font-scale, 1)); }
+/* v1.2.31: 설교노트 쓰기 팝업의 적용·깨달은 점 강조 박스 — 고정 금색(--B·#8a6200)에서 고른 버튼색 테마(--sky-soft·--btn-soft-accent)로 연동 */
+.sf-apply-box { margin-top: 12px; background: color-mix(in srgb, var(--sky-soft) 30%, var(--paper)); border-left: 3px solid var(--btn-soft-accent); border-radius: 0 4px 4px 0; padding: 8px 10px 10px; }
+.sf-apply-box .f { margin-top: 0; color: var(--btn-soft-accent); }
+.sf-apply-box textarea { background: var(--paper); }
+.sf-apply-box textarea:focus { background: var(--sky-soft); }
+
+.sermon-item { display: flex; flex-direction: column; gap: 3px; width: 100%; min-width: 0; text-align: left; border: 0; background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 4px; padding: 8px 10px; color: var(--ink); }
+.sermon-item:active { background: var(--sky-soft); }
+.si-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
+.si-badge { font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; padding: 1px 6px; border-radius: 3px; background: var(--sky-soft); color: var(--btn-soft-accent); white-space: nowrap; flex: none; }
+.si-badge.dream-badge { background: color-mix(in srgb, #17a589 17%, transparent); color: #0e6b66; } /* v1.2.29(추가): 꿈 기록 배지 */
+:root[data-dark="1"] .si-badge.dream-badge { color: #7bd6cc; }
+.si-preacher { font-size: calc(12.5px * var(--font-scale, 1)); }
+.si-passage { font-family: var(--title-font); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
+.si-title { font-family: var(--title-font); font-size: calc(13.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.si-prev { font-size: calc(11.5px * var(--font-scale, 1)); color: var(--ink-2); line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+.si-apply { font-size: calc(11.5px * var(--font-scale, 1)); color: var(--ink-2); line-height: 1.45; overflow-wrap: anywhere; background: var(--sky-soft); border-left: 3px solid var(--btn-soft-accent); border-radius: 0 4px 4px 0; padding: 3px 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* v1.2.31: 적용·깨달은 점 요약도 테마 연동 */
+.si-apply b { color: var(--ink); font-size: calc(10.5px * var(--font-scale, 1)); margin-right: 3px; }
+.sermon-list-cal { gap: 6px; }
+.qi-more { margin-top: 8px; }
+.qi-more .btn { width: 100%; padding: 8px 10px; background: var(--sky-soft); color: var(--ink); }
+.qi-more .btn:active { background: var(--sky-soft-active); }
+@media (max-width: 330px) { .sf-grid2 { grid-template-columns: 1fr; gap: 0; } }
+
+/* ── 모달(아래에서 올라오는 시트) ── */
+.modal-back { position: fixed; inset: 0; z-index: 100; background: rgba(20, 16, 10, .48); display: flex; align-items: flex-end; justify-content: center; }
+.modal { width: 100%; max-width: 540px; max-height: 88dvh; background: var(--paper); color: var(--ink); border-radius: 4px 4px 0 0; display: flex; flex-direction: column; box-shadow: 0 -10px 34px rgba(0, 0, 0, .3); margin-bottom: env(safe-area-inset-bottom, 0px); animation: slideup .18s ease-out; } /* v1.2.11: 모달 아래 safe-area 띠는 검정 바탕이 보이도록 padding 대신 margin */
+@keyframes slideup { from { transform: translateY(28px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (min-width: 560px) { .modal-back { align-items: center; } .modal { border-radius: 4px; max-width: 460px; max-height: 84vh; } }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 14px 4px 16px; }
+.modal-head h3 { font-family: var(--title-font); font-size: calc(17px * var(--font-scale, 1)); line-height: 1.35; overflow-wrap: anywhere; }
+.mclose { border: 0; background: transparent; color: var(--ink-3); font-size: calc(16px * var(--font-scale, 1)); padding: 6px; border-radius: 4px; flex: none; }
+.mclose:active { background: var(--sky-soft); } /* v1.2.31: 팝업 닫기 버튼 누를 때도 테마 하이라이트 */
+.mbody { padding: 4px 16px 8px; overflow-y: auto; }
+.mbody > input, .mbody > select, .mbody > textarea { width: 100%; }
+.actions { display: flex; gap: 8px; justify-content: flex-end; padding: 10px 16px 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.actions .btn { padding: 9px 16px; font-size: calc(14px * var(--font-scale, 1)); }
+/* v1.2.31: 모든 팝업(모달) 입력창 색상도 고른 버튼색 테마에 연동 — 평소 옅은 테마 틴트, 포커스하면 --sky-soft 하이라이트 */
+.modal .mbody input[type=text], .modal .mbody input[type=date], .modal .mbody input[type=time], .modal .mbody input[type=number], .modal .mbody input[type=tel], .modal .mbody input[type=url], .modal .mbody input[type=password], .modal .mbody input[type=search], .modal .mbody input[type=email], .modal .mbody input:not([type]), .modal .mbody select, .modal .mbody textarea { background: color-mix(in srgb, var(--sky-soft) 45%, var(--paper)); }
+.modal .mbody input:focus, .modal .mbody select:focus, .modal .mbody textarea:focus { background: var(--sky-soft); }
+.modal .mbody .sf-apply-box textarea { background: var(--paper); }
+.modal .mbody .sf-apply-box textarea:focus { background: var(--sky-soft); }
+
+.sheet-back { align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 540px; background: var(--paper); color: var(--ink); border-radius: 4px 4px 0 0; padding: 8px 10px 10px; margin-bottom: env(safe-area-inset-bottom, 0px); display: flex; flex-direction: column; gap: 2px; box-shadow: 0 -10px 34px rgba(0, 0, 0, .3); animation: slideup .16s ease-out; } /* v1.2.11: 시트 아래 safe-area 띠는 검정 바탕 */
+.sheet-title { font-size: calc(12px * var(--font-scale, 1)); color: var(--ink-3); padding: 8px 12px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-item { border: 0; background: transparent; text-align: left; padding: 13px 12px; font-size: calc(15px * var(--font-scale, 1)); border-radius: 4px; }
+.sheet-item:active { background: var(--sky-soft); }
+.sheet-item.danger { color: var(--A); font-weight: 700; background: color-mix(in srgb, var(--A) 12%, transparent); }
+.sheet-item.cancel { text-align: center; margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0; color: var(--ink-2); padding-top: 14px; }
+.sheet hr { border: 0; border-top: 1px solid var(--line); margin: 4px 8px; }
+/* v1.2.38: 뒤로가기 종료 확인 창 — 화면 가운데에 뜨는 작은 확인 상자. 종이색(--paper)·글씨(--ink)·버튼색(--btn-soft-accent·--sky-soft)·글꼴(--title-font/--body-font)·글씨 크기 배율(--font-scale)을 그대로 따라가 밝게/어둡게·네이비/그린/레드/브라운 어디서든 앱과 어울린다. */
+.modal-back.exit-back { align-items: center; justify-content: center; padding: 22px; }
+.exit-dialog { width: 100%; max-width: 330px; max-height: calc(100dvh - 44px); overflow-y: auto; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 24px 18px 16px; text-align: center; box-shadow: 0 16px 44px rgba(0, 0, 0, .34); animation: exitpop .18s ease-out; }
+@keyframes exitpop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+.exit-icon { width: 60px; height: 60px; margin: 0 auto 12px; border-radius: 23%; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 3px 10px rgba(0, 0, 0, .12); overflow: hidden; }
+.exit-icon img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.exit-title { font-family: var(--title-font); font-size: calc(18px * var(--font-scale, 1)); font-weight: 700; line-height: 1.4; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.exit-desc { margin: 8px 0 18px; color: var(--ink-2); font-size: calc(12.5px * var(--font-scale, 1)); line-height: 1.65; overflow-wrap: anywhere; word-break: keep-all; }
+.exit-actions { display: flex; gap: 8px; }
+.exit-btn { flex: 1 1 0; min-width: 0; border: 0; border-radius: 4px; padding: 12px 8px; font-size: calc(14.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.exit-btn.cancel { background: var(--sky-soft); color: var(--btn-soft-accent); }
+.exit-btn.cancel:active { background: var(--sky-soft-active); }
+.exit-btn.ok { background: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); }
+.exit-btn.ok:active { background: var(--btn-soft-accent-active); }
+.exit-btn:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 2px; }
+@media (hover: hover) { .exit-btn.cancel:hover { background: var(--sky-soft-active); } .exit-btn.ok:hover { background: var(--btn-soft-accent-active); } }
+
+.toast { position: fixed; left: 50%; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 78px); transform: translate(-50%, 10px); z-index: 200; background: #2b2620; color: #fff; padding: 9px 16px; border-radius: 4px; font-size: calc(13px * var(--font-scale, 1)); opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; max-width: 88vw; text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+/* v1.2.32: 두 손가락 핀치 중 현재 글씨 크기를 보여 주는 작은 배지 (손을 떼고 0.7초 뒤 사라짐 · 터치 종료 토스트는 저장 시 1회) */
+.pinch-badge { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 58px); transform: translate(-50%, -6px); z-index: 210; background: #2b2620; color: #fff; padding: 7px 14px; border-radius: 999px; font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; line-height: 1.25; white-space: nowrap; max-width: 92vw; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.pinch-badge.show { opacity: 1; transform: translate(-50%, 0); }
+:root[data-dark="1"] .pinch-badge { background: #e4ebe5; color: #171c18; }
+
+/* ── 처음 화면 (스플래시: 역상 십자가 아이콘 · 레마 노트 · RHEMA NOTE) ── */
+/* v1.2.10: 안드로이드 OS 스플래시 실측(그림 폭 257/1080px = 23.8%, 화면 정중앙)에 맞춘다.
+   icon-192.png는 그림이 가로 85.4%를 차지하므로 전체 박스 = 23.8% / 0.854 = 27.9vw (390px에서 108.8px → 그림 92.9px = 23.8%). */
+:root { --splash-icon-size: clamp(100px, 27.9vw, 152px); }
+/* v1.2.11: 스플래시는 화면 전체(inset 0)에 그려 아이콘을 OS 스플래시와 같은 화면 정중앙에 두고,
+   하단 safe-area 띠만 검정(#000)으로 덮는다 */
+.splash { position: fixed; inset: 0; z-index: 95; background: var(--paper); overflow: hidden; transition: opacity .45s ease; }
+.splash::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: env(safe-area-inset-bottom, 0px); background: #000; pointer-events: none; }
+.splash-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: var(--splash-icon-size); height: var(--splash-icon-size); border-radius: 0; background: transparent; box-shadow: none; mix-blend-mode: multiply; } /* 그림자·카드 박스 없이 그림만 — 밝은 테마에서는 흰 바탕이 종이색에 녹아들어 OS 스플래시처럼 보인다 */
+.splash-text { position: absolute; left: 0; right: 0; top: calc(50% + var(--splash-icon-size) / 2 + 18px); text-align: center; } /* 글씨는 아이콘 정중앙 아래에 따로 붙어 아이콘 중심을 밀지 않는다 */
+.splash-title { font-family: var(--title-font); font-weight: 700; font-size: calc(22px * var(--font-scale, 1)); letter-spacing: .2em; padding-left: .2em; color: var(--ink); -webkit-text-fill-color: var(--ink); margin: 0; opacity: 1; visibility: visible; }
+/* v1.2.9: 영문 RHEMA NOTE는 금색 — 밝은 바탕에서는 진한 금색, 어두운 바탕에서는 밝은 금색으로 선명하게 */
+.splash-sub { font-weight: 700; font-size: calc(10.5px * var(--font-scale, 1)); letter-spacing: .42em; padding-left: .42em; color: #8a6200; -webkit-text-fill-color: #8a6200; margin-top: 8px; opacity: 1; visibility: visible; }
+:root[data-dark="1"] .splash-icon { mix-blend-mode: normal; background: #fff; border-radius: 23%; } /* 다크 테마: 어두운 종이 위에서도 보이도록 흰 바탕의 깔끔한 둥근 아이콘(그림자 없음) */
+:root[data-dark="1"] .splash-sub { color: #e6c453; -webkit-text-fill-color: #e6c453; }
+.splash.off { opacity: 0; pointer-events: none; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+:root[data-dark="1"] .toast { background: #e4ebe5; color: #171c18; }
+
+.quick-preview { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+.qp-item { font-size: calc(12.5px * var(--font-scale, 1)); padding: 6px 9px; border-radius: 4px; background: var(--sky-soft); line-height: 1.45; }
+.qp-item.ev { border-left: 3px solid var(--btn-soft-accent); } /* v1.2.31: 빠른 입력 미리보기 일정 표시도 고른 버튼색 연동 */
+
+/* ══════════════════════════════════════════════════════════════════
+   v1.2.30: 태블릿·가로 화면 꽉 찬 레이아웃
+   모바일(≈390px) 레이아웃은 한 줄도 건드리지 않고, 760px 이상(태블릿·폴드 펼침·가로 화면·데스크톱)에서만
+   앱 폭 제한(max-width: 540px)을 풀어 좌우 검은 여백 없이 화면 종이색으로 꽉 채운다.
+   · 760px~: 전체 폭 확장(본문 여백 28px) · 날짜 카드 확대 · 오늘의 체크 가로 타일 · 탭바 배경 100% + 아이콘 820px 가운데
+   · 900px~: 오늘 2단(1.15fr/0.85fr) · 설교/기도/꿈/회의록/더보기 2열
+   · 960px~: 달력 왼쪽 달력 + 오른쪽 선택 날짜 상세 2단 · 월간 칸 확대
+   ══════════════════════════════════════════════════════════════════ */
+/* 모바일: 묶음 상자를 없앤 것과 똑같이(display:contents) 기존 DOM 순서·간격 그대로 */
+.today-cols, .today-col-main, .today-col-side, .cal-layout { display: contents; }
+
+@media (min-width: 760px) {
+  /* 좌우·아래 검은 여백 대신 앱 종이색(var(--paper))이 화면 전체를 채운다 */
+  html, body { background: var(--paper); }
+  .app { max-width: 100%; box-shadow: none; }
+  .topbar { padding-left: 28px; padding-right: 28px; }
+  .brand img { width: 32px; height: 32px; }
+  .brand-name { font-size: calc(18px * var(--font-scale, 1)); }
+  .top-date { font-size: calc(13px * var(--font-scale, 1)); }
+  .top-btn { font-size: calc(13px * var(--font-scale, 1)); padding: 6px 16px; }
+  .view { padding-bottom: calc(var(--tab-h) + 38px); }
+  .page { padding: 20px 28px 28px; gap: 16px; }
+
+  /* 하단 탭 바: 바 배경은 100% 꽉 차게, 탭 아이콘 줄은 max-width 820px 가운데 정렬 */
+  .tabbar { max-width: 100%; padding-left: max(0px, calc((100% - 820px) / 2)); padding-right: max(0px, calc((100% - 820px) / 2)); }
+  .tab-btn { font-size: calc(11.5px * var(--font-scale, 1)); gap: 3px; }
+  .tab-btn svg { width: 24px; height: 24px; }
+  .fab { right: 28px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 20px); width: 52px; height: 52px; font-size: calc(28px * var(--font-scale, 1)); }
+  .modal { max-width: 560px; }
+  .sheet { max-width: 560px; }
+  .min-seg { max-width: 340px; }
+  .section-head h3 { font-size: calc(16px * var(--font-scale, 1)); }
+
+  /* 오늘: 날짜 카드 — 미니 달력·큰 날짜·디데이를 넉넉히 */
+  .datecard { padding: 14px 6px 12px; }
+  .dc-top { gap: 20px; align-items: center; }
+  .dc-mini { width: 210px; }
+  .dc-mini .dm-month { font-size: calc(14.5px * var(--font-scale, 1)); }
+  .dc-mini .dm-year { font-size: calc(10px * var(--font-scale, 1)); }
+  .dc-mini .dm-dow span { font-size: calc(10px * var(--font-scale, 1)); }
+  .dc-mini .dm-week { height: 23px; }
+  .dc-mini .dm-day { height: 23px; font-size: calc(11.5px * var(--font-scale, 1)); }
+  .dc-stepper .dc-step { font-size: calc(22px * var(--font-scale, 1)); min-width: 36px; min-height: 36px; }
+  .dc-num { font-size: calc(42px * var(--font-scale, 1)); }
+  .dc-ymd { font-size: calc(16.5px * var(--font-scale, 1)); }
+  .dc-ymd .wx-btn { width: 30px; height: 30px; }
+  .dc-ymd .wx-btn .wx-ico { width: 22px; height: 22px; }
+  .dc-meta { font-size: calc(12.5px * var(--font-scale, 1)); }
+  .dc-chips { gap: 5px 8px; }
+
+  /* 오늘: 일일 기록·오늘의 체크·토라포션·일정·할 일 — 태블릿 폭에 맞춰 여유롭게 */
+  .today-col-main .today-top { display: flex; flex-direction: column; gap: 16px; }
+  .today-col-main .today-top > .card { padding: 16px 18px; min-width: 0; }
+  .today-col-main .today-top .section-head { padding-bottom: 8px; margin-bottom: 10px; gap: 6px; }
+  .today-col-main .today-top .section-head h3 { font-size: calc(15.5px * var(--font-scale, 1)); }
+  .today-col-main .daily-card { gap: 14px; }
+  .today-col-main .daily-label { font-size: calc(12.5px * var(--font-scale, 1)); }
+  .today-col-main .daily-field textarea { font-size: calc(14px * var(--font-scale, 1)); line-height: 1.7; padding: 9px 11px; }
+  .today-col-main .df-main textarea { min-height: 150px; }
+  .today-col-main .df-grat textarea { min-height: 96px; }
+  .today-col-main .ld-form { grid-template-columns: 96px 1fr auto; gap: 6px; }
+  .today-col-main .ld-type, .today-col-main .ld-amt, .today-col-main .ld-desc, .today-col-main .ld-add { height: 34px; font-size: calc(12.5px * var(--font-scale, 1)); }
+  .today-col-main .ld-add { padding: 4px 10px; }
+  .today-col-main .ld-lockbtn { padding: 11px 8px; font-size: calc(12.5px * var(--font-scale, 1)); }
+
+  /* 오늘의 체크: 좁은 74px 열 → 가로 타일 6개가 한 줄로 */
+  .today-col-main .routine-card { padding: 16px 18px; }
+  .today-col-main .routine-card .section-head { width: 100%; margin-left: 0; margin-right: 0; justify-content: flex-start; gap: 8px; padding-bottom: 8px; margin-bottom: 10px; }
+  .today-col-main .routine-card .section-head .spacer { flex: 1; }
+  .today-col-main .routine-card .section-head h3.check-head { font-size: 0; }
+  .today-col-main .routine-card .section-head h3.check-head::after { content: '오늘의 체크'; font-family: var(--title-font); font-size: calc(15.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.2; margin-left: 6px; color: var(--ink); }
+  .today-col-main .check-head-ico { width: 18px; height: 18px; }
+  .today-col-main .routine-card .pill { font-size: calc(11px * var(--font-scale, 1)); padding: 2px 7px; }
+  .today-col-main .routine-list { flex-direction: row; align-items: flex-start; justify-content: space-around; gap: 8px; }
+  .today-col-main .rt-row { flex: 1 1 0; width: auto; }
+  .today-col-main .rt-btn { padding: 4px 0; gap: 4px; }
+  .today-col-main .rt-ic { width: 48px; height: 48px; }
+  .today-col-main .rt-emo { font-size: calc(24px * var(--font-scale, 1)); }
+  .today-col-main .rt-lb { font-size: calc(11.5px * var(--font-scale, 1)); }
+  .today-col-main .rt-sleep .rt-lb { font-size: calc(11.5px * var(--font-scale, 1)); }
+  .today-col-main .rt-time { font-size: calc(11px * var(--font-scale, 1)); padding: 2px 8px; }
+  .today-col-main .routine-bar { height: 6px; margin-top: 10px; }
+  .today-col-main .wk-toggle { padding: 6px 10px; font-size: calc(12px * var(--font-scale, 1)); margin-top: 10px; }
+
+  .today-col-side .card { padding: 16px 18px; min-width: 0; }
+  .today-col-side .torah-card .section-head { margin-bottom: 8px; }
+  .today-col-side .tp-title { font-size: calc(18px * var(--font-scale, 1)); }
+  .today-col-side .tp-sub { font-size: calc(13px * var(--font-scale, 1)); }
+  .today-col-side .tp-theme { font-size: calc(13.5px * var(--font-scale, 1)); }
+  .today-col-side .tp-refs { grid-template-columns: 86px 1fr; }
+  .today-col-side .tp-v.ref { font-size: calc(14.5px * var(--font-scale, 1)); }
+  .today-col-side .today-bottom { display: flex; flex-direction: column; gap: 16px; }
+  .today-col-side .today-bottom > .card { padding: 16px 18px; }
+  .today-col-side .today-bottom .section-head { padding-bottom: 8px; margin-bottom: 8px; gap: 6px; }
+  .today-col-side .today-bottom .section-head h3 { font-size: calc(15.5px * var(--font-scale, 1)); }
+  .today-col-side .today-bottom .section-head .hint { font-size: calc(11.5px * var(--font-scale, 1)); }
+  .today-col-side .today-bottom .pill { font-size: calc(11px * var(--font-scale, 1)); padding: 2px 7px; }
+  .today-col-side .today-bottom .ev-row { padding: 8px 10px; }
+  .today-col-side .today-bottom .ev-time { font-size: calc(12px * var(--font-scale, 1)); }
+  .today-col-side .today-bottom .ev-row .src-chip { font-size: calc(9.5px * var(--font-scale, 1)); padding: 1px 5px; }
+  .today-col-side .today-bottom .ev-title { font-size: calc(13.5px * var(--font-scale, 1)); }
+  .today-col-side .today-bottom .allday-chip { font-size: calc(12px * var(--font-scale, 1)); padding: 5px 8px; }
+  .today-col-side .today-bottom .task { gap: 6px; padding: 8px 0; }
+  .today-col-side .today-bottom .task-title { font-size: calc(13.5px * var(--font-scale, 1)); }
+  .today-col-side .today-bottom .task-box { width: 24px; height: 24px; font-size: calc(13px * var(--font-scale, 1)); }
+  .today-col-side .today-bottom .add-btn { padding: 8px 8px; font-size: calc(13px * var(--font-scale, 1)); margin-top: 9px; }
+  .today-col-side .today-bottom .addbar { gap: 6px; margin-bottom: 6px; }
+  .today-col-side .today-bottom .addbar select, .today-col-side .today-bottom .addbar input, .today-col-side .today-bottom .addbar .btn { height: 36px; font-size: calc(13px * var(--font-scale, 1)); }
+  .today-col-side .today-bottom .addbar select { width: 44px; padding: 6px 2px; font-size: calc(12.5px * var(--font-scale, 1)); }
+  .today-col-side .today-bottom .addbar .pri-btn { height: 36px; min-width: 46px; padding: 6px 8px; font-size: calc(12.5px * var(--font-scale, 1)); }
+  .today-col-side .today-bottom .addbar input { padding: 6px 8px; }
+  .today-col-side .today-bottom .empty.small { font-size: calc(12.5px * var(--font-scale, 1)); padding: 16px 6px; }
+  .today-col-side .today-bottom .leftover { font-size: calc(12px * var(--font-scale, 1)); padding: 8px 10px; }
+  .today-col-side .today-bottom .leftover .btn { padding: 4px 8px; font-size: calc(12px * var(--font-scale, 1)); }
+
+  /* 달력 월간 칸 — 넓은 화면에서 답답하지 않게 */
+  .cal-layout .mcell { min-height: 74px; padding: 5px 5px 6px; }
+  .cal-layout .mcell .dn { font-size: calc(15px * var(--font-scale, 1)); }
+  .cal-layout .mcell.today .dn { width: 22px; height: 22px; font-size: calc(13px * var(--font-scale, 1)); }
+  .cal-layout .mcell .lun, .cal-layout .mcell .hn, .cal-layout .mcell .cn { font-size: calc(9.5px * var(--font-scale, 1)); }
+  .cal-layout .week-list { gap: 5px; }
+  .cal-layout .wrow { padding: 9px 9px; gap: 10px; }
+  .cal-layout .wr-date { width: 40px; }
+  .cal-layout .wr-date b { font-size: calc(22px * var(--font-scale, 1)); }
+  .cal-layout .wr-ev, .cal-layout .wr-task { font-size: calc(12.5px * var(--font-scale, 1)); }
+  .cal-layout .wr-meta { font-size: calc(11px * var(--font-scale, 1)); }
+  .cal-layout .selday-card { padding: 16px 18px; }
+}
+
+@media (min-width: 900px) {
+  /* 오늘: 날짜 카드 아래 2단 — 왼쪽 일일 기록 + 오늘의 체크 / 오른쪽 토라포션 + 오늘 일정 + 할 일 */
+  .today-page { gap: 18px; }
+  .today-sermon-card .ev-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .today-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 20px; align-items: start; }
+  .today-col-main, .today-col-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+  /* 설교노트: 카드 2열 그리드 */
+  .sermon-head-card { padding: 16px 18px; }
+  .sermon-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .sermon-list > .empty { grid-column: 1 / -1; }
+  .sermon-search { max-width: 560px; }
+
+  /* 기도: 오늘 기도할 제목 | 기도제목 2단 */
+  .prayer-page { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 20px; align-items: start; }
+  .prayer-page .card { padding: 16px 18px; }
+
+  /* 꿈: 꿈 기록 입력 | 모은 꿈 2단 */
+  .dream-page { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 20px; align-items: start; }
+  .dream-page .card { padding: 16px 18px; }
+  .dream-page .di-title { font-size: calc(15px * var(--font-scale, 1)); }
+  .dream-page .di-content { font-size: calc(14px * var(--font-scale, 1)); }
+
+  /* 계획 → 회의록: 회의록 목록 | 편집기 2단 */
+  .meeting-page { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 20px; align-items: start; }
+  .meeting-page .card { padding: 16px 18px; }
+
+  /* 계획 → 만다라트: 넉넉한 최대 읽기 폭으로 가운데 정렬 */
+  .mandal-card { padding: 16px 18px; }
+  .mandal-card > .mmap-wrap { max-width: 520px; margin-left: auto; margin-right: auto; }
+  .mandal-card > .zoom-head, .mandal-card > .zoom-grid, .mandal-card > .ma, .mandal-card > .ma-hint { max-width: 760px; margin-left: auto; margin-right: auto; }
+  .mandal-card .mm-cell { height: 22px; }
+  .mandal-card .zcell { min-height: 78px; }
+  .mandal-card .zc-text { font-size: calc(13.5px * var(--font-scale, 1)); }
+
+  /* 더보기: 카드를 두 줄(2열)로 펼쳐 넓은 화면을 꽉 채운다 */
+  .more-page { display: block; column-count: 2; column-gap: 20px; }
+  .more-page > .section { break-inside: avoid; -webkit-column-break-inside: avoid; margin: 0 0 16px; }
+}
+
+@media (min-width: 960px) {
+  /* 날짜 카드 미니 달력 조금 더 크게 */
+  .dc-mini { width: 250px; }
+  .dc-mini .dm-month { font-size: calc(16px * var(--font-scale, 1)); }
+  .dc-mini .dm-year { font-size: calc(10.5px * var(--font-scale, 1)); }
+  .dc-mini .dm-dow span { font-size: calc(10.5px * var(--font-scale, 1)); }
+  .dc-mini .dm-week { height: 27px; }
+  .dc-mini .dm-day { height: 27px; font-size: calc(12.5px * var(--font-scale, 1)); }
+  .dc-num { font-size: calc(50px * var(--font-scale, 1)); }
+  .dc-ymd { font-size: calc(18.5px * var(--font-scale, 1)); }
+  .dc-meta { font-size: calc(13.5px * var(--font-scale, 1)); }
+
+  /* 달력: 왼쪽 월간/주간 달력 · 오른쪽 선택 날짜 상세(일정·설교·꿈·할 일) 2단 */
+  .calendar-page > .seg { width: 300px; }
+  .cal-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr); gap: 20px; align-items: start; }
+  .cal-layout > .cal-card { padding: 14px 16px 16px; min-width: 0; }
+  .cal-layout > .selday-card { padding: 16px 18px; min-width: 0; }
+  .cal-layout .cal-title { font-size: calc(20px * var(--font-scale, 1)); }
+  .cal-layout .cal-head { padding: 4px 4px 10px; margin-bottom: 10px; }
+  .cal-layout .month-grid { gap: 4px; }
+  .cal-layout .mg-head { font-size: calc(13px * var(--font-scale, 1)); padding: 5px 0 6px; }
+  .cal-layout .mcell { min-height: 84px; padding: 6px 6px 7px; gap: 2px; }
+  .cal-layout .mcell .dn { font-size: calc(16px * var(--font-scale, 1)); }
+  .cal-layout .mcell.today .dn { width: 24px; height: 24px; font-size: calc(14px * var(--font-scale, 1)); }
+  .cal-layout .mcell .lun, .cal-layout .mcell .hn, .cal-layout .mcell .cn { font-size: calc(10px * var(--font-scale, 1)); }
+  .cal-layout .mdots .d { width: 6px; height: 6px; }
+  .cal-layout .week-list { gap: 6px; }
+  .cal-layout .wrow { padding: 10px 10px; gap: 10px; }
+  .cal-layout .wr-date { width: 42px; }
+  .cal-layout .wr-date b { font-size: calc(23px * var(--font-scale, 1)); }
+  .cal-layout .wr-ev, .cal-layout .wr-task { font-size: calc(13px * var(--font-scale, 1)); }
+  .cal-layout .wr-meta { font-size: calc(11.5px * var(--font-scale, 1)); }
+  .cal-layout .selday-date { font-size: calc(17px * var(--font-scale, 1)); }
+  #routineWeekCard { padding: 16px 18px; }
+  #routineWeekCard .wk-cell button { height: 38px; }
+  #routineWeekCard .wk-item { width: 64px; }
+  #routineWeekCard .wk-label { font-size: calc(10.5px * var(--font-scale, 1)); }
+}
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

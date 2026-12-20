@@ -1,0 +1,264 @@
+// 레마 노트 (모바일) - 자료 저장소 (localStorage 자동 저장)
+'use strict';
+
+const Store = (() => {
+  const KEY = 'rhema-note-v1';
+  // v1.2.18: 구글 드라이브 자동 동기화용 메타 저장 키 — { updatedAt: 마지막 수정 시각(ms), dirty: 아직 서버에 안 올린 변경 여부 }
+  const SYNC_KEY = 'rhema-note-v1-sync';
+  // v1.2.6까지 첫 설치 때 넣던 기본 샘플 할 일 (공유·배포용에는 없음)
+  const OLD_SAMPLE_TASKS = [];
+
+  const blank = () => ({
+    version: 1,
+    settings: {
+      bg: '아이보리', dark: false,
+      // v1.2.13: 글꼴 — 'serif'(기본 서체: 고운바탕·고운돋움) | 'system'(기기 시스템 폰트) · v1.2.21: 'pencil'(연필체) · v1.2.24: 주소미체(Jusomi)
+      font: 'serif',
+      // v1.2.20: 버튼·포인트 색상 — 'navy'(기본 딥 네이비) | 'green' | 'red' | 'brown'
+      btnColor: 'navy',
+      // v1.2.31: 글씨 크기 — 85~200(5% 단위, 기본 100) · 더보기 → 테마 → 글씨 크기(− 100% ＋·두 손가락 핀치 줌, v1.2.32 최대 200%)
+      fontScale: 100,
+      churchName: '', ownerName: '',
+      // 기본 내장 구글 캘린더 표시 여부 (공유·배포용은 내장 일정이 없음)
+      showBuiltinGoogle: false,
+      // v1.2.11: 일일 체크 항목 목록 [{ key, label, short, icon, color, type?, hint?, builtin, hidden }] — 더보기에서 숨김·추가·삭제
+      routineItems: ROUTINE_ITEMS.map(it => ({ ...it, builtin: true, hidden: false }))
+    },
+    tasks: [],        // { id, date(YYYY-MM-DD|null), pri(A|B|C), title, status(todo|done|doing|cancelled|forwarded), order, note }
+    events: [],       // { id, date, start, end, allDay, title, place, repeat, repeatId, note, dday(디데이로 표시) }
+    ddayGoogle: {},   // 구글 캘린더 일정 id → true (이 기기에서 디데이로 표시한 구글 일정 · 읽기 전용 일정은 여기에만 기록)
+    records: {},      // 'YYYY-MM-DD': { text: '', gratitude: '', ledger: [{ id, type('expense'|'income'), desc, amount }], weather: '' } — 오늘 기록(text) · 감사 · 수입·지출(옛 기록에는 ledger가 없을 수 있음) · 날씨(v1.2.12 이모지 → v1.2.23 sun/partly/cloud/rain/snow/thunder/fog 키)
+    routines: {},     // 'YYYY-MM-DD': { move, bible, prayer, vitamin, diet, sleep(시간, 0=미체크), 직접 추가 항목 key: true }
+    prayers: [],      // { id, title, category, created, answered, answer }
+    meetings: [],     // { id, date, kind, title, attendees, agenda, minutes, decisions: [{ id, text, who, due, done, taskId }] }
+    mandals: [],      // { id, name, center, subs: [{ title, items: [{ text, done }] }] }
+    dreams: [],       // { id, date, title, content, note, createdAt } — 꿈 기록
+    sermons: [],      // v1.2.29: { id, date, passage, preacher, title, content, application, updatedAt } — 설교노트
+    meta: {}
+  });
+
+  let state = blank();
+  const listeners = [];
+  let saveTimer = null;
+  let syncMeta = { updatedAt: 0, dirty: false }; // v1.2.18: 드라이브 동기화 메타
+
+  function loadSyncMeta() {
+    try {
+      const m = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null');
+      syncMeta = { updatedAt: (m && Number(m.updatedAt)) || 0, dirty: !!(m && m.dirty) };
+    } catch (e) { syncMeta = { updatedAt: 0, dirty: false }; }
+  }
+  function saveSyncMeta() { try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncMeta)); } catch (e) { } }
+  // 사용자가 저장할 때마다 마지막 수정 시각을 새로 찍고, 서버에 아직 안 올린 변경(dirty)으로 표시 → Sync가 1.5초 디바운스로 올린다
+  function markLocalDirty() {
+    syncMeta.updatedAt = Date.now();
+    syncMeta.dirty = true;
+    saveSyncMeta();
+    if (typeof Sync !== 'undefined' && Sync.schedulePush) Sync.schedulePush();
+  }
+
+  function merge(base, saved) {
+    for (const k of Object.keys(saved || {})) {
+      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && saved[k] && typeof saved[k] === 'object' && !Array.isArray(saved[k])) merge(base[k], saved[k]);
+      else base[k] = saved[k];
+    }
+    return base;
+  }
+
+  // v1.2.12: 일일 체크 기본 항목 이름 변경 — '성경' → '말씀먹기', '기도' → '동행하기'
+  // v1.2.11까지 기기에 저장된 settings.routineItems와 옛 JSON 백업에도 자동 적용한다 (key는 그대로 둔다).
+  const ROUTINE_RENAMES = {
+    bible: { from: '성경', to: '말씀먹기' },
+    prayer: { from: '기도', to: '동행하기' },
+    pray: { from: '기도', to: '동행하기' }
+  };
+  function migrateRoutineNames(st) {
+    const items = st && st.settings && st.settings.routineItems;
+    if (!Array.isArray(items)) return false;
+    let changed = false;
+    items.forEach(it => {
+      if (!it) return;
+      const r = ROUTINE_RENAMES[it.key];
+      if (!r) return;
+      if (it.label === r.from) { it.label = r.to; changed = true; }
+      if (it.short === r.from) { it.short = r.to; changed = true; }
+    });
+    return changed;
+  }
+
+  // v1.2.29: 설교노트 목록 호환 — 옛 저장값·백업에 sermons가 없거나 항목이 비어 있어도 안전하게 채운다
+  function normalizeSermons(st) {
+    if (!Array.isArray(st.sermons)) { st.sermons = []; return; }
+    st.sermons = st.sermons.filter(x => x && typeof x === 'object').map(sv => ({
+      id: sv.id || uid(), date: sv.date || '', passage: sv.passage || '', preacher: sv.preacher || '',
+      title: sv.title || '', content: sv.content || '', application: sv.application || '',
+      updatedAt: Number(sv.updatedAt) || 0
+    }));
+  }
+
+  // v1.2.31: 글씨 크기 설정값 정리 — 옛 저장값·백업·동기화 자료에 없거나 잘못된 값이면 기본 100(보통),
+  // 85~200 범위를 벗어나면 범위 안쪽·5% 단위로 맞춘다 (data.js의 clampFontScale · v1.2.32 최대 200%)
+  function normalizeFontScale(st) {
+    if (!st.settings || typeof st.settings !== 'object') st.settings = {};
+    st.settings.fontScale = (typeof clampFontScale === 'function') ? clampFontScale(st.settings.fontScale) : 100;
+  }
+
+  function newMandal(name) {
+    return { id: uid(), name, center: '', subs: [...Array(8)].map(() => ({ title: '', items: [...Array(8)].map(() => ({ text: '', done: false })) })) };
+  }
+
+  // v1.2.7 최초 로드 1회: 예전 기기에 남아 있는 기본 샘플 할 일(정확히 그 제목 3개 중 미완료 · 사용자가 적은 적 없는 항목)만 정리
+  function cleanOldSampleTasks() {
+    if (state.meta && state.meta.sampleTasksCleanedV127) return false;
+    state.tasks = (state.tasks || []).filter(t => !(t && OLD_SAMPLE_TASKS.includes(t.title) && ['todo', 'doing'].includes(t.status) && !t.created));
+    if (!state.meta || typeof state.meta !== 'object') state.meta = {};
+    state.meta.sampleTasksCleanedV127 = true;
+    return true;
+  }
+
+  function seed() {
+    const t = D.today();
+    state.tasks = []; // v1.2.7: 기본 샘플 할 일 없음 — 빈 목록으로 시작
+    state.prayers = [
+      { id: uid(), title: '담임목사님과 교역자들의 건강과 사역', category: '교회', created: t, answered: '', answer: '' },
+      { id: uid(), title: '주일 예배에 함께하는 성도들의 마음', category: '교회', created: t, answered: '', answer: '' },
+      { id: uid(), title: '가정의 평안과 감사', category: '가정', created: t, answered: '', answer: '' }
+    ];
+    const m = newMandal('2026 핵심 목표');
+    m.center = '2026 핵심 목표';
+    const subs = [
+      ['말씀·기도', ['매일 성경 읽기', '새벽 기도', '주일 성경공부 준비', '기도 노트 쓰기', 'QT 나눔', '', '', '']],
+      ['건강', ['아침 산책 30분', '물 2L 마시기', '영양제 챙겨 먹기', '11시 전에 자기', '주 3회 운동', '', '', '']],
+      ['가정', ['주말 함께 식사', '부모님께 전화', '감사 표현하기', '', '', '', '', '']],
+      ['사역', ['주보 원고 목요일 마감', '성서일과 묵상', '교역자 회의 준비', '새가족 인사', '', '', '', '']],
+      ['공부', ['월 1권 읽기', '묵상 노트 정리', '', '', '', '', '', '']],
+      ['관계', ['한 달에 한 번 만남', '문자로 안부 전하기', '', '', '', '', '', '']],
+      ['재정', ['가계부 쓰기', '저축 10%', '', '', '', '', '', '']],
+      ['쉼', ['주 1회 쉼의 날', '취미 시간 갖기', '', '', '', '', '', '']]
+    ];
+    subs.forEach(([title, items], i) => {
+      m.subs[i].title = title;
+      items.forEach((text, j) => { m.subs[i].items[j].text = text; });
+    });
+    m.subs[0].items[0].done = true;
+    m.subs[1].items[2].done = true;
+    m.subs[3].items[0].done = true;
+    state.mandals = [m];
+  }
+
+  function load() {
+    let migrated = false;
+    loadSyncMeta();
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) { state = merge(blank(), JSON.parse(raw)); normalizeSermons(state); migrated = cleanOldSampleTasks(); if (migrateRoutineNames(state)) migrated = true; }
+      else { seed(); save(true, { quiet: true }); }
+    } catch (e) { console.warn('불러오기 실패', e); }
+    if (!BG_THEMES[state.settings.bg]) state.settings.bg = '아이보리';
+    if (state.settings.font !== 'system' && state.settings.font !== 'pencil') state.settings.font = 'serif'; // v1.2.13: 글꼴 (기본 'serif', 옛 저장값·백업에 없으면 기본 서체) · v1.2.21: 'pencil' 허용
+    if (typeof BTN_COLORS === 'undefined' || !BTN_COLORS[state.settings.btnColor]) state.settings.btnColor = 'navy'; // v1.2.20: 버튼색 (옛 저장값·백업에 없으면 기본 딥 네이비)
+    if (typeof state.settings.showBuiltinGoogle !== 'boolean') state.settings.showBuiltinGoogle = true; // v1.2.28: 기본 내장 구글 캘린더 표시 (옛 저장값·백업은 켜짐)
+    normalizeFontScale(state); // v1.2.31: 글씨 크기 (옛 저장값·백업에 없으면 보통 100)
+    if (migrated) save(true, { quiet: true });
+  }
+
+  function save(immediate, opts) {
+    clearTimeout(saveTimer);
+    const quiet = !!(opts && opts.quiet); // 첫 설치·옛 자료 이전 저장은 동기화 변경으로 치지 않는다
+    const run = () => {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); setStatus('저장됨 ' + new Date().toTimeString().slice(0, 5)); }
+      catch (e) { setStatus('저장 실패'); console.warn(e); }
+      if (!quiet) markLocalDirty();
+    };
+    if (immediate) return run();
+    setStatus('저장 중…');
+    saveTimer = setTimeout(run, 400);
+  }
+  function setStatus(t) { const el = $('#saveStatus'); if (el) el.textContent = t; }
+
+  function change(fn) { fn(state); save(); listeners.forEach(l => l()); }
+  const onChange = (l) => listeners.push(l);
+
+  // ── 자주 쓰는 조회 ──
+  const tasksOn = (k) => state.tasks.filter(t => t.date === k).sort((a, b) => a.pri.localeCompare(b.pri) || (a.order || 0) - (b.order || 0));
+  // 그날 일정: 구글 캘린더(기본 내장, 읽기 전용 · settings.showBuiltinGoogle이 false면 숨김) + 내가 적은 일정(.ics 가져온 일정 포함)
+  const eventsOn = (k) => [
+    ...(typeof GoogleCalendar !== 'undefined' && state.settings.showBuiltinGoogle !== false ? GoogleCalendar.on(k) : []),
+    ...state.events.filter(e => e.date === k)
+  ].sort((a, b) => (a.allDay ? '00' : a.start || '99').localeCompare(b.allDay ? '00' : b.start || '99'));
+  const record = (k) => {
+    const r = state.records[k] || (state.records[k] = { text: '', gratitude: '', ledger: [] });
+    if (typeof r.gratitude !== 'string') r.gratitude = '';
+    if (typeof r.text !== 'string') r.text = '';
+    if (!Array.isArray(r.ledger)) r.ledger = []; // 옛 백업·옛 기록 호환 (수입·지출 목록 없으면 빈 배열)
+    if (typeof r.weather !== 'string') r.weather = ''; // v1.2.12: 날씨 ('' = 직접 고르지 않음 → 자동 표시) · v1.2.23: 키 저장(옛 이모지 값도 Weather.normalize로 호환)
+    return r;
+  };
+  // v1.2.29: 그날의 설교노트 — 최근에 고친 것 먼저
+  const sermonsOn = (k) => (state.sermons || []).filter(sv => sv && sv.date === k).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  // v1.2.29(추가): 그날의 꿈 기록 — 최근에 적은 것 먼저 (달력 월간·주간·상세 연동)
+  const dreamsOn = (k) => (state.dreams || []).filter(d => d && d.date === k).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const routinePeek = (k) => state.routines[k] || {};
+  const routine = (k) => {
+    if (!state.routines[k]) state.routines[k] = {};
+    const r = state.routines[k];
+    if (typeof r.sleep !== 'number') r.sleep = 0;
+    return r;
+  };
+  const nextOrder = (date, pri) => Math.max(0, ...state.tasks.filter(t => t.date === date && t.pri === pri).map(t => t.order || 0)) + 1;
+  function addTask(o) {
+    const t = { id: uid(), status: 'todo', pri: 'B', title: '', created: Date.now(), ...o };
+    t.order = t.order || nextOrder(t.date, t.pri);
+    state.tasks.push(t); return t;
+  }
+
+  // v1.2.18: 드라이브에 있는 최신 자료를 이 기기에 안전하게 반영 (사용자 변경으로 기록하지 않고 dirty=false)
+  function applyRemote(obj, updatedAt) {
+    try {
+      state = merge(blank(), JSON.parse(JSON.stringify(obj || {})));
+      normalizeSermons(state);
+      migrateRoutineNames(state);
+      if (!BG_THEMES[state.settings.bg]) state.settings.bg = '아이보리';
+      if (state.settings.font !== 'system' && state.settings.font !== 'pencil') state.settings.font = 'serif'; // v1.2.21: 'pencil' 허용
+      if (typeof BTN_COLORS === 'undefined' || !BTN_COLORS[state.settings.btnColor]) state.settings.btnColor = 'navy'; // v1.2.20: 버튼색
+      if (typeof state.settings.showBuiltinGoogle !== 'boolean') state.settings.showBuiltinGoogle = true; // v1.2.28: 기본 내장 구글 캘린더 표시
+      normalizeFontScale(state); // v1.2.31: 글씨 크기 (동기화 자료에 없으면 보통 100)
+      localStorage.setItem(KEY, JSON.stringify(state));
+      syncMeta.updatedAt = Number(updatedAt) || Date.now();
+      syncMeta.dirty = false;
+      saveSyncMeta();
+    } catch (e) { console.warn('동기화 반영 실패', e); return false; }
+    // v1.2.20: 원격 자료를 적용할 때도 테마와 버튼색을 즉시 반영 (새 기기·동기화 직후 새로고침 없이)
+    if (typeof App !== 'undefined' && App.applyTheme) { App.applyTheme(); if (App.applyFont) App.applyFont(); }
+    listeners.forEach(l => l());
+    return true;
+  }
+  // 이 기기에 사용자가 남긴 기록이 있는지 — 처음 설치 직후의 기본 샘플(기도제목 3개·만다라트 1개)은 세지 않는다
+  const SEED_PRAYER_TITLES = ['담임목사님과 교역자들의 건강과 사역', '주일 예배에 함께하는 성도들의 마음', '가정의 평안과 감사'];
+  function userRecordCount() {
+    let n = 0;
+    n += (state.tasks || []).length + (state.events || []).length + (state.meetings || []).length + (state.dreams || []).length + (state.sermons || []).length;
+    Object.values(state.records || {}).forEach(r => { if (r && ((r.text || '').trim() || (r.gratitude || '').trim() || (Array.isArray(r.ledger) && r.ledger.length) || (r.weather || '').trim())) n++; });
+    Object.values(state.routines || {}).forEach(r => { if (r && Object.keys(r).some(k => k === 'sleep' ? Number(r[k]) > 0 : !!r[k])) n++; });
+    (state.prayers || []).forEach(p => { if (p && (!SEED_PRAYER_TITLES.includes(p.title) || p.answered || (p.answer || '').trim())) n++; });
+    (state.mandals || []).forEach(m => { if (m && m.name !== '2026 핵심 목표') n++; });
+    return n;
+  }
+  function getSyncMeta() { return { updatedAt: syncMeta.updatedAt, dirty: syncMeta.dirty }; }
+  function beginPush() { if (!syncMeta.updatedAt) { syncMeta.updatedAt = Date.now(); saveSyncMeta(); } return syncMeta.updatedAt; }
+  function markSynced(serverUpdatedAt, sentUpdatedAt) {
+    if (sentUpdatedAt != null && syncMeta.updatedAt !== sentUpdatedAt) return; // 올리는 사이 새로 바뀐 내용이 있으면 dirty 유지
+    syncMeta.updatedAt = Number(serverUpdatedAt) || syncMeta.updatedAt;
+    syncMeta.dirty = false;
+    saveSyncMeta();
+  }
+
+  return {
+    get s() { return state; }, KEY, SYNC_KEY,
+    load, save, change, onChange,
+    tasksOn, eventsOn, sermonsOn, dreamsOn, record, routine, routinePeek, nextOrder, addTask, newMandal, seed,
+    replaceAll(obj) { state = merge(blank(), obj); normalizeSermons(state); migrateRoutineNames(state); if (state.settings.font !== 'system' && state.settings.font !== 'pencil') state.settings.font = 'serif'; /* v1.2.21: 'pencil' 허용 */ if (typeof BTN_COLORS === 'undefined' || !BTN_COLORS[state.settings.btnColor]) state.settings.btnColor = 'navy'; if (typeof state.settings.showBuiltinGoogle !== 'boolean') state.settings.showBuiltinGoogle = true; normalizeFontScale(state); /* v1.2.31: 글씨 크기 (백업에 없으면 보통 100) */ save(true); listeners.forEach(l => l()); },
+    migrateRoutineNames,
+    applyRemote, userRecordCount, getSyncMeta, beginPush, markSynced
+  };
+})();

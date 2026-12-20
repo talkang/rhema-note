@@ -1,0 +1,17 @@
+주소미체 (Jusomi) Light — Version 2.03 (2018 ~ 2020)
+Copyright 2018. 둘기마요. All rights reserved.
+제작: 둘기마요 (https://dovemayo.com)
+
+원본 글꼴 정보 (TTF name 테이블)
+- Family: 주소미체 / 주소미체 Light
+- Version: Version 2.03; April 14, 2020; FontCreator 11.0.0.2408 32-bit
+- Copyright: Copyright 2018. 둘기마요. all rights reserved.
+- Designer: dovmeyo / dovmeyo.com
+
+이 앱의 포함 파일
+- fonts/Jusomi.woff2 — 사용자가 보내 준 주소미체.ttf 를 웹용 WOFF2로 변환한 파일(글자 11,671자, cmap 23,508자 항목 그대로 유지)
+
+배포 조건 (원작자 둘기마요 안내)
+- 개인·기업 상업적 이용 가능합니다. 자유롭게 쓰세요.
+- 인쇄물·웹사이트·영상·앱 임베딩·BI/CI 등 사용 가능.
+- 폰트 파일 자체의 유료 판매는 금지.
