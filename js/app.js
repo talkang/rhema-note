@@ -6,7 +6,7 @@ window.__appErrors = [];
 window.addEventListener('error', (e) => { window.__appErrors.push(String(e.message || e.error)); console.error(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { window.__appErrors.push('rejection: ' + String(e.reason)); });
 
-const APP_VERSION = '1.2.41';
+const APP_VERSION = '1.2.42';
 
 const App = {
   tab: 'today',
@@ -37,8 +37,19 @@ const App = {
   renderTopbar() {
     const el = $('#topDate');
     if (el) el.textContent = D.short(this.tab === 'today' ? this.date : this.tab === 'calendar' ? this.calSel : D.today());
+    // v1.2.42: 오늘 버튼은 모든 탭(오늘 탭·오늘 날짜 포함)에서 항상 보인다 — 숨김 처리 없음
     const btn = $('#btnToday');
-    if (btn) btn.classList.toggle('hidden', this.tab === 'today' && this.date === D.today());
+    if (btn) btn.classList.remove('hidden');
+  },
+
+  // v1.2.42: 상단 중앙 오늘 버튼 — 탭 성격에 맞게 이동
+  //  - 달력 탭: 달력 탭을 유지한 채 오늘 날짜 선택 + 오늘이 속한 주/월로 이동
+  //  - 오늘 탭: 오늘 날짜로 이동(이미 오늘이면 맨 위로 스크롤)
+  //  - 설교·기도·꿈·계획·더보기: 1번째 화면(오늘 탭 · 오늘 날짜)으로 이동
+  goToday() {
+    if (this.tab === 'calendar') this.go('calendar', D.today());
+    else this.go('today', D.today());
+    const v = $('#view'); if (v) v.scrollTop = 0;
   },
 
   go(tab, date) {
@@ -270,7 +281,7 @@ const BackExit = {
     const back = document.createElement('div');
     back.className = 'modal-back exit-back';
     back.innerHTML = `<div class="exit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
-      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.41'}" alt=""></div>
+      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.42'}" alt=""></div>
       <h3 class="exit-title" id="exitTitle">레마 노트를 종료할까요?</h3>
       <p class="exit-desc" id="exitDesc">적어 둔 기록과 체크는 이 기기에 그대로 저장되어 있어요.<br>다음에 다시 열면 이어서 쓸 수 있어요.</p>
       <div class="exit-actions">
@@ -381,7 +392,7 @@ const BackExit = {
     const b = e.target.closest('[data-tab]'); if (b) App.go(b.dataset.tab);
   });
   $('#fab').addEventListener('click', () => QuickInput.open());
-  $('#btnToday').addEventListener('click', () => App.go('today', D.today()));
+  $('#btnToday').addEventListener('click', () => App.goToday());
 
   // v1.2.41: 실행 중 날짜가 바뀌면(자정 통과 · 백그라운드에서 다시 열기 · 창 포커스) 오늘 날짜를 자동으로 따라간다
   //  - 매분 확인 + 화면 복귀(visibilitychange) + 창 포커스(focus) 시 즉시 확인 — 이틀 이상 지났거나 달력 탭에 있어도 반영
