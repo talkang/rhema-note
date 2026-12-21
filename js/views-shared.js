@@ -331,9 +331,9 @@ const Routine = {
   }
 };
 
-// ── 수면시간 선택 창 (v1.2.35 → v1.2.43 가로 드래그 타임라인) ──
+// ── 수면시간 선택 창 (v1.2.35 → v1.2.43 가로 드래그 타임라인 → v1.2.44 설명 문구·원형 핸들 숨김·슬림) ──
 // 전날 밤 8시(20:00) ~ 다음날 낮 12시(12:00) 16시간을 30분 단위 32칸으로 나눈 가로 타임라인.
-// 트랙의 아무 곳이나 눌러 좌우로 끌면 그 범위가 채워지고, 이미 고른 구간의 양끝 동그란 핸들을 잡으면
+// 트랙의 아무 곳이나 눌러 좌우로 끌면 그 범위가 채워지고, 이미 고른 구간의 양끝(보이지 않는 히트 영역)을 잡으면
 // 그쪽 끝만 늘리거나 줄일 수 있다. 기존 sleep(숫자) 기록은 23:30(슬롯 7) 기준으로 구간을 자연스럽게 잡는다.
 // 0=전날 20:00 · 8=자정 00:00 · 16=04:00 · 24=08:00 · 32=다음날 12:00
 const SleepPicker = {
@@ -379,8 +379,8 @@ const SleepPicker = {
     }).join('');
     const m = UI.modal({
       title: `${D.short(k)} 수면시간`,
+      // v1.2.44: 설명 문구(sp-cur·sp-tl-foot·sp-ctrl-note·sp-note) 삭제 — 요약·막대·버튼만 슬림하게
       body: `<div class="sleep-pick">
-        <div class="sp-cur">${cur > 0 ? `지금 기록: <b>${Routine.fmt(cur)}시간</b>` : '아직 기록 없음 · 기본 7.0시간'}</div>
         <div class="sp-live" aria-live="polite"><span id="spRange"></span> · <b id="spDur"></b></div>
         <div class="sp-tl" id="spTrack" role="slider" tabindex="0" aria-label="수면 시간대 — 좌우로 끌어 잠든 때부터 깬 때까지 고르세요" aria-valuemin="0" aria-valuemax="32">
           <div class="sp-ticks" aria-hidden="true">${ticks}</div>
@@ -389,11 +389,10 @@ const SleepPicker = {
             <span class="sp-handle start" data-h="start" aria-hidden="true"></span>
             <span class="sp-handle end" data-h="end" aria-hidden="true"></span>
           </div>
-          <div class="sp-tl-foot" aria-hidden="true"><span>전날 저녁</span><span>다음 날 낮</span></div>
         </div>
         <div class="sp-ctrl">
           <button type="button" class="sp-step" data-sp="-1" aria-label="종료 시각 30분 줄이기">−</button>
-          <span class="sp-ctrl-note">종료 시각 30분씩</span>
+          <span class="sp-ctrl-val" id="spCtrlVal" aria-hidden="true"></span>
           <button type="button" class="sp-step" data-sp="1" aria-label="종료 시각 30분 늘리기">＋</button>
         </div>
         <div class="sp-quick">
@@ -401,7 +400,6 @@ const SleepPicker = {
           <div class="sp-chips">${chips.map(h => `<button type="button" class="sp-chip" data-sp-chip="${h}" aria-label="${h.toFixed(1)}시간으로 맞추기">${h.toFixed(1)}h</button>`).join('')}</div>
         </div>
         <button type="button" class="sp-clear" data-sp-clear ${cur > 0 ? '' : 'disabled'}>기록 지우기(체크 해제)</button>
-        <p class="small muted sp-note">타임라인을 좌우로 끌어 잠든 때부터 깬 때까지 고르세요. 양끝 동그라미를 잡으면 한쪽 끝만 미세 조정할 수 있습니다. 0.5시간 단위입니다.</p>
       </div>`,
       actions: [{ label: '닫기' }, {
         label: saveLabel(), cls: 'dark',
@@ -413,6 +411,7 @@ const SleepPicker = {
       }]
     });
     const el = m.el;
+    el.classList.add('sleep-modal'); // v1.2.44: 수면시간 창만 더 슬림한 여백
     const track = el.querySelector('#spTrack');
     const bar = el.querySelector('#spBar');
     const fill = el.querySelector('#spFill');
@@ -420,6 +419,7 @@ const SleepPicker = {
     const hEnd = el.querySelector('.sp-handle.end');
     const rangeEl = el.querySelector('#spRange');
     const durEl = el.querySelector('#spDur');
+    const ctrlVal = el.querySelector('#spCtrlVal');
     const saveBtn = el.querySelector('.actions .btn.dark');
     const paint = () => {
       const left = s / this.SLOTS * 100, width = (e - s) / this.SLOTS * 100;
@@ -429,6 +429,7 @@ const SleepPicker = {
       hEnd.style.left = (e / this.SLOTS * 100) + '%';
       rangeEl.textContent = `${this.startLabel(s)} ~ ${this.endLabel(e)}`;
       durEl.textContent = `${Routine.fmt(dur())}시간`;
+      if (ctrlVal) ctrlVal.textContent = `${Routine.fmt(dur())}h`;
       if (saveBtn) saveBtn.textContent = saveLabel();
       track.setAttribute('aria-valuetext', this.rangeText(s, e));
       el.querySelectorAll('.sp-chip').forEach(c => c.classList.toggle('on', Math.abs(+c.dataset.spChip - dur()) < 0.01));
