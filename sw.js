@@ -1,7 +1,7 @@
 // 레마 노트 (모바일 PWA) — 서비스 워커: 오프라인 캐시
 'use strict';
 
-const VERSION = 'rhema-note-v1.2.44';
+const VERSION = 'rhema-note-v1.2.45';
 // 캐시 이름에 개정 번호를 붙인다 (같은 버전으로 다시 올릴 때 옛 캐시와 확실히 갈라 새로 받게)
 // v1.2.18: 구글 드라이브 자동 동기화(js/sync.js 추가) · 주요 액션 버튼 #011337 · 기도 탭 활성 필터 #011337 — 새 버전이므로 r1
 // v1.2.19: 오늘의 체크 헤더(✓·0/6)를 아이콘 타일 폭(36px)에 맞춰 가운데 정렬 — ✓ 왼쪽 끝이 이모티콘 박스 왼쪽 시작선과 일치
@@ -31,14 +31,15 @@ const VERSION = 'rhema-note-v1.2.44';
 // v1.2.41: 상단 머리글 '오늘' 버튼을 정중앙 형광 노랑 박스+검정 글씨로 배치 · 실행 중 날짜 변경 자동 추적(syncDayRollover — 매분·visibilitychange·focus) — 새 버전이므로 r1
 // v1.2.42: 상단 중앙 형광 노랑 '오늘' 버튼을 오늘 탭·오늘 날짜를 포함한 7개 탭 전체에서 항상 표시 · 탭 성격에 맞게 이동(달력 탭 유지 → 오늘 날짜·오늘 주/월, 오늘 탭 → 오늘 날짜·맨 위 스크롤, 그 외 탭 → 오늘 탭) — 새 버전이므로 r1
 // v1.2.44: 수면시간 모달 설명 문구 4곳 삭제·좌우 원형 핸들 숨김·세로 높이 슬림 / 일일 체크 아이콘 28px·stroke 2 확대 — 새 버전이므로 r1
+// v1.2.45: 일일 체크 — 움직이기(move)를 걷는 사람(보행자) 선 아이콘으로 교체 · 수면을 뺀 5종 아이콘 38px로 확대(수면 28px 유지·커스텀 이모지 30px) — 새 버전이므로 r1
 // v1.2.43: 수면시간 입력 창을 전날 20:00~다음날 12:00(30분 32칸) 가로 드래그 타임라인으로 개편(sleepRange 저장, 기존 sleep 숫자 호환) · 일일 체크 기본 6종을 심플 SVG 선 아이콘으로 바꾸고 미선택 흰 바탕 / 선택 진한 회색+흰 아이콘·굵은 라벨로 대비 강화 — 새 버전이므로 r1
 const CACHE = VERSION + '-r1';
 const ASSETS = [
-  './', './index.html', './manifest.json?v=1.2.44', './css/style.css?v=1.2.44',
-  './js/data.js?v=1.2.44', './js/util.js?v=1.2.44', './js/lectionary.js?v=1.2.44', './js/torah-data.js?v=1.2.44', './js/torah-bible.js?v=1.2.44', './js/torah.js?v=1.2.44', './js/google-calendar.js?v=1.2.44', './js/store.js?v=1.2.44', './js/sync.js?v=1.2.44', './js/ui.js?v=1.2.44',
-  './js/views-shared.js?v=1.2.44', './js/views-sermon.js?v=1.2.44', './js/views-today.js?v=1.2.44', './js/views-calendar.js?v=1.2.44', './js/views-ministry.js?v=1.2.44', './js/views-more.js?v=1.2.44', './js/app.js?v=1.2.44',
+  './', './index.html', './manifest.json?v=1.2.45', './css/style.css?v=1.2.45',
+  './js/data.js?v=1.2.45', './js/util.js?v=1.2.45', './js/lectionary.js?v=1.2.45', './js/torah-data.js?v=1.2.45', './js/torah-bible.js?v=1.2.45', './js/torah.js?v=1.2.45', './js/google-calendar.js?v=1.2.45', './js/store.js?v=1.2.45', './js/sync.js?v=1.2.45', './js/ui.js?v=1.2.45',
+  './js/views-shared.js?v=1.2.45', './js/views-sermon.js?v=1.2.45', './js/views-today.js?v=1.2.45', './js/views-calendar.js?v=1.2.45', './js/views-ministry.js?v=1.2.45', './js/views-more.js?v=1.2.45', './js/app.js?v=1.2.45',
   './fonts/GowunBatang-Regular.woff2', './fonts/GowunBatang-Bold.woff2', './fonts/GowunDodum.woff2', './fonts/Jusomi.woff2',
-  './icons/icon-192.png?v=1.2.44', './icons/icon-512.png?v=1.2.44', './icons/icon-maskable-192.png?v=1.2.44', './icons/icon-maskable-512.png?v=1.2.44', './icons/apple-touch-icon.png?v=1.2.44'
+  './icons/icon-192.png?v=1.2.45', './icons/icon-512.png?v=1.2.45', './icons/icon-maskable-192.png?v=1.2.45', './icons/icon-maskable-512.png?v=1.2.45', './icons/apple-touch-icon.png?v=1.2.45'
 ];
 
 self.addEventListener('install', (e) => {

@@ -59,14 +59,16 @@ const ROUTINE_ITEMS = [
 
 // v1.2.43: 기본 6종 일일 체크 아이콘 — 하단 탭바와 같은 톤(viewBox 24 · fill none · stroke currentColor · 둥근 선끝)의 심플한 선 아이콘 SVG
 // v1.2.44: 오늘의 체크 타일에서 크게 보이도록 stroke-width 2 로 또렷하게
+// v1.2.45: 움직이기(move)를 자연스럽게 걷는 사람(보행자) 선 아이콘으로 교체 — 머리 원 · 곧은 상체 · 앞뒤로 내딛는 두 다리 · 앞뒤로 흔드는 두 팔(y 2~22 꽉 참)
+// v1.2.45: 수면(sleep)을 뺀 move·bible·prayer·vitamin·diet 5종을 viewBox 가장자리 1.5~2 여백만 남기고 크게 다시 그림
 // 직접 추가한 항목은 사용자가 고른 이모지(it.icon)를 그대로 그린다 (routineIconHTML).
 const ROUTINE_SVGS = {
-  move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14.5" cy="4.3" r="1.9"/><path d="M13 7.4 11.2 12.2l2.9 1.4.9 4.9"/><path d="M11.2 12.2 7.4 13.6"/><path d="M13 7.4l2.7.9 2.3-1.3"/><path d="M14.1 13.6l2.9 3.2"/></svg>',
-  bible: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.8C10.2 5.4 7.8 4.8 4.8 4.8v12.4c3 0 5.4.6 7.2 2 1.8-1.4 4.2-2 7.2-2V4.8c-3 0-5.4.6-7.2 2Z"/><path d="M12 6.8v12.4"/><path d="M7.4 8.9c1.1 0 2.2.2 3.1.6M13.5 9.5c.9-.4 2-.6 3.1-.6"/></svg>',
-  prayer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8v16.4"/><path d="M7 9.2h10"/></svg>',
-  vitamin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.4 9.4l5.2 5.2"/></svg>',
+  move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.6" cy="4.2" r="2.1"/><path d="M13.2 7.2 11.4 12.9"/><path d="M11.4 12.9l2.8 4 1.1 4.5h1.8"/><path d="M11.4 12.9l-2.3 3.7-1.9 4.6"/><path d="M13.2 7.4l2.4 2.4 1 2.4"/><path d="M13.2 7.4l-2.6 2.5-1.4 2.3"/></svg>',
+  bible: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.2C9.9 3.6 6.8 2.8 2.4 2.8v15.8c4.4 0 7.6.7 9.6 2.4 2-1.7 5.2-2.4 9.6-2.4V2.8C17.2 2.8 14.1 3.6 12 5.2Z"/><path d="M12 5.2v15.8"/><path d="M6.2 7.6c1.7 0 3.2.3 4.4.9M13.4 8.5c1.2-.6 2.7-.9 4.4-.9"/><path d="M6.2 11.4c1.7 0 3.2.3 4.4.9M13.4 12.3c1.2-.6 2.7-.9 4.4-.9"/><path d="M6.2 15.2c1.7 0 3.2.3 4.4.9M13.4 16.1c1.2-.6 2.7-.9 4.4-.9"/></svg>',
+  prayer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5v19"/><path d="M2.5 8h19"/></svg>',
+  vitamin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.25" y="8.25" width="19.5" height="7.5" rx="3.75" transform="rotate(-45 12 12)"/><path d="M9.35 9.35 14.65 14.65"/></svg>',
   sleep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.3 14.6A8.5 8.5 0 1 1 9.4 3.7a6.8 6.8 0 0 0 10.9 10.9Z"/></svg>',
-  diet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5h16a8 8 0 0 1-16 0Z"/><path d="M8.5 11.5c0-2 1.2-3.5 3-4.2"/><path d="M15.5 11.5c0-1.7-1-3-2.6-3.8"/><path d="M12 7V4"/></svg>'
+  diet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11.5h19a9.5 9.5 0 0 1-19 0Z"/><path d="M7 11.5c0-3.2 1.6-5.6 4.2-7"/><path d="M17 11.5c0-2.9-1.4-5.2-3.8-6.6"/><path d="M12 8.5V2.5"/></svg>'
 };
 function routineIconHTML(it) {
   const k = it && it.key;

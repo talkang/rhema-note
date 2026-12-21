@@ -471,6 +471,10 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .rt-ic { position: relative; width: 40px; height: 40px; border-radius: 4px; flex: none; display: grid; place-items: center; background: transparent; box-shadow: none; color: inherit; transition: transform .1s; }
 .rt-emo { font-size: calc(25px * var(--font-scale, 1)); line-height: 1; display: grid; place-items: center; color: inherit; }
 .rt-emo svg { width: 28px; height: 28px; display: block; }
+/* v1.2.45: 수면(sleep)은 28px 유지, 수면을 뺀 5종은 선 아이콘 38px·커스텀 이모지 30px로 크게 — 박스 42px에 꽉 차게 (수면 달보다 확실히 크게) */
+.rt-row:not(.rt-sleep) .rt-ic { width: 42px; height: 42px; }
+.rt-row:not(.rt-sleep) .rt-emo { font-size: calc(30px * var(--font-scale, 1)); }
+.rt-row:not(.rt-sleep) .rt-emo svg { width: 38px; height: 38px; }
 .rt-btn:active .rt-ic { transform: scale(.93); }
 .rt-lb { font-size: calc(9.5px * var(--font-scale, 1)); font-weight: 700; color: inherit; white-space: nowrap; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .rt-row.on .rt-lb { color: #ffffff; font-weight: 800; }
@@ -1252,6 +1256,10 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
   .today-col-main .rt-ic { width: 48px; height: 48px; }
   .today-col-main .rt-emo { font-size: calc(24px * var(--font-scale, 1)); }
   .today-col-main .rt-emo svg { width: 28px; height: 28px; }
+  /* v1.2.45: 넓은 화면에서도 수면은 28px 유지, 나머지 5종은 38px 선 아이콘·32px 이모지로 크게 */
+  .today-col-main .rt-row:not(.rt-sleep) .rt-ic { width: 50px; height: 50px; }
+  .today-col-main .rt-row:not(.rt-sleep) .rt-emo { font-size: calc(32px * var(--font-scale, 1)); }
+  .today-col-main .rt-row:not(.rt-sleep) .rt-emo svg { width: 38px; height: 38px; }
   .today-col-main .rt-lb { font-size: calc(11.5px * var(--font-scale, 1)); }
   .today-col-main .rt-sleep .rt-lb { font-size: calc(11.5px * var(--font-scale, 1)); }
   .today-col-main .rt-time { font-size: calc(11px * var(--font-scale, 1)); padding: 2px 8px; }
