@@ -197,7 +197,7 @@ const MoreView = {
           <button type="button" class="seg-btn ${s.settings.font === 'system' ? 'on' : ''}" data-act="font-set" data-v="system">시스템 폰트</button>
           <button type="button" class="seg-btn ${s.settings.font === 'pencil' ? 'on' : ''}" data-act="font-set" data-v="pencil">연필체</button>
         </div>
-        <p class="small muted" style="margin:6px 0 0;line-height:1.6">기본 서체는 고운바탕·고운돋움 글꼴, 시스템 폰트는 이 기기의 기본 글꼴입니다. 연필체는 주소미체(손글씨·연필 느낌) 글꼴입니다.</p>
+        <p class="small muted" style="margin:6px 0 0;line-height:1.6">기본 서체는 고운바탕·고운돋움 글꼴, 시스템 폰트는 이 기기의 기본 글꼴입니다. 연필체는 요르망(손글씨·귀여운 느낌) 글꼴입니다.</p>
         <label class="f">글씨 크기</label>
         <div class="font-scale-ctl" role="group" aria-label="글씨 크기 조절">
           <button type="button" class="fs-btn" data-act="font-scale-step" data-step="-1" aria-label="글씨 작게"${curScale <= FONT_SCALE_MIN ? ' disabled' : ''}>−</button>
