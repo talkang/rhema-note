@@ -388,6 +388,8 @@ const TodayView = {
       else if (a === 'new-event') openEventAdd(el.dataset.k || k);
       else if (a === 'ev-open') handleEventOpen(el.dataset.id);
       else if (a === 'torah-read') Torah.openReading(k);
+      else if (a === 'torah-prev') { Torah.stepView(-1); App.refresh(); } // v1.2.49: < 이전 주차
+      else if (a === 'torah-next') { Torah.stepView(1); App.refresh(); } // v1.2.49: > 다음 주차
     });
     // v1.2.28: role="button" 미니 달력 — Enter·Space 키로도 월간 달력 열기
     root.addEventListener('keydown', (e) => {

@@ -322,6 +322,12 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .torah-card .section-head { margin-bottom: 6px; }
 .tp-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .tp-title-row .tp-title { flex: 1; min-width: 0; }
+/* v1.2.49: 토라포션 '12주차' 배지 앞뒤 < > 주차 넘기기 버튼 — 손가락으로 누르기 좋은 28px · 테마색 연동 */
+.tp-navgrp { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; margin-right: 4px; }
+.tp-navgrp .tp-num { vertical-align: middle; margin-right: 0; }
+.tp-nav { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: var(--sky-soft); color: var(--btn-soft-accent); font-family: var(--font-sans); font-size: 15px; font-weight: 800; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.tp-nav:active { background: color-mix(in srgb, var(--btn-soft-accent) 22%, var(--sky-soft)); }
+.tp-nav:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 1px; }
 .tp-title { font-family: var(--title-font); font-size: calc(16px * var(--font-scale, 1)); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .tp-num { display: inline-block; font-family: var(--body-font); font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; color: var(--btn-soft-accent); background: var(--sky-soft); border-radius: 4px; padding: 2px 7px; vertical-align: 2px; margin-right: 2px; white-space: nowrap; }
 .tp-sub { font-size: calc(12px * var(--font-scale, 1)); color: var(--ink-2); margin-top: 3px; line-height: 1.5; overflow-wrap: anywhere; }
@@ -335,8 +341,7 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .tp-fest { margin-top: 7px; font-size: calc(11.5px * var(--font-scale, 1)); color: var(--ink-2); line-height: 1.55; background: var(--sky-soft); border-left: 3px solid var(--btn-soft-accent); border-radius: 0 4px 4px 0; padding: 5px 8px; overflow-wrap: anywhere; } /* v1.2.31: 절기 안내 박스도 고른 버튼색 테마 연동 */
 .tp-foot { display: none; }
 .tp-read { flex: none; padding: 5px 10px; font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; border-radius: 4px; } /* v1.2.17: .btn.accent 색 통일(--btn-soft-accent: 라이트 #6282a3 · 다크 #f4e842) */
-.tp-next { margin-top: 8px; font-size: calc(11.5px * var(--font-scale, 1)); color: var(--ink-3); overflow-wrap: anywhere; }
-.tp-next::before { content: '▸ '; }
+/* v1.2.49: 토라포션 카드 하단 '▸ 다음 주 · …' 안내 줄(.tp-next) 삭제 — 쓰지 않는 CSS 정리 */
 .tp-modal-head { font-size: calc(12px * var(--font-scale, 1)); color: var(--ink-2); padding-bottom: 8px; border-bottom: 1.5px solid var(--line); margin-bottom: 10px; line-height: 1.5; }
 .tp-d { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
 .tp-d:last-of-type { border-bottom: 0; }

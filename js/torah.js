@@ -6,7 +6,10 @@
 // v1.2.33: 더보기 → 📖 토라포션 성경 본문에서 불러온 '내 성경 TXT'(TorahBible)가 있으면
 // 본문 읽기 창에서 기본 내장 본문보다 우선 표시하고, 파일에 없는 절만 기본 본문으로 채웁니다.
 // v1.2.40: 오늘 화면 토라포션 제목 옆 날짜('12월 26일 (토)' · '오늘 · …')와 본문 읽기 창 헤더의 날짜 표기를 삭제
-//          (주차·포션 이름과 '다음 주' 정보는 그대로 유지).
+//          (주차·포션 이름은 그대로 유지).
+// v1.2.49: ① 오늘 화면 토라포션 카드 하단의 '▸ 다음 주 · …' 안내 줄(.tp-next)을 삭제 — 카드가 구절 범위(토라·하프타라·브리뜨 하다샤) 아래로 깔끔히 끝납니다.
+//          ② '12주차' 배지 앞뒤에 < > 버튼을 두어 이전·다음 주차(1~52주차 순환)를 그 자리에서 넘겨 보고, '본문 읽기'는 보고 있는 주차의 본문을 엽니다.
+//             날짜(App.date)가 바뀌거나 '오늘' 버튼을 누르면 수동으로 넘긴 주차(viewOffset)는 0으로 되돌아갑니다.
 'use strict';
 
 const Torah = (() => {
@@ -89,6 +92,7 @@ const Torah = (() => {
   }
 
   // 선택한 날짜(k) 기준: 이번 주 안식일(토요일이면 오늘)과 다음 주·지난 주
+  function baseSat(k) { return D.dow(k) === 6 ? k : D.add(k, 6 - D.dow(k)); }
   function weekFor(k) {
     const isSat = D.dow(k) === 6;
     const s = isSat ? k : D.add(k, 6 - D.dow(k));
@@ -96,6 +100,25 @@ const Torah = (() => {
     const next = slotFor(D.add(s, 7));
     const prev = slotFor(D.add(s, -7));
     return { cur, next, prev, today: k, isSat };
+  }
+  // v1.2.49: 오늘 화면 카드에서 < > 로 넘겨 보는 주차 오프셋(주 단위).
+  //  - 날짜(App.date)가 바뀌거나 '오늘' 버튼을 누르면 resetView()로 0으로 되돌린다.
+  let viewOffset = 0;
+  let viewDate = null;
+  function resetView() { viewOffset = 0; }
+  function stepView(delta) { viewOffset += delta; return viewOffset; }
+  function viewWeek(k) {
+    if (viewDate !== k) { viewDate = k; viewOffset = 0; } // 날짜가 바뀌면 기본 주차로 복귀
+    const s = baseSat(k);
+    if (!viewOffset) return slotFor(s);
+    const base = slotFor(s);
+    const week = (((base.week - 1 + viewOffset) % 52) + 52) % 52 + 1; // 1~52주차 순환 (1주차 이전 → 52주차)
+    const sat = D.add(s, 7 * viewOffset);
+    const nums = WEEKS52[week - 1].slice();
+    const out = { d: sat, week, p: nums, portions: nums.map(portion).filter(Boolean), n: '', h: '' };
+    const dated = byDate[sat] || null;
+    if (dated && dated.h && dated.p && dated.p.length) { out.h = dated.h; out.n = dated.n || '절기'; }
+    return out;
   }
   function weekPortions(w) { return (w && w.portions) ? w.portions : ((!w || !w.p) ? [] : w.p.map(portion).filter(Boolean)); }
   function weekTitle(w) {
@@ -175,21 +198,20 @@ const Torah = (() => {
   }
 
   // ── 오늘 화면 카드 (주일 성서일과 자리) ──
+  // v1.2.49: '${w.week}주차' 배지 앞뒤 < > 버튼으로 이전·다음 주차를 그 자리에서 넘겨 본다
+  function navHTML(w) {
+    return `<span class="tp-navgrp"><button type="button" class="tp-nav tp-nav-prev" data-act="torah-prev" aria-label="이전 주차">&lt;</button><span class="tp-num">${w.week}주차</span><button type="button" class="tp-nav tp-nav-next" data-act="torah-next" aria-label="다음 주차">&gt;</button></span>`;
+  }
   function torahCardHTML(k) {
-    const info = weekFor(k);
-    if (!info || !info.cur) return '';
-    const w = info.cur, ps = weekPortions(w);
-    const nextPs = info.next ? weekPortions(info.next) : [];
-    const nextLine = info.next
-      ? `<div class="tp-next">다음 주 · ${nextPs.length ? (info.next.week + '주차 ') : ''}${dateLabel(info.next.d)} · ${esc(nextPs.length ? weekTitle(info.next) : (info.next.n || '절기'))}</div>`
-      : '';
+    const w = viewWeek(k);
+    if (!w) return '';
+    const ps = weekPortions(w);
 
     if (!ps.length) {
-      return `<section class="section card torah-card">
+      return `<section class="section card torah-card" data-week="${w.week}">
         <div class="section-head"><h3>토라포션</h3></div>
-        <div class="tp-title"><span class="tp-num">${w.week}주차</span> ${esc(w.n || '절기')}</div>
+        <div class="tp-title">${navHTML(w)} ${esc(w.n || '절기')}</div>
         <div class="tp-theme">이번 안식일은 절기라 토라포션이 따로 없습니다.</div>
-        ${nextLine}
       </section>`;
     }
 
@@ -205,7 +227,7 @@ const Torah = (() => {
     return `<section class="section card torah-card" data-week="${w.week}">
       <div class="section-head"><h3>토라포션</h3></div>
       <div class="tp-title-row">
-        <div class="tp-title"><span class="tp-num">${w.week}주차</span> ${esc(ko)}</div>
+        <div class="tp-title">${navHTML(w)} ${esc(ko)}</div>
         <button type="button" class="btn accent tp-read" data-act="torah-read" data-tp="${w.p.join(',')}">본문 읽기</button>
       </div>
       <div class="tp-sub">포션 ${esc(nums)} · <span class="tp-he">${esc(he)}</span>${en ? ` · <i>${esc(en)}</i>` : ''}${mean ? ` · ${esc(mean)}` : ''}</div>
@@ -216,15 +238,15 @@ const Torah = (() => {
         <span class="tp-k">브리뜨 하다샤<small>(신약)</small></span><span class="tp-v ref">${esc(rf.nt || '—')}</span>
       </div>
       ${festNote}
-      ${nextLine}
     </section>`;
   }
 
   // ── 본문 읽기 모달 (합본 주간은 두 포션 본문을 모두 펼침) ──
+  // v1.2.49: 카드에서 < > 로 넘겨 보고 있는 주차(viewWeek)의 본문을 연다
   function openReading(k) {
-    const info = weekFor(k);
-    if (!info || !info.cur) { UI.toast('이번 주 토라포션을 찾지 못했습니다'); return; }
-    const w = info.cur, ps = weekPortions(w);
+    const w = viewWeek(k);
+    if (!w) { UI.toast('이번 주 토라포션을 찾지 못했습니다'); return; }
+    const ps = weekPortions(w);
     if (!ps.length) { UI.toast('이번 안식일은 절기라 토라포션이 따로 없습니다'); return; }
 
     const sec = (title, refStr, note) => {
@@ -273,6 +295,7 @@ const Torah = (() => {
     WEEKS52, MERGED_PAIRS, ANCHORS,
     hePlain, refs, fmtRef, label, portion, weekFor, weekPortions, weekTitle, weekRange,
     weekRefs, dateLabel, versesForRef, versesHTML, torahCardHTML, openReading,
+    resetView, stepView, viewWeek,
     verseText, transLabel, defaultTrans, customInfo
   };
 })();

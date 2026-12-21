@@ -6,7 +6,7 @@ window.__appErrors = [];
 window.addEventListener('error', (e) => { window.__appErrors.push(String(e.message || e.error)); console.error(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { window.__appErrors.push('rejection: ' + String(e.reason)); });
 
-const APP_VERSION = '1.2.48';
+const APP_VERSION = '1.2.49';
 
 const App = {
   tab: 'today',
@@ -47,6 +47,8 @@ const App = {
   //  - 오늘 탭: 오늘 날짜로 이동(이미 오늘이면 맨 위로 스크롤)
   //  - 설교·기도·꿈·계획·더보기: 1번째 화면(오늘 탭 · 오늘 날짜)으로 이동
   goToday() {
+    // v1.2.49: '오늘' 버튼을 누르면 토라포션에서 수동으로 넘긴 주차를 기본 주차로 되돌린다
+    if (typeof Torah !== 'undefined' && Torah.resetView) Torah.resetView();
     if (this.tab === 'calendar') this.go('calendar', D.today());
     else this.go('today', D.today());
     const v = $('#view'); if (v) v.scrollTop = 0;
@@ -54,7 +56,10 @@ const App = {
 
   go(tab, date) {
     const tabChanged = tab !== this.tab;
-    if (tab === 'today' && date) this.date = date;
+    if (tab === 'today' && date) {
+      if (date !== this.date && typeof Torah !== 'undefined' && Torah.resetView) Torah.resetView(); // v1.2.49: 날짜가 바뀌면 토라포션 주차 넘김 초기화
+      this.date = date;
+    }
     if (tab === 'calendar') {
       if (date) { this.calSel = date; this.calDate = this.calMode === 'month' ? D.monthStart(date) : D.weekStart(date); }
       RoutineWeek.reset(D.weekStart(this.calSel));
@@ -281,7 +286,7 @@ const BackExit = {
     const back = document.createElement('div');
     back.className = 'modal-back exit-back';
     back.innerHTML = `<div class="exit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
-      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.48'}" alt=""></div>
+      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.49'}" alt=""></div>
       <h3 class="exit-title" id="exitTitle">레마 노트를 종료할까요?</h3>
       <p class="exit-desc" id="exitDesc">적어 둔 기록과 체크는 이 기기에 그대로 저장되어 있어요.<br>다음에 다시 열면 이어서 쓸 수 있어요.</p>
       <div class="exit-actions">
