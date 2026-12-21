@@ -196,7 +196,7 @@ function routineRowsHTML(k) {
       const h = Routine.hours(k); const on = h > 0;
       return `<div class="rt-row rt-sleep ${on ? 'on' : ''}">
         <button type="button" class="rt-btn" data-act="rt-sleep-pick" aria-haspopup="dialog" aria-label="수면시간 고르기${on ? ' (지금 ' + Routine.fmt(h) + '시간)' : ''}" title="눌러서 수면시간 고르기">
-          <span class="rt-ic" style="--c:${it.color}"><span class="rt-emo" aria-hidden="true">${it.icon}</span></span>
+          <span class="rt-ic" style="--c:${it.color}"><span class="rt-emo" aria-hidden="true">${routineIconHTML(it)}</span></span>
         </button>
         <button type="button" class="rt-time ${on ? 'on' : ''}" data-act="rt-sleep-pick" aria-haspopup="dialog" aria-label="수면시간 고르기${on ? ' (지금 ' + Routine.fmt(h) + '시간)' : ''}">${on ? Routine.fmt(h) + 'h' : '0h'}</button>
       </div>`;
@@ -204,7 +204,7 @@ function routineRowsHTML(k) {
     const on = Routine.on(k, it.key);
     return `<div class="rt-row ${on ? 'on' : ''}">
       <button type="button" class="rt-btn" data-act="rt-toggle" data-key="${it.key}" aria-pressed="${on}" aria-label="${esc(it.label)}${it.hint ? ' (' + esc(it.hint) + ')' : ''} ${on ? '체크 해제' : '체크'}" title="${esc(it.label)}${it.hint ? ' · ' + esc(it.hint) : ''}">
-        <span class="rt-ic" style="--c:${it.color}"><span class="rt-emo" aria-hidden="true">${esc(it.icon)}</span></span>
+        <span class="rt-ic" style="--c:${it.color}"><span class="rt-emo" aria-hidden="true">${routineIconHTML(it)}</span></span>
         <span class="rt-lb">${esc(it.label)}</span>
       </button>
     </div>`;

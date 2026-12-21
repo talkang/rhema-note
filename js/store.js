@@ -28,7 +28,7 @@ const Store = (() => {
     events: [],       // { id, date, start, end, allDay, title, place, repeat, repeatId, note, dday(디데이로 표시) }
     ddayGoogle: {},   // 구글 캘린더 일정 id → true (이 기기에서 디데이로 표시한 구글 일정 · 읽기 전용 일정은 여기에만 기록)
     records: {},      // 'YYYY-MM-DD': { text: '', gratitude: '', ledger: [{ id, type('expense'|'income'), desc, amount }], weather: '' } — 오늘 기록(text) · 감사 · 수입·지출(옛 기록에는 ledger가 없을 수 있음) · 날씨(v1.2.12 이모지 → v1.2.23 sun/partly/cloud/rain/snow/thunder/fog 키)
-    routines: {},     // 'YYYY-MM-DD': { move, bible, prayer, vitamin, diet, sleep(시간, 0=미체크), 직접 추가 항목 key: true }
+    routines: {},     // 'YYYY-MM-DD': { move, bible, prayer, vitamin, diet, sleep(시간, 0=미체크), sleepRange([시작, 종료] 슬롯 · 0=전날 20:00, 32=다음날 12:00, 1슬롯=30분), 직접 추가 항목 key: true }
     prayers: [],      // { id, title, category, created, answered, answer }
     meetings: [],     // { id, date, kind, title, attendees, agenda, minutes, decisions: [{ id, text, who, due, done, taskId }] }
     mandals: [],      // { id, name, center, subs: [{ title, items: [{ text, done }] }] }
@@ -203,6 +203,13 @@ const Store = (() => {
     if (!state.routines[k]) state.routines[k] = {};
     const r = state.routines[k];
     if (typeof r.sleep !== 'number') r.sleep = 0;
+    // v1.2.43: 수면 시간대 [시작, 종료] 슬롯 정리 — 0=전날 20:00 · 32=다음날 12:00 · 1슬롯=30분 · 항상 시작 < 종료
+    if (Array.isArray(r.sleepRange)) {
+      const a = Math.round(+r.sleepRange[0]), b = Math.round(+r.sleepRange[1]);
+      if (Number.isFinite(a) && Number.isFinite(b) && a >= 0 && b <= 32 && b > a) r.sleepRange = [a, b];
+      else delete r.sleepRange;
+    } else if (r.sleepRange !== undefined) delete r.sleepRange;
+    if (!(r.sleep > 0) && r.sleepRange !== undefined) delete r.sleepRange;
     return r;
   };
   const nextOrder = (date, pri) => Math.max(0, ...state.tasks.filter(t => t.date === date && t.pri === pri).map(t => t.order || 0)) + 1;
@@ -239,7 +246,7 @@ const Store = (() => {
     let n = 0;
     n += (state.tasks || []).length + (state.events || []).length + (state.meetings || []).length + (state.dreams || []).length + (state.sermons || []).length;
     Object.values(state.records || {}).forEach(r => { if (r && ((r.text || '').trim() || (r.gratitude || '').trim() || (Array.isArray(r.ledger) && r.ledger.length) || (r.weather || '').trim())) n++; });
-    Object.values(state.routines || {}).forEach(r => { if (r && Object.keys(r).some(k => k === 'sleep' ? Number(r[k]) > 0 : !!r[k])) n++; });
+    Object.values(state.routines || {}).forEach(r => { if (r && Object.keys(r).some(k => k === 'sleep' ? Number(r[k]) > 0 : k === 'sleepRange' ? false : !!r[k])) n++; });
     (state.prayers || []).forEach(p => { if (p && (!SEED_PRAYER_TITLES.includes(p.title) || p.answered || (p.answer || '').trim())) n++; });
     (state.mandals || []).forEach(m => { if (m && m.name !== '2026 핵심 목표') n++; });
     return n;

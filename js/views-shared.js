@@ -282,71 +282,251 @@ const Routine = {
   toggle(k, key) {
     Store.change(() => {
       const r = Store.routine(k);
-      if (key === 'sleep') r.sleep = (r.sleep || 0) > 0 ? 0 : 7;
+      if (key === 'sleep') {
+        // v1.2.43: 수면 토글 — 끄면 sleepRange 도 함께 지운다 (기본 7.0시간은 23:00~06:00 구간으로)
+        if ((r.sleep || 0) > 0) { r.sleep = 0; delete r.sleepRange; }
+        else { r.sleep = 7; r.sleepRange = [6, 20]; }
+      }
       else r[key] = !r[key];
     });
   },
   stepSleep(k, delta) {
     Store.change(() => {
       const r = Store.routine(k); let v = r.sleep || 0;
-      if (delta > 0 && v <= 0) v = 7; else v = v + delta * 0.5; // 0.5시간씩
+      if (delta > 0 && v <= 0) { v = 7; r.sleepRange = [6, 20]; }
+      else v = v + delta * 0.5; // 0.5시간씩
       v = Math.max(0, Math.min(16, Math.round(v * 2) / 2));
       r.sleep = v;
+      if (v <= 0) delete r.sleepRange;
+      else {
+        // 시간만 조절했을 때는 종료 시각을 기준으로 구간을 함께 맞춘다
+        const slots = Math.max(1, Math.round(v * 2));
+        let end = Array.isArray(r.sleepRange) ? r.sleepRange[1] : Math.min(32, 7 + slots);
+        let start = end - slots;
+        if (start < 0) { start = 0; end = Math.min(32, slots); }
+        r.sleepRange = [start, end];
+      }
     });
   },
-  setSleep(k, h) {
+  // v1.2.43: 저장된 수면 구간 [시작, 종료] 슬롯 — 없으면 null (0=전날 20:00 · 32=다음날 12:00 · 1슬롯=30분)
+  range(k) {
+    const r = Store.routinePeek(k);
+    if (!Array.isArray(r.sleepRange)) return null;
+    const a = Math.round(+r.sleepRange[0]), b = Math.round(+r.sleepRange[1]);
+    return (Number.isFinite(a) && Number.isFinite(b) && a >= 0 && b <= 32 && b > a) ? [a, b] : null;
+  },
+  // v1.2.43: sleep(시간) 과 sleepRange([시작, 종료] 슬롯) 를 함께 저장 — hours <= 0 이면 둘 다 해제
+  setSleep(k, h, range) {
     const v = Math.max(0, Math.min(16, Math.round((+h || 0) * 2) / 2));
-    Store.change(() => { Store.routine(k).sleep = v; });
+    Store.change(() => {
+      const r = Store.routine(k);
+      if (v <= 0) { r.sleep = 0; delete r.sleepRange; return; }
+      r.sleep = v;
+      if (Array.isArray(range) && range.length === 2) {
+        const a = Math.max(0, Math.min(31, Math.round(+range[0])));
+        const b = Math.max(1, Math.min(32, Math.round(+range[1])));
+        if (b > a) r.sleepRange = [a, b];
+      }
+    });
   }
 };
 
-// ── 수면시간 선택 창 (v1.2.35) ──
-// 오늘 화면의 😴 아이콘·시간 배지, 주간 체크표의 수면 칸 어디를 눌러도 이 창이 열린다.
-// 기록이 없는 날(0h)은 7.0시간을 기본값으로 두고, −/＋ 0.5시간 조절 · 5.0h~9.5h 빠른 선택 칩 ·
-// '✓ N시간으로 저장' · '기록 지우기(체크 해제)'를 한 화면에 둔다. 칩을 누르면 바로 저장하고 닫는다.
+// ── 수면시간 선택 창 (v1.2.35 → v1.2.43 가로 드래그 타임라인) ──
+// 전날 밤 8시(20:00) ~ 다음날 낮 12시(12:00) 16시간을 30분 단위 32칸으로 나눈 가로 타임라인.
+// 트랙의 아무 곳이나 눌러 좌우로 끌면 그 범위가 채워지고, 이미 고른 구간의 양끝 동그란 핸들을 잡으면
+// 그쪽 끝만 늘리거나 줄일 수 있다. 기존 sleep(숫자) 기록은 23:30(슬롯 7) 기준으로 구간을 자연스럽게 잡는다.
+// 0=전날 20:00 · 8=자정 00:00 · 16=04:00 · 24=08:00 · 32=다음날 12:00
 const SleepPicker = {
-  chips() {
-    const out = [];
-    for (let h = 5; h <= 9.51; h += 0.5) out.push(Math.round(h * 2) / 2);
-    return out;
+  SLOTS: 32,
+  TICKS: [[0, '밤 8'], [4, '10'], [8, '0'], [12, '2'], [16, '4'], [20, '6'], [24, '8'], [28, '10'], [32, '낮 12']],
+  MIDNIGHT_SLOT: 8,
+  slotTime(slot) {
+    const m = (20 * 60 + slot * 30) % 1440;
+    const h = Math.floor(m / 60), mm = m % 60;
+    return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  },
+  startLabel(slot) { return `${slot < this.MIDNIGHT_SLOT ? '전날 ' : '오늘 '}${this.slotTime(slot)}`; },
+  endLabel(slot) { return `${slot < this.MIDNIGHT_SLOT ? '전날 ' : ''}${this.slotTime(slot)}`; },
+  rangeText(s, e) { return `${this.startLabel(s)} ~ ${this.endLabel(e)} · ${Routine.fmt((e - s) * 0.5)}시간`; },
+  // 시간(0.5 단위) → 기본 구간 [시작, 종료]: 기록 없음(0h)은 23:00~06:00(7.0h),
+  // 기존 숫자 기록은 23:30(슬롯 7)에서 시작해 그 시간만큼 뒤로 끝을 잡고, 12시를 넘으면 시작을 앞으로 당긴다.
+  deriveRange(hours) {
+    const h = Math.max(0, Math.min(16, Math.round((+hours || 0) * 2) / 2));
+    if (!(h > 0)) return [6, 20];
+    const slots = Math.max(1, Math.min(this.SLOTS, Math.round(h * 2)));
+    let end = Math.min(this.SLOTS, 7 + slots);
+    let start = end - slots;
+    if (start < 0) { start = 0; end = slots; }
+    return [start, end];
+  },
+  initRange(k) {
+    const cur = Routine.hours(k);
+    const stored = cur > 0 ? Routine.range(k) : null;
+    if (stored) return { cur, s: stored[0], e: stored[1] };
+    const [s, e] = this.deriveRange(cur);
+    return { cur, s, e };
   },
   open(k) {
-    const cur = Routine.hours(k);
-    let val = cur > 0 ? cur : 7.0;
-    const chips = this.chips();
-    const saveLabel = (v) => `✓ ${Routine.fmt(v)}시간으로 저장`;
+    const init = this.initRange(k);
+    const cur = init.cur;
+    let s = init.s, e = init.e;
+    const dur = () => Math.round((e - s)) * 0.5;
+    const saveLabel = () => `✓ ${Routine.fmt(dur())}시간으로 저장`;
+    const chips = [6, 7, 8];
+    const ticks = this.TICKS.map(([slot, label], i) => {
+      const side = i === 0 ? ' first' : i === this.TICKS.length - 1 ? ' last' : '';
+      return `<span class="sp-tick${side}" style="left:${(slot / this.SLOTS * 100).toFixed(4)}%">${label}</span>`;
+    }).join('');
     const m = UI.modal({
       title: `${D.short(k)} 수면시간`,
       body: `<div class="sleep-pick">
         <div class="sp-cur">${cur > 0 ? `지금 기록: <b>${Routine.fmt(cur)}시간</b>` : '아직 기록 없음 · 기본 7.0시간'}</div>
-        <div class="sp-top">
-          <button type="button" class="sp-step" data-sp="-1" aria-label="30분 줄이기">−</button>
-          <div class="sp-val"><b id="spVal">${Routine.fmt(val)}</b><span>시간</span></div>
-          <button type="button" class="sp-step" data-sp="1" aria-label="30분 늘리기">＋</button>
+        <div class="sp-live" aria-live="polite"><span id="spRange"></span> · <b id="spDur"></b></div>
+        <div class="sp-tl" id="spTrack" role="slider" tabindex="0" aria-label="수면 시간대 — 좌우로 끌어 잠든 때부터 깬 때까지 고르세요" aria-valuemin="0" aria-valuemax="32">
+          <div class="sp-ticks" aria-hidden="true">${ticks}</div>
+          <div class="sp-bar" id="spBar">
+            <div class="sp-fill" id="spFill"></div>
+            <span class="sp-handle start" data-h="start" aria-hidden="true"></span>
+            <span class="sp-handle end" data-h="end" aria-hidden="true"></span>
+          </div>
+          <div class="sp-tl-foot" aria-hidden="true"><span>전날 저녁</span><span>다음 날 낮</span></div>
         </div>
-        <div class="sp-quick-lb">빠른 선택 <span class="muted small">0.5시간 단위</span></div>
-        <div class="sp-chips">${chips.map(h => `<button type="button" class="sp-chip ${Math.abs(h - val) < 0.01 ? 'on' : ''}" data-sp-set="${h}" aria-label="${h.toFixed(1)}시간으로 저장">${h.toFixed(1)}h</button>`).join('')}</div>
+        <div class="sp-ctrl">
+          <button type="button" class="sp-step" data-sp="-1" aria-label="종료 시각 30분 줄이기">−</button>
+          <span class="sp-ctrl-note">종료 시각 30분씩</span>
+          <button type="button" class="sp-step" data-sp="1" aria-label="종료 시각 30분 늘리기">＋</button>
+        </div>
+        <div class="sp-quick">
+          <span class="sp-quick-lb">빠른 선택</span>
+          <div class="sp-chips">${chips.map(h => `<button type="button" class="sp-chip" data-sp-chip="${h}" aria-label="${h.toFixed(1)}시간으로 맞추기">${h.toFixed(1)}h</button>`).join('')}</div>
+        </div>
         <button type="button" class="sp-clear" data-sp-clear ${cur > 0 ? '' : 'disabled'}>기록 지우기(체크 해제)</button>
-        <p class="small muted sp-note">빠른 선택을 누르면 바로 저장되고, '체크 해제'로 끌 수 있습니다.</p>
+        <p class="small muted sp-note">타임라인을 좌우로 끌어 잠든 때부터 깬 때까지 고르세요. 양끝 동그라미를 잡으면 한쪽 끝만 미세 조정할 수 있습니다. 0.5시간 단위입니다.</p>
       </div>`,
-      actions: [{ label: '닫기' }, { label: saveLabel(val), cls: 'dark', onClick: () => { Routine.setSleep(k, val); UI.toast(`${Routine.fmt(val)}시간으로 저장했습니다`); } }]
+      actions: [{ label: '닫기' }, {
+        label: saveLabel(), cls: 'dark',
+        onClick: () => {
+          const h = dur();
+          Routine.setSleep(k, h, [s, e]);
+          UI.toast(`${Routine.fmt(h)}시간으로 저장했습니다`);
+        }
+      }]
     });
     const el = m.el;
+    const track = el.querySelector('#spTrack');
+    const bar = el.querySelector('#spBar');
+    const fill = el.querySelector('#spFill');
+    const hStart = el.querySelector('.sp-handle.start');
+    const hEnd = el.querySelector('.sp-handle.end');
+    const rangeEl = el.querySelector('#spRange');
+    const durEl = el.querySelector('#spDur');
     const saveBtn = el.querySelector('.actions .btn.dark');
     const paint = () => {
-      const v = el.querySelector('#spVal'); if (v) v.textContent = Routine.fmt(val);
-      el.querySelectorAll('.sp-chip').forEach(c => c.classList.toggle('on', Math.abs(+c.dataset.spSet - val) < 0.01));
-      if (saveBtn) saveBtn.textContent = saveLabel(val);
+      const left = s / this.SLOTS * 100, width = (e - s) / this.SLOTS * 100;
+      fill.style.left = left + '%';
+      fill.style.width = width + '%';
+      hStart.style.left = left + '%';
+      hEnd.style.left = (e / this.SLOTS * 100) + '%';
+      rangeEl.textContent = `${this.startLabel(s)} ~ ${this.endLabel(e)}`;
+      durEl.textContent = `${Routine.fmt(dur())}시간`;
+      if (saveBtn) saveBtn.textContent = saveLabel();
+      track.setAttribute('aria-valuetext', this.rangeText(s, e));
+      el.querySelectorAll('.sp-chip').forEach(c => c.classList.toggle('on', Math.abs(+c.dataset.spChip - dur()) < 0.01));
     };
+    // 포인터 위치 → 가장 가까운 30분 경계 슬롯(0~32) 과 그 칸(0~31)
+    const posInfo = (ev) => {
+      const rect = bar.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+      const posSlots = ratio * this.SLOTS;
+      return {
+        b: Math.max(0, Math.min(this.SLOTS, Math.round(posSlots))),
+        slot: Math.min(this.SLOTS - 1, Math.floor(posSlots)),
+        posSlots
+      };
+    };
+    let drag = null;
+    track.addEventListener('pointerdown', (ev) => {
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      ev.preventDefault();
+      const info = posInfo(ev);
+      const handleEl = ev.target && ev.target.closest ? ev.target.closest('[data-h]') : null;
+      let mode = 'new';
+      if (handleEl) mode = handleEl.dataset.h;
+      else {
+        // 양끝 핸들 근처(±0.8칸)를 잡으면 그쪽 끝만 조정
+        const dS = Math.abs(info.posSlots - s), dE = Math.abs(info.posSlots - e);
+        if (Math.min(dS, dE) <= 0.8) mode = dS <= dE ? 'start' : 'end';
+      }
+      drag = {
+        mode, anchor: info.b, origS: s, origE: e, before: [s, e],
+        slot: info.slot, startX: ev.clientX, moved: false,
+        inside: info.posSlots >= s && info.posSlots <= e
+      };
+      try { track.setPointerCapture(ev.pointerId); } catch (err) { /* noop */ }
+      track.classList.add('dragging');
+    });
+    const applyDrag = (b) => {
+      if (drag.mode === 'start') {
+        if (b < e) { s = Math.max(0, Math.min(e - 1, b)); }
+        else { s = Math.min(drag.origS, b); e = Math.min(this.SLOTS, Math.max(b, drag.origS + 1)); }
+      } else if (drag.mode === 'end') {
+        if (b > s) { e = Math.max(s + 1, Math.min(this.SLOTS, b)); }
+        else { e = Math.max(drag.origE, b + 1); s = Math.max(0, Math.min(b, drag.origE - 1)); }
+      } else {
+        const a = drag.anchor;
+        if (b > a) { s = a; e = Math.min(this.SLOTS, b); }
+        else if (b < a) { s = Math.max(0, b); e = a; }
+        else { s = Math.min(this.SLOTS - 1, a); e = Math.min(this.SLOTS, a + 1); }
+      }
+    };
+    track.addEventListener('pointermove', (ev) => {
+      if (!drag) return;
+      ev.preventDefault();
+      const info = posInfo(ev);
+      if (!drag.moved) {
+        if (Math.abs(ev.clientX - drag.startX) < 3 && info.b === drag.anchor) return;
+        drag.moved = true;
+      }
+      applyDrag(info.b);
+      paint();
+    });
+    const finishDrag = (ev) => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      track.classList.remove('dragging');
+      try { track.releasePointerCapture(ev.pointerId); } catch (err) { /* noop */ }
+      if (d.mode === 'new' && !d.moved) {
+        if (d.inside) { s = d.before[0]; e = d.before[1]; } // 이미 고른 구간 안을 살짝 눌렀을 때는 그대로
+        else { s = Math.min(this.SLOTS - 1, d.slot); e = Math.min(this.SLOTS, s + 1); }
+      }
+      paint();
+    };
+    track.addEventListener('pointerup', finishDrag);
+    track.addEventListener('pointercancel', finishDrag);
+    // 키보드: ←/→ 종료 시각 ±30분, Shift+←/→ 시작 시각 ±30분
+    track.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+      ev.preventDefault();
+      const d = ev.key === 'ArrowRight' ? 1 : -1;
+      if (ev.shiftKey) s = Math.max(0, Math.min(e - 1, s + d));
+      else e = Math.max(s + 1, Math.min(this.SLOTS, e + d));
+      paint();
+    });
+    // − / ＋ : 종료 시각 30분 미세 조절 (최소 0.5시간 · 최대 다음 날 12:00)
     el.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => {
-      val = Math.max(0, Math.min(16, Math.round((val + (+b.dataset.sp) * 0.5) * 2) / 2));
+      const d = +b.dataset.sp;
+      if (d < 0) { if (e - s > 1) e -= 1; }
+      else if (e < this.SLOTS) e += 1;
       paint();
     }));
+    // 빠른 선택 칩: 지금 종료(기상) 시각은 그대로 두고 전체 시간만 맞춘다 (종료 시각이 먼저라면 시작을 앞으로 당김)
     el.querySelectorAll('.sp-chip').forEach(b => b.addEventListener('click', () => {
-      const h = +b.dataset.spSet;
-      Routine.setSleep(k, h);
-      m.close();
-      UI.toast(`${Routine.fmt(h)}시간으로 저장했습니다`);
+      const slots = Math.round((+b.dataset.spChip) * 2);
+      let end = e;
+      let start = end - slots;
+      if (start < 0) { start = 0; end = Math.min(this.SLOTS, slots); }
+      s = start; e = end;
+      paint();
     }));
     const clear = el.querySelector('[data-sp-clear]');
     if (clear) clear.addEventListener('click', () => {
@@ -355,6 +535,7 @@ const SleepPicker = {
       m.close();
       UI.toast('수면 체크를 해제했습니다');
     });
+    paint();
   }
 };
 
@@ -390,7 +571,7 @@ const RoutineWeek = {
       const count = days.filter(d => Routine.on(d, it.key)).length;
       const slept = days.map(d => Routine.hours(d)).filter(h => h > 0);
       const sum = it.key === 'sleep' ? (slept.length ? `${Routine.fmt(slept.reduce((a, h) => a + h, 0) / slept.length)}h` : '—') : `${count}/7`;
-      return `<tr><th class="wk-item"><span class="wk-ic" style="--c:${it.color}">${it.icon}</span><span class="wk-label">${esc(it.short || it.label)}</span></th>${cells}<td class="wk-sum">${sum}</td></tr>`;
+      return `<tr><th class="wk-item"><span class="wk-ic" style="--c:${it.color}">${routineIconHTML(it)}</span><span class="wk-label">${esc(it.short || it.label)}</span></th>${cells}<td class="wk-sum">${sum}</td></tr>`;
     }).join('');
     const hasSleep = active.some(it => it.key === 'sleep');
     return `<div class="wk-nav">

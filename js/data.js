@@ -57,6 +57,23 @@ const ROUTINE_ITEMS = [
   { key: 'diet', label: '다이어트', short: '다이어트', icon: '🥗', color: '#2e8b57', hint: '18시 이후 금식' }
 ];
 
+// v1.2.43: 기본 6종 일일 체크 아이콘 — 하단 탭바와 같은 톤(viewBox 24 · fill none · stroke currentColor · stroke-width 1.8 · 둥근 선끝)의 심플한 선 아이콘 SVG
+// 직접 추가한 항목은 사용자가 고른 이모지(it.icon)를 그대로 그린다 (routineIconHTML).
+const ROUTINE_SVGS = {
+  move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14.5" cy="4.3" r="1.9"/><path d="M13 7.4 11.2 12.2l2.9 1.4.9 4.9"/><path d="M11.2 12.2 7.4 13.6"/><path d="M13 7.4l2.7.9 2.3-1.3"/><path d="M14.1 13.6l2.9 3.2"/></svg>',
+  bible: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.8C10.2 5.4 7.8 4.8 4.8 4.8v12.4c3 0 5.4.6 7.2 2 1.8-1.4 4.2-2 7.2-2V4.8c-3 0-5.4.6-7.2 2Z"/><path d="M12 6.8v12.4"/><path d="M7.4 8.9c1.1 0 2.2.2 3.1.6M13.5 9.5c.9-.4 2-.6 3.1-.6"/></svg>',
+  prayer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8v16.4"/><path d="M7 9.2h10"/></svg>',
+  vitamin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.4 9.4l5.2 5.2"/></svg>',
+  sleep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.3 14.6A8.5 8.5 0 1 1 9.4 3.7a6.8 6.8 0 0 0 10.9 10.9Z"/></svg>',
+  diet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5h16a8 8 0 0 1-16 0Z"/><path d="M8.5 11.5c0-2 1.2-3.5 3-4.2"/><path d="M15.5 11.5c0-1.7-1-3-2.6-3.8"/><path d="M12 7V4"/></svg>'
+};
+function routineIconHTML(it) {
+  const k = it && it.key;
+  if (k && ROUTINE_SVGS[k]) return ROUTINE_SVGS[k];
+  const emo = (it && it.icon) || '';
+  return (typeof esc === 'function') ? esc(emo) : emo;
+}
+
 // v1.2.11: 직접 추가하는 체크 항목에 돌아가며 쓸 색과 이모지 프리셋
 const ROUTINE_COLORS = ['#b3372b', '#2f6f9f', '#6b3fa0', '#c07a12', '#17a589', '#2e8b57', '#a2405a', '#8e44ad', '#d35400', '#16a085', '#7a5600', '#3b4a5c'];
 const ROUTINE_EMOJI_PRESETS = ['📚', '🚶', '💧', '✍️', '☕', '🧹', '🎵', '🌱', '🧘', '📝', '🍎', '🙏'];

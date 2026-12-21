@@ -145,12 +145,12 @@ const MoreView = {
         ${ms ? `<div class="rstat">
           ${RoutineCfg.active().map(it => {
             if (it.key === 'sleep') {
-              return `<div class="rs-row"><span class="rs-name"><i style="--c:${it.color}">${it.icon}</i>${esc(it.label)}</span>
+              return `<div class="rs-row"><span class="rs-name"><i style="--c:${it.color}">${routineIconHTML(it)}</i>${esc(it.label)}</span>
                 <span class="rs-bar"><i style="width:${monthDays ? Math.min(100, ms.sleepDays / monthDays * 100) : 0}%"></i></span>
                 <b>평균 ${ms.sleepAvg ? Routine.fmt(ms.sleepAvg) + '시간' : '—'}</b><small>${ms.sleepDays}일 기록</small></div>`;
             }
             const p = ms.per.find(x => x.it.key === it.key);
-            return `<div class="rs-row"><span class="rs-name"><i style="--c:${it.color}">${it.icon}</i>${esc(it.label)}</span>
+            return `<div class="rs-row"><span class="rs-name"><i style="--c:${it.color}">${routineIconHTML(it)}</i>${esc(it.label)}</span>
               <span class="rs-bar"><i style="width:${monthDays ? p.n / monthDays * 100 : 0}%"></i></span>
               <b>${p.n}/${monthDays}일</b><small>${monthDays ? Math.round(p.n / monthDays * 100) : 0}%</small></div>`;
           }).join('') || '<div class="empty small">표시할 체크 항목이 없습니다.</div>'}
@@ -278,7 +278,7 @@ const MoreView = {
 
       <section class="section card about">
         <div class="section-head"><h3>앱 정보</h3></div>
-        <div class="about-row"><img src="icons/icon-192.png?v=1.2.42" alt=""><div><b>레마 노트</b><div class="small muted">모바일 PWA · v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.42'} · 오프라인 사용 가능</div></div></div>
+        <div class="about-row"><img src="icons/icon-192.png?v=1.2.43" alt=""><div><b>레마 노트</b><div class="small muted">모바일 PWA · v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.43'} · 오프라인 사용 가능</div></div></div>
         <div class="small muted" style="line-height:1.8;margin-top:8px">
           ${nGoogle ? `· 구글 캘린더 일정 ${nGoogle}개 내장<br>` : ''}
           · 토라포션 54개(토라·하프타라·브리뜨 하다샤, ${esc(torahTrans)} 본문 내장) · 교회력 절기 · 대한민국 공휴일/음력<br>
@@ -296,7 +296,7 @@ const MoreView = {
     const rows = list.map(it => `<div class="rc-row ${it.hidden ? 'off' : ''}" data-key="${esc(it.key)}">
         <button type="button" class="rc-drag" data-key="${esc(it.key)}" aria-label="${esc(it.label)} 순서 바꾸기 — 잡고 위아래로 끌기" title="잡고 위아래로 끌어서 순서 바꾸기"><svg viewBox="0 0 16 20" width="16" height="20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="4" r="1.6"/><circle cx="11.5" cy="4" r="1.6"/><circle cx="4.5" cy="10" r="1.6"/><circle cx="11.5" cy="10" r="1.6"/><circle cx="4.5" cy="16" r="1.6"/><circle cx="11.5" cy="16" r="1.6"/></svg></button>
         <label class="rc-toggle"><input type="checkbox" data-act="rtcfg-toggle" data-key="${esc(it.key)}" ${it.hidden ? '' : 'checked'} aria-label="${esc(it.label)} 표시">
-          <span class="rc-ic" style="--c:${it.color}">${esc(it.icon)}</span>
+          <span class="rc-ic" style="--c:${it.color}">${routineIconHTML(it)}</span>
           <span class="rc-name">${esc(it.label)}${it.builtin ? '' : ' <small class="muted">· 직접 추가</small>'}</span></label>
         <span class="rc-edit-wrap">
           <input type="text" class="rc-rename" maxlength="12" value="${esc(it.label)}" aria-label="${esc(it.label)} 새 이름" autocomplete="off" enterkeyhint="done">
