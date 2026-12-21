@@ -1,7 +1,7 @@
 // 레마 노트 (모바일 PWA) — 서비스 워커: 오프라인 캐시
 'use strict';
 
-const VERSION = 'rhema-note-v1.2.49';
+const VERSION = 'rhema-note-v1.2.50';
 // 캐시 이름에 개정 번호를 붙인다 (같은 버전으로 다시 올릴 때 옛 캐시와 확실히 갈라 새로 받게)
 // v1.2.18: 구글 드라이브 자동 동기화(js/sync.js 추가) · 주요 액션 버튼 #011337 · 기도 탭 활성 필터 #011337 — 새 버전이므로 r1
 // v1.2.19: 오늘의 체크 헤더(✓·0/6)를 아이콘 타일 폭(36px)에 맞춰 가운데 정렬 — ✓ 왼쪽 끝이 이모티콘 박스 왼쪽 시작선과 일치
@@ -37,13 +37,14 @@ const VERSION = 'rhema-note-v1.2.49';
 // v1.2.43: 수면시간 입력 창을 전날 20:00~다음날 12:00(30분 32칸) 가로 드래그 타임라인으로 개편(sleepRange 저장, 기존 sleep 숫자 호환) · 일일 체크 기본 6종을 심플 SVG 선 아이콘으로 바꾸고 미선택 흰 바탕 / 선택 진한 회색+흰 아이콘·굵은 라벨로 대비 강화 — 새 버전이므로 r1
 // v1.2.48: 할 일 중요도 A·B·C 배지의 테두리 삭제 — .code·.pri-opt-code·.pri-btn(C)의 inset box-shadow 선(--pri-c-line) 제거·border: 0 명시, 배경색·글씨색·모서리 둥글기는 유지(밝게·다크 모두) — 새 버전이므로 r1
 // v1.2.49: 토라포션 카드 하단 '▸ 다음 주 · …' 안내 줄(.tp-next) 삭제 · '12주차' 배지 앞뒤 < > 버튼으로 이전·다음 주차(1~52주차 순환) 넘겨 보기 · 본문 읽기는 보고 있는 주차 · 날짜 변경/오늘 버튼 시 기본 주차 복귀 — 새 버전이므로 r1
+// v1.2.50: 토라포션 주차 넘기기 버튼(.tp-nav)을 날짜 옆 스텝퍼(.dc-step)와 같은 투명 텍스트 화살표 ‹ › 로 통일 — '12주차' 배지보다 크지 않게 15px·굵기 400·22×24px · 배경 박스/테두리/그림자 없음, 누를 때만 --sky-soft · 배지 사이 gap 2px — 새 버전이므로 r1
 const CACHE = VERSION + '-r1';
 const ASSETS = [
-  './', './index.html', './manifest.json?v=1.2.49', './css/style.css?v=1.2.49',
-  './js/data.js?v=1.2.49', './js/util.js?v=1.2.49', './js/lectionary.js?v=1.2.49', './js/torah-data.js?v=1.2.49', './js/torah-bible.js?v=1.2.49', './js/torah.js?v=1.2.49', './js/google-calendar.js?v=1.2.49', './js/store.js?v=1.2.49', './js/sync.js?v=1.2.49', './js/ui.js?v=1.2.49',
-  './js/views-shared.js?v=1.2.49', './js/views-sermon.js?v=1.2.49', './js/views-today.js?v=1.2.49', './js/views-calendar.js?v=1.2.49', './js/views-ministry.js?v=1.2.49', './js/views-more.js?v=1.2.49', './js/app.js?v=1.2.49',
+  './', './index.html', './manifest.json?v=1.2.50', './css/style.css?v=1.2.50',
+  './js/data.js?v=1.2.50', './js/util.js?v=1.2.50', './js/lectionary.js?v=1.2.50', './js/torah-data.js?v=1.2.50', './js/torah-bible.js?v=1.2.50', './js/torah.js?v=1.2.50', './js/google-calendar.js?v=1.2.50', './js/store.js?v=1.2.50', './js/sync.js?v=1.2.50', './js/ui.js?v=1.2.50',
+  './js/views-shared.js?v=1.2.50', './js/views-sermon.js?v=1.2.50', './js/views-today.js?v=1.2.50', './js/views-calendar.js?v=1.2.50', './js/views-ministry.js?v=1.2.50', './js/views-more.js?v=1.2.50', './js/app.js?v=1.2.50',
   './fonts/GowunBatang-Regular.woff2', './fonts/GowunBatang-Bold.woff2', './fonts/GowunDodum.woff2', './fonts/YorMang.woff2',
-  './icons/icon-192.png?v=1.2.49', './icons/icon-512.png?v=1.2.49', './icons/icon-maskable-192.png?v=1.2.49', './icons/icon-maskable-512.png?v=1.2.49', './icons/apple-touch-icon.png?v=1.2.49'
+  './icons/icon-192.png?v=1.2.50', './icons/icon-512.png?v=1.2.50', './icons/icon-maskable-192.png?v=1.2.50', './icons/icon-maskable-512.png?v=1.2.50', './icons/apple-touch-icon.png?v=1.2.50'
 ];
 
 self.addEventListener('install', (e) => {

@@ -10,6 +10,7 @@
 // v1.2.49: ① 오늘 화면 토라포션 카드 하단의 '▸ 다음 주 · …' 안내 줄(.tp-next)을 삭제 — 카드가 구절 범위(토라·하프타라·브리뜨 하다샤) 아래로 깔끔히 끝납니다.
 //          ② '12주차' 배지 앞뒤에 < > 버튼을 두어 이전·다음 주차(1~52주차 순환)를 그 자리에서 넘겨 보고, '본문 읽기'는 보고 있는 주차의 본문을 엽니다.
 //             날짜(App.date)가 바뀌거나 '오늘' 버튼을 누르면 수동으로 넘긴 주차(viewOffset)는 0으로 되돌아갑니다.
+// v1.2.50: 주차 넘기기 버튼 글자를 날짜 옆 스텝퍼(.dc-step)와 같은 ‹ › 로 바꿔, 배지보다 크지 않은 투명 텍스트 화살표로 통일.
 'use strict';
 
 const Torah = (() => {
@@ -198,9 +199,9 @@ const Torah = (() => {
   }
 
   // ── 오늘 화면 카드 (주일 성서일과 자리) ──
-  // v1.2.49: '${w.week}주차' 배지 앞뒤 < > 버튼으로 이전·다음 주차를 그 자리에서 넘겨 본다
+  // v1.2.49: '${w.week}주차' 배지 앞뒤 ‹ › 버튼으로 이전·다음 주차를 그 자리에서 넘겨 본다 (v1.2.50: 날짜 옆 스텝퍼와 같은 ‹ › 화살표)
   function navHTML(w) {
-    return `<span class="tp-navgrp"><button type="button" class="tp-nav tp-nav-prev" data-act="torah-prev" aria-label="이전 주차">&lt;</button><span class="tp-num">${w.week}주차</span><button type="button" class="tp-nav tp-nav-next" data-act="torah-next" aria-label="다음 주차">&gt;</button></span>`;
+    return `<span class="tp-navgrp"><button type="button" class="tp-nav tp-nav-prev" data-act="torah-prev" aria-label="이전 주차">‹</button><span class="tp-num">${w.week}주차</span><button type="button" class="tp-nav tp-nav-next" data-act="torah-next" aria-label="다음 주차">›</button></span>`;
   }
   function torahCardHTML(k) {
     const w = viewWeek(k);
