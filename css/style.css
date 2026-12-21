@@ -466,8 +466,9 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .routine-list { display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; gap: 3px; flex: 1; }
 /* v1.2.43: 일일 체크 타일 — 미선택은 흰 바탕·차분한 회색 선 아이콘, 선택은 진한 회색 바탕·흰색 선 아이콘·굵은 라벨 */
 /* v1.2.46: 미니멀 톤으로 다듬음 — 미선택은 흰 바탕·연한 테두리·얇은 흐린 회색 선(#a1a1aa, stroke-width 1.35) / 선택은 배경 역상을 없애고 같은 흰 바탕에 테두리만 살짝 또렷하게 + 아이콘 선 자체가 두껍고 진한 회색(#27272a, stroke-width 2.5)·굵은 라벨 */
+/* v1.2.47: 선택(.rt-row.on) 색을 고정 회색(#27272a) 대신 고른 버튼색 테마의 진한 색(--btn-soft-accent: 네이비 #011337 · 그린 #004D33 · 레드 #7E1924 · 브라운 #5A3E36 · 다크 #f4e842)으로 전환 — 미선택은 v1.2.46 그대로, 선택 시 흰 바탕 유지 + 은은한 테마색 테두리(color-mix 40%) · 아이콘 선·라벨(var(--btn-soft-accent)) · 수면 배지 바탕 var(--btn-soft-accent)·글씨 var(--btn-soft-accent-ink) */
 .rt-row { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; min-width: 0; padding: 3px 1px; background: #ffffff; border: 1px solid rgba(0, 0, 0, .09); border-radius: 4px; color: #a1a1aa; transition: background .12s, border-color .12s, color .12s; }
-.rt-row.on { background: #ffffff; border-color: rgba(0, 0, 0, .22); color: #27272a; }
+.rt-row.on { background: #ffffff; border-color: color-mix(in srgb, var(--btn-soft-accent) 40%, transparent); color: var(--btn-soft-accent); }
 .rt-btn { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 0; background: transparent; color: inherit; padding: 0; text-align: center; border-radius: 4px; }
 /* v1.2.44: 일일 체크 아이콘 확대 — 선 아이콘 28px(stroke 2) · 커스텀 이모지 25px, 아이콘 박스 40px */
 .rt-ic { position: relative; width: 40px; height: 40px; border-radius: 4px; flex: none; display: grid; place-items: center; background: transparent; box-shadow: none; color: inherit; transition: transform .1s; }
@@ -483,17 +484,18 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .rt-row.on .rt-emo:not(:has(> svg)) { opacity: 1; filter: grayscale(1) contrast(1.25); }
 .rt-btn:active .rt-ic { transform: scale(.93); }
 .rt-lb { font-size: calc(9.5px * var(--font-scale, 1)); font-weight: 700; color: #9ca3af; white-space: nowrap; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.rt-row.on .rt-lb { color: #27272a; font-weight: 800; }
+.rt-row.on .rt-lb { color: var(--btn-soft-accent); font-weight: 800; }
 .rt-sleep .rt-lb { font-size: calc(9.5px * var(--font-scale, 1)); }
 .rt-time { flex: none; border: 0; background: #f4f4f5; color: #71717a; border-radius: 3px; padding: 1px 6px; font-size: calc(9.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.rt-row.on .rt-time, .rt-time.on { background: #27272a; color: #ffffff; }
+.rt-row.on .rt-time, .rt-time.on { background: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); }
 /* v1.2.46: 다크 테마 — 미선택은 어두운 바탕·흐린 회색 선(#6b7280) / 선택은 같은 바탕에 밝은 선(#f4f4f5)·살짝 또렷한 테두리로 구분 */
+/* v1.2.47: 다크 테마에서도 선택 색은 테마 강조색(--btn-soft-accent: 형광 노랑 #f4e842) — 어두운 바탕 #24292c 위에서 선명, 배지 글씨는 어두운 잉크(--btn-soft-accent-ink: #171c18)로 읽기 쉽게 */
 :root[data-dark="1"] .rt-row { background: #24292c; border-color: rgba(255, 255, 255, .10); color: #6b7280; }
-:root[data-dark="1"] .rt-row.on { background: #24292c; border-color: rgba(255, 255, 255, .34); color: #f4f4f5; }
+:root[data-dark="1"] .rt-row.on { background: #24292c; border-color: color-mix(in srgb, var(--btn-soft-accent) 40%, transparent); color: var(--btn-soft-accent); }
 :root[data-dark="1"] .rt-row .rt-lb { color: #9ca3af; }
-:root[data-dark="1"] .rt-row.on .rt-lb { color: #f4f4f5; }
+:root[data-dark="1"] .rt-row.on .rt-lb { color: var(--btn-soft-accent); }
 :root[data-dark="1"] .rt-time { background: rgba(255, 255, 255, .08); color: #a1a1aa; }
-:root[data-dark="1"] .rt-row.on .rt-time, :root[data-dark="1"] .rt-time.on { background: #f4f4f5; color: #18181b; }
+:root[data-dark="1"] .rt-row.on .rt-time, :root[data-dark="1"] .rt-time.on { background: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); }
 .routine-bar { height: 5px; border-radius: 4px; background: var(--sky-soft); overflow: hidden; margin-top: 6px; } /* v1.2.24: 진행 막대 트랙·채움도 버튼색 연동 */
 .routine-bar i { display: block; height: 100%; background: var(--btn-soft-accent); border-radius: 4px; transition: width .2s; }
 .wk-toggle { width: 100%; margin-top: 6px; padding: 3px 1px; font-size: calc(10px * var(--font-scale, 1)); border-radius: 4px; white-space: nowrap; }
