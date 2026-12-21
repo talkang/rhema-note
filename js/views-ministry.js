@@ -103,7 +103,6 @@ const PrayerView = {
           ${list.length ? list.map(p => this.rowHTML(p)).join('') : `<div class="empty small">${tab === 'done' ? '응답 받은 기도제목이 아직 없습니다. 체크칸을 눌러 응답을 기록해 보세요.' : '기도제목이 없습니다. 위에 날짜와 기도제목을 적고 추가해 보세요.'}</div>`}
         </div>
         ${tab === 'done' ? '<div class="empty small p-done-noresult" id="pDoneNoResult" hidden>조건에 맞는 응답받은 기도제목이 없습니다.</div>' : ''}
-        <p class="small muted ptip">${tab === 'done' ? '응답받은 기도제목은 응답일 최신순으로 모입니다. 항목을 누르면 응답 기록을 고칠 수 있습니다.' : '응답 체크칸이나 <b>응답 기록</b>을 누르면 응답 날짜와 응답 내용(감사 메모)을 적어 바로 저장할 수 있습니다.'}</p>
       </section>
     </div>`;
     this.bind(root);
