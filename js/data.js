@@ -61,6 +61,7 @@ const ROUTINE_ITEMS = [
 // v1.2.44: 오늘의 체크 타일에서 크게 보이도록 stroke-width 2 로 또렷하게
 // v1.2.45: 움직이기(move)를 자연스럽게 걷는 사람(보행자) 선 아이콘으로 교체 — 머리 원 · 곧은 상체 · 앞뒤로 내딛는 두 다리 · 앞뒤로 흔드는 두 팔(y 2~22 꽉 참)
 // v1.2.45: 수면(sleep)을 뺀 move·bible·prayer·vitamin·diet 5종을 viewBox 가장자리 1.5~2 여백만 남기고 크게 다시 그림
+// v1.2.46: 오늘의 체크 타일 선 두께는 style.css의 `.rt-emo svg { stroke-width: 1.35 }`(미선택) · `.rt-row.on .rt-emo svg { stroke-width: 2.5 }`(선택)로 제어 — 여기 SVG의 기본 두께는 주간 체크표·관리 목록의 작은 아이콘용으로 유지
 // 직접 추가한 항목은 사용자가 고른 이모지(it.icon)를 그대로 그린다 (routineIconHTML).
 const ROUTINE_SVGS = {
   move: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.6" cy="4.2" r="2.1"/><path d="M13.2 7.2 11.4 12.9"/><path d="M11.4 12.9l2.8 4 1.1 4.5h1.8"/><path d="M11.4 12.9l-2.3 3.7-1.9 4.6"/><path d="M13.2 7.4l2.4 2.4 1 2.4"/><path d="M13.2 7.4l-2.6 2.5-1.4 2.3"/></svg>',
