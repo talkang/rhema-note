@@ -86,6 +86,176 @@ const PriDrop = {
 };
 PriDrop.init();
 
+// ── 공용 커스텀 드롭다운 (v1.2.51) ──
+// 앱에 남아 있던 브라우저 기본 <select> 4곳(모달 양식 · 수입·지출 구분 · 회의 종류 · 만다라트 고르기)을
+// 모두 앱 테마에 맞는 팝오버 메뉴로 통일한다. 크롬 기본 선택 창처럼 화면을 꽉 채우는 짙은 회색 대신
+// 밝은 테마는 흰색, 다크 테마는 어두운 카드색으로 내용 길이에 맞춰 좁게 열린다.
+// 값은 안쪽 <input type="hidden" name="...">에 담기고, 고르면 그 input에서 change·input 이벤트가
+// 위로(bubbles) 올라가 기존 <select>용 저장·핸들러(readForm · ldType.value · msel.onchange · data-f)가 그대로 동작한다.
+// 래퍼(.sel-dd)에도 .value getter/setter 를 붙여 `$('#ldType').value`처럼 읽고 쓸 수 있다.
+function selectDropdownHTML(opts = {}) {
+  const options = (opts.options || []).map(o => Array.isArray(o) ? { v: String(o[0]), l: String(o[1]) } : { v: String(o), l: String(o) });
+  let val = opts.value == null ? '' : String(opts.value);
+  if (!options.some(o => o.v === val)) val = options.length ? options[0].v : '';
+  const cur = options.find(o => o.v === val) || { v: val, l: '' };
+  const label = opts.label || '';
+  const aria = opts.ariaLabel || label || '선택';
+  const cls = ['sel-dd', opts.full ? 'full' : '', opts.cls || ''].filter(Boolean).join(' ');
+  const idAttr = opts.id ? ` id="${esc(opts.id)}"` : '';
+  const nameAttr = opts.name ? ` name="${esc(opts.name)}"` : '';
+  const dataFAttr = opts.dataF ? ` data-f="${esc(opts.dataF)}"` : '';
+  return `<span class="${cls}"${idAttr} data-sel-dd data-value="${esc(val)}" data-label="${esc(label)}" data-aria="${esc(aria)}">
+    <input type="hidden"${nameAttr}${dataFAttr} value="${esc(val)}">
+    <button type="button" class="sel-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(aria)}: ${esc(cur.l)}"><span class="sel-btn-txt">${esc(cur.l)}</span><i class="sel-caret" aria-hidden="true">▾</i></button>
+    <span class="sel-dd-menu" role="listbox" aria-label="${esc(aria)}" hidden>
+      ${options.map(o => `<button type="button" class="sel-opt${o.v === val ? ' on' : ''}" role="option" data-v="${esc(o.v)}" aria-selected="${o.v === val}">${esc(o.l)}</button>`).join('')}
+    </span>
+  </span>`;
+}
+const SelectDrop = {
+  bound: false,
+  openDd: null,
+  services(dd) {
+    const inp = dd.querySelector('input[type="hidden"]');
+    const btn = dd.querySelector('.sel-btn');
+    const menu = dd.querySelector('.sel-dd-menu');
+    const txt = dd.querySelector('.sel-btn-txt');
+    return { inp, btn, menu, txt };
+  },
+  enhance(root) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    root.querySelectorAll('.sel-dd').forEach(dd => this.enhanceOne(dd));
+  },
+  enhanceOne(dd) {
+    if (!dd || dd._selEnhanced) return;
+    dd._selEnhanced = true;
+    // 래퍼에도 .value 를 붙여 기존 <select> 코드가 그대로 동작하게 한다
+    if (!('value' in dd)) {
+      Object.defineProperty(dd, 'value', {
+        get() { const i = dd.querySelector('input[type="hidden"]'); return i ? i.value : ''; },
+        set(v) { SelectDrop.set(dd, String(v), true); },
+        configurable: true
+      });
+    }
+  },
+  init() {
+    if (this.bound) return; this.bound = true;
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+      if (!t || !t.closest) { this.closeAll(); return; }
+      const opt = t.closest('.sel-opt');
+      if (opt) { const dd = opt.closest('.sel-dd'); if (dd) { e.preventDefault(); this.set(dd, opt.dataset.v); } return; }
+      const btn = t.closest('.sel-btn');
+      if (btn) { const dd = btn.closest('.sel-dd'); if (dd) { e.preventDefault(); this.toggle(dd); } return; }
+      if (!t.closest('.sel-dd')) this.closeAll();
+    });
+    document.addEventListener('keydown', (e) => {
+      const open = document.querySelector('.sel-dd.open');
+      if (open) {
+        const opts = [...open.querySelectorAll('.sel-opt')];
+        const ae = document.activeElement;
+        const cur = (ae && ae.closest) ? ae.closest('.sel-opt') : null;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); this.close(open, true); return; }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!opts.length) return;
+          const selIdx = opts.findIndex(o => o.getAttribute('aria-selected') === 'true');
+          const curIdx = cur ? opts.indexOf(cur) : selIdx;
+          const base = curIdx < 0 ? (e.key === 'ArrowDown' ? -1 : 0) : curIdx;
+          const next = opts[(base + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length];
+          if (next) next.focus();
+          return;
+        }
+        if (e.key === 'Home') { e.preventDefault(); opts[0] && opts[0].focus(); return; }
+        if (e.key === 'End') { e.preventDefault(); opts[opts.length - 1] && opts[opts.length - 1].focus(); return; }
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const pick = cur || open.querySelector('.sel-opt.on') || opts[0];
+          if (pick) this.set(open, pick.dataset.v);
+          return;
+        }
+        if (e.key === 'Tab') { this.close(open); return; }
+        return;
+      }
+      // 닫혀 있을 때: 버튼에 포커스가 있고 ↑/↓ 를 누르면 연다 (Enter·Space 는 버튼 기본 클릭)
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const btn = (e.target && e.target.closest) ? e.target.closest('.sel-btn') : null;
+        if (btn) { const dd = btn.closest('.sel-dd'); if (dd) { e.preventDefault(); this.toggle(dd); } }
+      }
+    });
+    window.addEventListener('resize', () => { if (this.openDd) this.position(this.openDd); });
+    document.addEventListener('scroll', () => { if (this.openDd) this.position(this.openDd); }, true);
+  },
+  // 열린 메뉴를 버튼에 붙이고, 화면 밖으로 넘치면 좌우·위아래를 자동으로 맞춘다 (position: fixed — 모달 .mbody 스크롤·overflow에 잘리지 않음)
+  position(dd) {
+    const { btn, menu } = this.services(dd);
+    if (!btn || !menu || menu.hidden) return;
+    const r = btn.getBoundingClientRect();
+    const vw = window.innerWidth || document.documentElement.clientWidth;
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    menu.style.maxHeight = '';
+    menu.style.left = '8px'; menu.style.top = '8px';
+    const mw = menu.offsetWidth, mh = menu.offsetHeight;
+    const left = Math.max(8, Math.min(r.left, vw - mw - 8));
+    const below = vh - r.bottom - 8, above = r.top - 8;
+    const up = mh > below && above > below;
+    const avail = Math.max(60, (up ? above : below) - 4);
+    menu.style.maxHeight = Math.round(avail) + 'px';
+    const h = Math.min(mh, avail);
+    menu.style.left = Math.round(left) + 'px';
+    menu.style.top = Math.round(up ? Math.max(8, r.top - 4 - h) : Math.min(vh - 8 - h, r.bottom + 4)) + 'px';
+    menu.classList.toggle('up', up);
+  },
+  toggle(dd) {
+    if (!dd) return;
+    const wasOpen = dd.classList.contains('open');
+    this.closeAll();
+    if (wasOpen) return;
+    this.enhanceOne(dd);
+    const { btn, menu } = this.services(dd);
+    dd.classList.add('open');
+    if (menu) menu.hidden = false;
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    this.position(dd);
+    this.openDd = dd;
+    const sel = dd.querySelector('.sel-opt.on') || dd.querySelector('.sel-opt');
+    if (sel) setTimeout(() => { try { sel.focus({ preventScroll: true }); } catch (e) { } }, 0);
+  },
+  close(dd, focusBtn) {
+    if (!dd) return;
+    dd.classList.remove('open');
+    const { btn, menu } = this.services(dd);
+    if (menu) { menu.hidden = true; menu.style.maxHeight = ''; }
+    if (btn) { btn.setAttribute('aria-expanded', 'false'); if (focusBtn) { try { btn.focus({ preventScroll: true }); } catch (e) { } } }
+    if (this.openDd === dd) this.openDd = null;
+  },
+  closeAll(except) {
+    document.querySelectorAll('.sel-dd.open').forEach(dd => { if (dd !== except) this.close(dd); });
+  },
+  set(dd, v, silent) {
+    if (!dd) return;
+    v = String(v);
+    const { inp, btn, txt } = this.services(dd);
+    const opts = [...dd.querySelectorAll('.sel-opt')];
+    const target = opts.find(o => o.dataset.v === v);
+    if (!target) return;
+    const label = target.textContent;
+    dd.dataset.value = v;
+    if (inp && inp.value !== v) inp.value = v;
+    if (txt) txt.textContent = label;
+    if (btn) btn.setAttribute('aria-label', `${dd.dataset.aria || dd.dataset.label || '선택'}: ${label}`);
+    opts.forEach(o => { const on = o === target; o.classList.toggle('on', on); o.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    if (!silent) {
+      if (inp) {
+        inp.dispatchEvent(new Event('change', { bubbles: true }));
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      this.close(dd, true);
+    }
+  }
+};
+SelectDrop.init();
+
 const UI = (() => {
   function toast(msg, ms = 2200) {
     const t = $('#toast'); if (!t) return;
@@ -116,8 +286,9 @@ const UI = (() => {
     document.addEventListener('keydown', key);
     back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
     $('#modalRoot').appendChild(back);
+    SelectDrop.enhance(el);
     onOpen && onOpen(el, close);
-    const f = el.querySelector('input:not([type=checkbox]):not([type=date]):not([type=time]),textarea,select');
+    const f = el.querySelector('input:not([type=checkbox]):not([type=date]):not([type=time]):not([type=hidden]),textarea,select');
     f && setTimeout(() => f.focus(), 40);
     return { el, close };
   }
@@ -170,7 +341,7 @@ const UI = (() => {
       const v = f.value == null ? '' : f.value;
       let input;
       if (f.type === 'textarea') input = `<textarea name="${f.key}" rows="${f.rows || 4}" placeholder="${esc(f.ph || '')}">${esc(v)}</textarea>`;
-      else if (f.type === 'select') input = `<select name="${f.key}">${f.options.map(o => { const [ov, ol] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(ov)}" ${String(ov) === String(v) ? 'selected' : ''}>${esc(ol)}</option>`; }).join('')}</select>`;
+      else if (f.type === 'select') input = selectDropdownHTML({ name: f.key, value: v, options: f.options, label: f.label || '', full: true });
       else if (f.type === 'priority') input = priDropdownHTML({ name: f.key, value: v, label: f.label || '우선순위', full: true });
       else if (f.type === 'checkbox') input = `<label class="checkrow"><input type="checkbox" name="${f.key}" ${v ? 'checked' : ''}> <span>${esc(f.text || '')}</span></label>`;
       else input = `<input type="${f.type || 'text'}" name="${f.key}" value="${esc(v)}" placeholder="${esc(f.ph || '')}">`;
@@ -216,5 +387,5 @@ const UI = (() => {
       document.body.appendChild(i); i.click();
     });
   }
-  return { toast, delegate, modal, confirm, prompt, sheet, form, readForm, download, pickFile, pickFileBuffer, priDropdown: priDropdownHTML };
+  return { toast, delegate, modal, confirm, prompt, sheet, form, readForm, download, pickFile, pickFileBuffer, priDropdown: priDropdownHTML, selectDrop: selectDropdownHTML };
 })();

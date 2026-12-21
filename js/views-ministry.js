@@ -8,29 +8,70 @@ const PRAYER_CATS = ['개인', '가정', '교회', '성도', '선교', '나라·
 const PrayerView = {
   tab: 'active', // v1.2.15: 기본 필터 '기도 중'(active) — '전체' 필터 삭제, 옛 'all' 상태도 'active'로 처리
   draftDate: null,
+  draftCat: '개인', // v1.2.51: 인라인 추가 줄 분류 선택(#pCat) 기본값 · 마지막에 고른 분류 유지
+  doneCat: 'all', // v1.2.51: 응답 받음 몰아보기 분류 필터
+  doneQuery: '', // v1.2.51: 응답 받음 몰아보기 검색어
   md(k) { const d = D.parse(k); return `${d.getMonth() + 1}/${d.getDate()}`; },
 
   rowHTML(p) {
     const created = p.created || '';
+    const answered = !!p.answered;
     const meta = [];
     if (p.category) meta.push(`<span class="pcat">${esc(p.category)}</span>`);
-    if (p.answered) {
+    if (answered) {
+      // v1.2.51: 응답 받음 목록 — 분류 · 기도 시작일 · 응답까지 걸린 날을 한눈에
+      if (created) meta.push(`<span>기도 시작 ${this.md(created)}</span>`);
       const dd = created ? D.diff(p.answered, created) : -1;
       meta.push(dd === 0 ? '같은 날 응답' : dd === 1 ? '하루 만에 응답' : dd > 1 ? `${dd}일 만에 응답` : '응답 받음');
     } else if (created) {
       const dd = D.diff(D.today(), created);
       meta.push(dd <= 0 ? '오늘 시작' : `${dd + 1}일째`);
     }
-    return `<div class="pitem ${p.answered ? 'answered' : ''}" data-id="${p.id}">
-      <button type="button" class="pcheck ${p.answered ? 'on' : ''}" data-act="p-toggle" role="checkbox" aria-checked="${!!p.answered}" aria-label="응답 ${p.answered ? '기록 고치기' : '체크'}">${p.answered ? '✓' : ''}</button>
-      <span class="pdate">${created ? this.md(created) : '—'}</span>
+    const search = [p.title, p.category || '', p.answer || ''].join(' ').toLowerCase().replace(/\s+/g, ' ');
+    return `<div class="pitem ${answered ? 'answered' : ''}" data-id="${p.id}" data-cat="${esc(p.category || '개인')}" data-search="${esc(search)}">
+      <button type="button" class="pcheck ${answered ? 'on' : ''}" data-act="p-toggle" role="checkbox" aria-checked="${answered}" aria-label="응답 ${answered ? '기록 고치기' : '체크'}">${answered ? '✓' : ''}</button>
+      <span class="pdate" title="${answered ? '응답 날짜' : '기도 시작일'}">${answered ? this.md(p.answered) : (created ? this.md(created) : '—')}</span>
       <div class="pbody">
         <div class="ptitle">${esc(p.title)}</div>
-        <div class="pmeta">${meta.join(' · ')}${p.answered ? '' : ' · <button type="button" class="plink" data-act="p-answer">응답 기록</button>'}</div>
-        ${p.answered ? `<button type="button" class="panswer ${p.answer ? '' : 'empty'}" data-act="p-answer"><b>✓ 응답(${this.md(p.answered)})</b>: ${p.answer ? esc(p.answer) : '응답 내용을 적어 보세요 ›'}</button>` : ''}
+        <div class="pmeta">${meta.join(' · ')}${answered ? '' : ' · <button type="button" class="plink" data-act="p-answer">응답 기록</button>'}</div>
+        ${answered ? `<button type="button" class="panswer ${p.answer ? '' : 'empty'}" data-act="p-answer"><b>✓ 응답(${this.md(p.answered)})</b>: ${p.answer ? esc(p.answer) : '응답 내용을 적어 보세요 ›'}</button>` : ''}
       </div>
       <button type="button" class="icon-btn p-editbtn" data-act="p-edit" aria-label="기도제목 고치기">✎</button>
     </div>`;
+  },
+
+  // v1.2.51: 응답 받은 기도제목 몰아보기 도구 — 분류별 필터 + 검색 (화면을 다시 그리지 않고 항목만 보이거나 숨긴다)
+  doneToolsHTML(done, cats, cur) {
+    return `<div class="prayer-done-tools" id="pDoneTools">
+        <div class="chip-row p-done-cats" role="group" aria-label="응답받은 기도제목 분류별 보기">
+          ${cats.map(c => `<button type="button" class="chip ${c === cur ? 'on' : ''}" data-act="p-dcat" data-c="${esc(c)}">${c === 'all' ? '전체' : esc(c)}</button>`).join('')}
+        </div>
+        <input type="search" id="pDoneSearch" class="p-done-search" value="${esc(this.doneQuery)}" placeholder="응답받은 기도제목·응답 내용 찾기" aria-label="응답받은 기도제목 찾기" autocomplete="off" enterkeyhint="search">
+      </div>`;
+  },
+
+  applyDoneFilter(root) {
+    root = root || document;
+    const list = root.querySelector('#prayerList'); if (!list) return;
+    const items = [...list.querySelectorAll('.pitem')];
+    const q = String(this.doneQuery || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const cat = this.doneCat || 'all';
+    let shown = 0;
+    items.forEach(it => {
+      const okC = cat === 'all' || (it.dataset.cat || '개인') === cat;
+      const okQ = !q || (it.dataset.search || '').includes(q);
+      const show = okC && okQ;
+      it.hidden = !show;
+      if (show) shown++;
+    });
+    const total = items.length;
+    const hint = root.querySelector('#prayerHint');
+    if (hint) {
+      const openN = hint.dataset.open || '0';
+      hint.textContent = (cat === 'all' && !q) ? `기도 중 ${openN} · 응답 ${total}` : `${shown}건 표시 · 응답 ${total}`;
+    }
+    const nores = root.querySelector('#pDoneNoResult');
+    if (nores) nores.hidden = !(total > 0 && shown === 0);
   },
 
   render(root) {
@@ -41,32 +82,32 @@ const PrayerView = {
     const doneSorted = [...done].sort((a, b) => (b.answered || '').localeCompare(a.answered || '') || (b.created || '').localeCompare(a.created || ''));
     const tab = ['active', 'done'].includes(this.tab) ? this.tab : 'active';
     const list = tab === 'done' ? doneSorted : openSorted;
-    const todayPick = open.length ? [...open].sort((a, b) => hashStr(a.id + D.today()) - hashStr(b.id + D.today())).slice(0, 3) : [];
-    root.innerHTML = `<div class="page prayer-page">
-      <section class="section card today-prayer">
-        <div class="section-head"><h3>오늘 기도할 제목</h3><span class="hint">기도 중인 제목에서 날마다 셋</span></div>
-        ${todayPick.length ? todayPick.map(p => `<div class="pick"><span>${esc(p.title)}</span>${p.category ? `<span class="pill soft">${esc(p.category)}</span>` : ''}</div>`).join('')
-          : '<div class="empty small">기도제목을 더해 보세요. 오늘 기도할 제목을 여기에 골라 드립니다.</div>'}
-      </section>
-
+    // v1.2.51: 맨 위 '오늘 기도할 제목' 카드 삭제 — 기도제목 카드가 화면 맨 위부터 넉넉하게 (응답 체크 안 된 제목을 한 화면에 쭉)
+    const doneCats = ['all', ...PRAYER_CATS.filter(c => done.some(p => (p.category || '개인') === c))];
+    const doneCat = doneCats.includes(this.doneCat) ? this.doneCat : 'all';
+    root.innerHTML = `<div class="page prayer-page ${tab === 'done' ? 'tab-done' : 'tab-active'}">
       <section class="section card prayer-card">
-        <div class="section-head"><h3>기도제목</h3><span class="hint">기도 중 ${open.length} · 응답 ${done.length}</span></div>
-        <div class="prayer-add">
+        <div class="section-head"><h3>기도제목</h3><span class="hint" id="prayerHint" data-open="${open.length}">기도 중 ${open.length} · 응답 ${done.length}</span></div>
+        ${tab === 'active' ? `<div class="prayer-add">
           <input type="date" id="pDate" value="${this.draftDate || D.today()}" aria-label="기도 날짜">
+          ${UI.selectDrop({ id: 'pCat', cls: 'p-cat', value: this.draftCat || '개인', options: PRAYER_CATS, ariaLabel: '기도 분류' })}
           <input type="text" id="pTitle" placeholder="기도제목을 적어 주세요" enterkeyhint="done" autocomplete="off">
           <button type="button" class="btn dark sm" data-act="p-add">추가</button>
-        </div>
-        <div class="chip-row">
+        </div>` : ''}
+        <div class="chip-row prayer-tabs">
           <button type="button" class="chip ${tab === 'active' ? 'on' : ''}" data-act="p-tab" data-t="active">기도 중 ${open.length}</button>
           <button type="button" class="chip ${tab === 'done' ? 'on' : ''}" data-act="p-tab" data-t="done">응답 받음 ${done.length}</button>
         </div>
-        <div class="prayer-list">
+        ${tab === 'done' && done.length ? this.doneToolsHTML(done, doneCats, doneCat) : ''}
+        <div class="prayer-list" id="prayerList">
           ${list.length ? list.map(p => this.rowHTML(p)).join('') : `<div class="empty small">${tab === 'done' ? '응답 받은 기도제목이 아직 없습니다. 체크칸을 눌러 응답을 기록해 보세요.' : '기도제목이 없습니다. 위에 날짜와 기도제목을 적고 추가해 보세요.'}</div>`}
         </div>
-        <p class="small muted ptip">응답 체크칸이나 <b>응답 기록</b>을 누르면 응답 날짜와 응답 내용(감사 메모)을 적어 바로 저장할 수 있습니다.</p>
+        ${tab === 'done' ? '<div class="empty small p-done-noresult" id="pDoneNoResult" hidden>조건에 맞는 응답받은 기도제목이 없습니다.</div>' : ''}
+        <p class="small muted ptip">${tab === 'done' ? '응답받은 기도제목은 응답일 최신순으로 모입니다. 항목을 누르면 응답 기록을 고칠 수 있습니다.' : '응답 체크칸이나 <b>응답 기록</b>을 누르면 응답 날짜와 응답 내용(감사 메모)을 적어 바로 저장할 수 있습니다.'}</p>
       </section>
     </div>`;
     this.bind(root);
+    if (tab === 'done') this.applyDoneFilter(root);
   },
 
   bind(root) {
@@ -74,6 +115,11 @@ const PrayerView = {
       const a = el.dataset.act;
       if (a === 'p-tab') { this.tab = el.dataset.t; App.refresh(); }
       else if (a === 'p-add') this.addFromInline(root);
+      else if (a === 'p-dcat') {
+        this.doneCat = el.dataset.c || 'all';
+        root.querySelectorAll('.p-done-cats .chip').forEach(b => b.classList.toggle('on', (b.dataset.c || 'all') === this.doneCat));
+        this.applyDoneFilter(root);
+      }
       else if (a === 'p-toggle' || a === 'p-answer') {
         const p = Store.s.prayers.find(x => x.id === el.closest('[data-id]').dataset.id); if (p) this.recordAnswer(p);
       }
@@ -83,8 +129,12 @@ const PrayerView = {
     });
     const dateEl = $('#pDate', root);
     dateEl && dateEl.addEventListener('change', () => { this.draftDate = dateEl.value || null; });
+    const catEl = $('#pCat', root);
+    catEl && catEl.addEventListener('change', () => { this.draftCat = catEl.value || '개인'; });
     const titleEl = $('#pTitle', root);
     titleEl && titleEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.addFromInline(root); } });
+    const dsearch = $('#pDoneSearch', root);
+    dsearch && dsearch.addEventListener('input', (e) => { this.doneQuery = e.target.value; this.applyDoneFilter(root); });
   },
 
   // 새 기도: 위 입력 칸에서 날짜 + 내용을 적고 [추가]
@@ -93,8 +143,10 @@ const PrayerView = {
     const title = t.value.trim();
     if (!title) { t.focus(); UI.toast('기도제목을 적어 주세요'); return; }
     const created = ($('#pDate', root) || {}).value || D.today();
+    const category = ($('#pCat', root) || {}).value || '개인';
     this.draftDate = null;
-    Store.change(s => s.prayers.push({ id: uid(), title, category: '개인', created, answered: '', answer: '' }));
+    this.draftCat = category;
+    Store.change(s => s.prayers.push({ id: uid(), title, category, created, answered: '', answer: '' }));
     UI.toast('기도제목을 더했습니다');
     setTimeout(() => { const n = $('#pTitle'); if (n) n.focus(); }, 40);
   },
@@ -265,7 +317,7 @@ const MeetingsView = {
     return `<section class="section card meeting-editor">
       <div class="m-row">
         <input type="date" data-f="date" value="${esc(m.date || D.today())}" aria-label="회의 날짜">
-        <select data-f="kind" aria-label="회의 종류">${MEETING_KINDS.map(k => `<option ${k === m.kind ? 'selected' : ''}>${k}</option>`).join('')}</select>
+        ${UI.selectDrop({ dataF: 'kind', value: m.kind || MEETING_KINDS[0], options: MEETING_KINDS, ariaLabel: '회의 종류' })}
         <span class="spacer"></span>
         <button type="button" class="icon-btn danger" data-act="m-del" title="회의록 지우기">🗑</button>
       </div>
@@ -387,7 +439,7 @@ const MandalView = {
     root.innerHTML = `<section class="section card mandal-card">
       <div class="section-head">
         <h3>만다라트</h3><span class="hint">실천 ${done}/${total}</span><span class="spacer"></span>
-        <select id="msel" aria-label="만다라트 고르기">${s.mandals.map(x => `<option value="${x.id}" ${x.id === m.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+        ${UI.selectDrop({ id: 'msel', value: m.id, options: s.mandals.map(x => [x.id, x.name || '이름 없음']), ariaLabel: '만다라트 고르기' })}
         <button type="button" class="btn sm" data-act="md-new" title="새 만다라트">＋</button>
         <button type="button" class="icon-btn" data-act="md-menu" aria-label="만다라트 메뉴">⋯</button>
       </div>

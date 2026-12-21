@@ -279,9 +279,7 @@ const TodayView = {
           <div class="daily-field df-ledger">
             <label class="daily-label fin">수입·지출</label>
             <div class="ld-form">
-              <select id="ldType" class="ld-type" aria-label="수입·지출 구분">
-                ${LEDGER_TYPES.map(t => `<option value="${t.v}" ${this.ledgerType === t.v ? 'selected' : ''}>${t.label}</option>`).join('')}
-              </select>
+              ${UI.selectDrop({ id: 'ldType', cls: 'ld-type', value: this.ledgerType, options: LEDGER_TYPES.map(t => [t.v, t.label]), ariaLabel: '수입·지출 구분' })}
               <input type="number" id="ldAmt" class="ld-amt" inputmode="numeric" min="0" step="1" placeholder="금액(선택)" aria-label="금액 (선택)">
               <input type="text" id="ldDesc" class="ld-desc" placeholder="내역 (예: 점심)" autocomplete="off" enterkeyhint="done" aria-label="내역">
               <button type="button" class="btn dark sm ld-add" data-act="ld-add">＋ 추가</button>

@@ -6,7 +6,7 @@ window.__appErrors = [];
 window.addEventListener('error', (e) => { window.__appErrors.push(String(e.message || e.error)); console.error(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { window.__appErrors.push('rejection: ' + String(e.reason)); });
 
-const APP_VERSION = '1.2.50';
+const APP_VERSION = '1.2.51';
 
 const App = {
   tab: 'today',
@@ -80,6 +80,7 @@ const App = {
     catch (e) { console.error(e); root.innerHTML = `<div class="page"><div class="card empty">화면을 그리다 문제가 생겼습니다: ${esc(e.message)}</div></div>`; }
     view.replaceChildren(root);
     view.scrollTop = top;
+    if (typeof SelectDrop !== 'undefined') SelectDrop.enhance(view); // v1.2.51: 공용 커스텀 드롭다운(.sel-dd) .value 연결
     this.renderTopbar();
   },
 
@@ -194,7 +195,7 @@ const QuickInput = {
       title: '＋ 빠른 입력',
       body: `<input type="text" id="qi" placeholder="내일 오후 3시 회의, A 주보 원고" style="font-size:calc(16px * var(--font-scale, 1));padding:11px 12px" autocomplete="off" enterkeyhint="done">
         <div class="quick-preview" id="qp"></div>
-        <div class="qi-more"><button type="button" class="btn sm" id="qiSermon">＋ 설교노트 쓰기</button></div>
+        <div class="qi-more"><button type="button" class="btn sm" id="qiSermon">＋ 설교노트 쓰기</button><button type="button" class="btn sm" id="qiPrayer">＋ 기도제목 쓰기</button></div>
         <p class="small muted" style="margin-top:12px;line-height:1.75">
           • <b>시간</b>이 있으면 일정: <i>내일 오후 3시 회의</i> · <i>다음 주 수요일 10시~12시 교역자 회의</i><br>
           • 없으면 할 일: <i>A 주보 원고</i> · <i>금요일 B 회의 자료</i><br>
@@ -203,9 +204,11 @@ const QuickInput = {
       actions: [{ label: '취소' }, { label: '넣기', cls: 'dark', onClick: (el) => this.commit($('#qi', el).value, base) }]
     });
     const qi = $('#qi', m.el), qp = $('#qp', m.el);
-    // v1.2.29: 빠른 입력 ＋에서도 설교노트 추가
+    // v1.2.29: 빠른 입력 ＋에서도 설교노트 추가 · v1.2.51: ＋ 기도제목 쓰기(새 기도제목 모달 — 분류 커스텀 드롭다운)
     const qs = $('#qiSermon', m.el);
     if (qs) qs.addEventListener('click', () => { m.close(); Sermon.openEditor(null, base); });
+    const qpBtn = $('#qiPrayer', m.el);
+    if (qpBtn) qpBtn.addEventListener('click', () => { m.close(); PrayerView.edit(null); });
     const preview = () => {
       const items = QuickParser.parse(qi.value, base);
       qp.innerHTML = items.map(it => it.type === 'event'
@@ -265,6 +268,9 @@ const BackExit = {
     this.openConfirm();
   },
   closeTopOverlay() {
+    // 공용 커스텀 드롭다운(분류·수입지출 구분·회의 종류·만다라트 등 — v1.2.51) — 모달 안에 있어도 가장 위에 떠 있는 팝오버
+    const sdd = document.querySelector('.sel-dd.open');
+    if (sdd) { if (typeof SelectDrop !== 'undefined') SelectDrop.close(sdd); else sdd.classList.remove('open'); return true; }
     // 우선순위 드롭다운(A·B·C) — 모달 안에 있어도 가장 위에 떠 있는 팝오버
     const dd = document.querySelector('.pri-dd.open');
     if (dd) { if (typeof PriDrop !== 'undefined') PriDrop.close(dd); else dd.classList.remove('open'); return true; }
@@ -286,7 +292,7 @@ const BackExit = {
     const back = document.createElement('div');
     back.className = 'modal-back exit-back';
     back.innerHTML = `<div class="exit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
-      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.50'}" alt=""></div>
+      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.51'}" alt=""></div>
       <h3 class="exit-title" id="exitTitle">레마 노트를 종료할까요?</h3>
       <p class="exit-desc" id="exitDesc">적어 둔 기록과 체크는 이 기기에 그대로 저장되어 있어요.<br>다음에 다시 열면 이어서 쓸 수 있어요.</p>
       <div class="exit-actions">

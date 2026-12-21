@@ -1,7 +1,7 @@
 // 레마 노트 (모바일 PWA) — 서비스 워커: 오프라인 캐시
 'use strict';
 
-const VERSION = 'rhema-note-v1.2.50';
+const VERSION = 'rhema-note-v1.2.51';
 // 캐시 이름에 개정 번호를 붙인다 (같은 버전으로 다시 올릴 때 옛 캐시와 확실히 갈라 새로 받게)
 // v1.2.18: 구글 드라이브 자동 동기화(js/sync.js 추가) · 주요 액션 버튼 #011337 · 기도 탭 활성 필터 #011337 — 새 버전이므로 r1
 // v1.2.19: 오늘의 체크 헤더(✓·0/6)를 아이콘 타일 폭(36px)에 맞춰 가운데 정렬 — ✓ 왼쪽 끝이 이모티콘 박스 왼쪽 시작선과 일치
@@ -38,13 +38,14 @@ const VERSION = 'rhema-note-v1.2.50';
 // v1.2.48: 할 일 중요도 A·B·C 배지의 테두리 삭제 — .code·.pri-opt-code·.pri-btn(C)의 inset box-shadow 선(--pri-c-line) 제거·border: 0 명시, 배경색·글씨색·모서리 둥글기는 유지(밝게·다크 모두) — 새 버전이므로 r1
 // v1.2.49: 토라포션 카드 하단 '▸ 다음 주 · …' 안내 줄(.tp-next) 삭제 · '12주차' 배지 앞뒤 < > 버튼으로 이전·다음 주차(1~52주차 순환) 넘겨 보기 · 본문 읽기는 보고 있는 주차 · 날짜 변경/오늘 버튼 시 기본 주차 복귀 — 새 버전이므로 r1
 // v1.2.50: 토라포션 주차 넘기기 버튼(.tp-nav)을 날짜 옆 스텝퍼(.dc-step)와 같은 투명 텍스트 화살표 ‹ › 로 통일 — '12주차' 배지보다 크지 않게 15px·굵기 400·22×24px · 배경 박스/테두리/그림자 없음, 누를 때만 --sky-soft · 배지 사이 gap 2px — 새 버전이므로 r1
+// v1.2.51: 남아 있던 브라우저 기본 <select> 4곳(모달 양식 · 수입·지출 구분 · 회의 종류 · 만다라트 고르기)을 공용 커스텀 드롭다운(SelectDrop · .sel-dd)으로 통일 — 밝은 테마 흰색·다크 테마 어두운 카드색 배경, 내용 길이에 맞춘 좁은 폭(width: max-content · 108~260px), 현재 항목 --sky-soft 강조, 모달 안에서도 잘리지 않는 fixed 위치·위/아래 자동 배치, 바깥탭·ESC·선택 시 닫힘, ↑↓·Home·End·Enter·Space 키, hidden input change/input·.value 호환, 뒤로가기 시 드롭다운 먼저 닫기 — 새 버전이므로 r1
 const CACHE = VERSION + '-r1';
 const ASSETS = [
-  './', './index.html', './manifest.json?v=1.2.50', './css/style.css?v=1.2.50',
-  './js/data.js?v=1.2.50', './js/util.js?v=1.2.50', './js/lectionary.js?v=1.2.50', './js/torah-data.js?v=1.2.50', './js/torah-bible.js?v=1.2.50', './js/torah.js?v=1.2.50', './js/google-calendar.js?v=1.2.50', './js/store.js?v=1.2.50', './js/sync.js?v=1.2.50', './js/ui.js?v=1.2.50',
-  './js/views-shared.js?v=1.2.50', './js/views-sermon.js?v=1.2.50', './js/views-today.js?v=1.2.50', './js/views-calendar.js?v=1.2.50', './js/views-ministry.js?v=1.2.50', './js/views-more.js?v=1.2.50', './js/app.js?v=1.2.50',
+  './', './index.html', './manifest.json?v=1.2.51', './css/style.css?v=1.2.51',
+  './js/data.js?v=1.2.51', './js/util.js?v=1.2.51', './js/lectionary.js?v=1.2.51', './js/torah-data.js?v=1.2.51', './js/torah-bible.js?v=1.2.51', './js/torah.js?v=1.2.51', './js/google-calendar.js?v=1.2.51', './js/store.js?v=1.2.51', './js/sync.js?v=1.2.51', './js/ui.js?v=1.2.51',
+  './js/views-shared.js?v=1.2.51', './js/views-sermon.js?v=1.2.51', './js/views-today.js?v=1.2.51', './js/views-calendar.js?v=1.2.51', './js/views-ministry.js?v=1.2.51', './js/views-more.js?v=1.2.51', './js/app.js?v=1.2.51',
   './fonts/GowunBatang-Regular.woff2', './fonts/GowunBatang-Bold.woff2', './fonts/GowunDodum.woff2', './fonts/YorMang.woff2',
-  './icons/icon-192.png?v=1.2.50', './icons/icon-512.png?v=1.2.50', './icons/icon-maskable-192.png?v=1.2.50', './icons/icon-maskable-512.png?v=1.2.50', './icons/apple-touch-icon.png?v=1.2.50'
+  './icons/icon-192.png?v=1.2.51', './icons/icon-512.png?v=1.2.51', './icons/icon-maskable-192.png?v=1.2.51', './icons/icon-maskable-512.png?v=1.2.51', './icons/apple-touch-icon.png?v=1.2.51'
 ];
 
 self.addEventListener('install', (e) => {
