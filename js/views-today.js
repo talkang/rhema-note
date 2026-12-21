@@ -159,7 +159,7 @@ const Weather = (() => {
 const LEDGER_TYPES = [
   { v: 'expense', label: '지출', short: '지출' },
   { v: 'income', label: '수입', short: '수입' },
-  { v: 'gift', label: '선물(받음)', short: '🎁 선물' },
+  { v: 'gift', label: '선물(받음)', short: '선물' }, // v1.2.43: 배지 이모티콘 삭제 — '나눔'처럼 텍스트만
   { v: 'give', label: '나눔(드림)', short: '나눔' }
 ];
 function ledgerType(v) { return LEDGER_TYPES.find(t => t.v === v) || LEDGER_TYPES[0]; }
