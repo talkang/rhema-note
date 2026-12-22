@@ -146,11 +146,30 @@ const Sermon = {
 
 const SermonView = {
   q: '',
+  // v1.2.61: 검색 범위 — 제목+내용(기본) · 제목만 · 내용만
+  scope: 'all',
+  scopeDefs: [['all', '제목+내용'], ['title', '제목'], ['content', '내용']],
+
+  scopeName() { return (this.scopeDefs.find(([k]) => k === this.scope) || this.scopeDefs[0])[1]; },
+  placeholder() {
+    if (this.scope === 'title') return '설교 제목 검색';
+    if (this.scope === 'content') return '설교 내용 검색';
+    return '제목 · 본문 · 설교자 · 내용 검색';
+  },
+  // 범위별 검색 대상 — 제목: title / 내용: content(설교 내용) + application(적용·깨달은 점) / 제목+내용: title + passage + preacher + 내용 전체
+  haystack(sv) {
+    const title = sermonText(sv, 'title');
+    const body = [sermonText(sv, 'content'), sermonText(sv, 'application')].filter(x => x.trim()).join(' ');
+    if (this.scope === 'title') return title;
+    if (this.scope === 'content') return body;
+    return [title, sermonText(sv, 'passage'), sermonText(sv, 'preacher'), body].join(' ');
+  },
 
   filtered() {
-    const q = (this.q || '').trim().toLowerCase();
+    const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const tokens = norm(this.q).split(' ').filter(Boolean);
     let list = (Store.s.sermons || []).slice();
-    if (q) list = list.filter(sv => [sv.date, sv.passage, sv.preacher, sv.title, sv.content, sv.application].join(' ').toLowerCase().includes(q));
+    if (tokens.length) list = list.filter(sv => { const hay = norm(this.haystack(sv)); return tokens.every(t => hay.includes(t)); });
     return list.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.updatedAt || 0) - (a.updatedAt || 0));
   },
 
@@ -175,12 +194,31 @@ const SermonView = {
   listHTML() {
     const total = (Store.s.sermons || []).length;
     const list = this.filtered();
-    if (!list.length) return `<div class="empty small">${total ? '검색 결과가 없습니다.' : '설교노트가 없습니다. 새 설교노트로 첫 설교를 적어 보세요.'}</div>`;
+    if (!list.length) {
+      const q = (this.q || '').trim();
+      if (total && q) return `<div class="empty small">‘${esc(this.scopeName())}’에서 검색 결과가 없습니다.</div>`;
+      return `<div class="empty small">${total ? '검색 결과가 없습니다.' : '설교노트가 없습니다. 새 설교노트로 첫 설교를 적어 보세요.'}</div>`;
+    }
     return list.map(sv => this.cardHTML(sv)).join('');
+  },
+
+  // 입력 칸·범위 칩은 그대로 두고 목록·건수·지우기 버튼만 갱신한다 (한글 IME 조합이 끊기지 않게)
+  applyFilter(root) {
+    root = root || document;
+    const list = $('#sermonList', root);
+    if (list) list.innerHTML = this.listHTML();
+    const q = (this.q || '').trim();
+    const cnt = $('#sermonCount', root);
+    if (cnt) { cnt.textContent = q ? `${this.filtered().length}건` : ''; cnt.hidden = !q; }
+    const clr = $('#sermonClear', root);
+    if (clr) clr.classList.toggle('hidden', !this.q);
+    const qEl = $('#sermonQ', root);
+    if (qEl) qEl.setAttribute('placeholder', this.placeholder());
   },
 
   render(root) {
     const total = (Store.s.sermons || []).length;
+    const sc = this.scopeDefs.some(([k]) => k === this.scope) ? this.scope : 'all';
     root.innerHTML = `<div class="page sermon-page">
       <section class="section card sermon-head-card">
         <div class="section-head">
@@ -189,12 +227,24 @@ const SermonView = {
           <span class="spacer"></span>
           <button type="button" class="btn sm dark" data-act="sermon-add">새 설교노트</button>
         </div>
-        <input type="text" id="sermonQ" class="sermon-search" placeholder="설교자 · 본문 · 내용 검색" value="${esc(this.q)}" autocomplete="off" enterkeyhint="search" aria-label="설교노트 검색">
+        <div class="sermon-tools">
+          <div class="sermon-tools-row">
+            <div class="chip-row sermon-scopes" role="group" aria-label="검색 범위">
+              ${this.scopeDefs.map(([k, label]) => `<button type="button" class="chip ${sc === k ? 'on' : ''}" data-act="sermon-scope" data-s="${k}" aria-pressed="${sc === k}">${label}</button>`).join('')}
+            </div>
+            <span class="sermon-count small muted" id="sermonCount" aria-live="polite" hidden></span>
+          </div>
+          <div class="sermon-search-box">
+            <input type="text" id="sermonQ" class="sermon-search" placeholder="${esc(this.placeholder())}" value="${esc(this.q)}" autocomplete="off" enterkeyhint="search" aria-label="설교노트 검색">
+            <button type="button" class="sermon-clear ${this.q ? '' : 'hidden'}" id="sermonClear" data-act="sermon-clear" aria-label="검색어 지우기">×</button>
+          </div>
+        </div>
         <div class="sermon-list" id="sermonList">${this.listHTML()}</div>
         <p class="small muted sermon-tip">일자를 적으면 달력 월간·주간과 오늘 화면에도 함께 나타납니다. 카드를 누르면 설교 전체 내용과 적용·깨달은 점을 읽고 고치거나 지울 수 있습니다.</p>
       </section>
     </div>`;
     this.bind(root);
+    this.applyFilter(root);
   },
 
   bind(root) {
@@ -202,12 +252,24 @@ const SermonView = {
       const a = el.dataset.act;
       if (a === 'sermon-add') { this.q = ''; Sermon.openEditor(null, el.dataset.k || App.date || D.today()); }
       else if (a === 'sermon-open') Sermon.openView(el.dataset.id);
+      else if (a === 'sermon-scope') {
+        const k = el.dataset.s;
+        if (!this.scopeDefs.some(([x]) => x === k) || k === this.scope) return;
+        this.scope = k;
+        root.querySelectorAll('.sermon-scopes .chip').forEach(b => { const on = b.dataset.s === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        this.applyFilter(root);
+      }
+      else if (a === 'sermon-clear') {
+        this.q = '';
+        const qEl = $('#sermonQ', root);
+        if (qEl) { qEl.value = ''; qEl.focus(); }
+        this.applyFilter(root);
+      }
     });
     const qEl = $('#sermonQ', root);
     qEl && qEl.addEventListener('input', () => {
       this.q = qEl.value;
-      const list = $('#sermonList', root);
-      if (list) list.innerHTML = this.listHTML();
+      this.applyFilter(root);
     });
   }
 };

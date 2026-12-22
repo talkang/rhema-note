@@ -6,7 +6,7 @@ window.__appErrors = [];
 window.addEventListener('error', (e) => { window.__appErrors.push(String(e.message || e.error)); console.error(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { window.__appErrors.push('rejection: ' + String(e.reason)); });
 
-const APP_VERSION = '1.2.59';
+const APP_VERSION = '1.2.61';
 
 const App = {
   tab: 'today',
@@ -63,6 +63,8 @@ const App = {
     if (tab === 'calendar') {
       if (date) { this.calSel = date; this.calDate = this.calMode === 'month' ? D.monthStart(date) : D.weekStart(date); }
       RoutineWeek.reset(D.weekStart(this.calSel));
+      // v1.2.61: 주간에서 오늘 버튼을 누르거나 오늘이 포함된 주를 볼 때 실제 오늘 날짜 행을 맨 위로
+      if (typeof CalendarView !== 'undefined') CalendarView.wantTodayScroll = (this.calMode === 'week' && CalendarView.weekHasToday(this.calDate || this.calSel));
     }
     if (tab === 'dreams') DreamView.prepareToday();
     this.tab = tab;
@@ -292,7 +294,7 @@ const BackExit = {
     const back = document.createElement('div');
     back.className = 'modal-back exit-back';
     back.innerHTML = `<div class="exit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
-      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.59'}" alt=""></div>
+      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.61'}" alt=""></div>
       <h3 class="exit-title" id="exitTitle">레마 노트를 종료할까요?</h3>
       <p class="exit-desc" id="exitDesc">적어 둔 기록과 체크는 이 기기에 그대로 저장되어 있어요.<br>다음에 다시 열면 이어서 쓸 수 있어요.</p>
       <div class="exit-actions">

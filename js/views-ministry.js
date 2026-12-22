@@ -10,7 +10,7 @@ const PrayerView = {
   draftDate: null,
   draftCat: '개인', // v1.2.51: 인라인 추가 줄 분류 선택(#pCat) 기본값 · 마지막에 고른 분류 유지
   doneCat: 'all', // v1.2.51: 응답 받음 몰아보기 분류 필터
-  doneQuery: '', // v1.2.51: 응답 받음 몰아보기 검색어
+  query: '', // v1.2.61: 기도 중·응답 받음 공통 검색어 (#pSearch) — 기도 중은 기도제목, 응답 받음은 기도제목·응답 내용
   md(k) { const d = D.parse(k); return `${d.getMonth() + 1}/${d.getDate()}`; },
 
   rowHTML(p) {
@@ -40,22 +40,23 @@ const PrayerView = {
     </div>`;
   },
 
-  // v1.2.51: 응답 받은 기도제목 몰아보기 도구 — 분류별 필터 + 검색 (화면을 다시 그리지 않고 항목만 보이거나 숨긴다)
+  // v1.2.51: 응답 받은 기도제목 몰아보기 분류 필터 (v1.2.61: 검색은 기도 중·응답 받음 공통 #pSearch로)
   doneToolsHTML(done, cats, cur) {
     return `<div class="prayer-done-tools" id="pDoneTools">
         <div class="chip-row p-done-cats" role="group" aria-label="응답받은 기도제목 분류별 보기">
           ${cats.map(c => `<button type="button" class="chip ${c === cur ? 'on' : ''}" data-act="p-dcat" data-c="${esc(c)}">${c === 'all' ? '전체' : esc(c)}</button>`).join('')}
         </div>
-        <input type="search" id="pDoneSearch" class="p-done-search" value="${esc(this.doneQuery)}" placeholder="응답받은 기도제목·응답 내용 찾기" aria-label="응답받은 기도제목 찾기" autocomplete="off" enterkeyhint="search">
       </div>`;
   },
 
-  applyDoneFilter(root) {
+  // v1.2.61: 두 탭 공통 실시간 필터링 — 화면을 다시 그리지 않고 항목만 보이거나 숨겨 한글 입력이 끊기지 않게
+  applyFilter(root) {
     root = root || document;
     const list = root.querySelector('#prayerList'); if (!list) return;
     const items = [...list.querySelectorAll('.pitem')];
-    const q = String(this.doneQuery || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    const cat = this.doneCat || 'all';
+    const q = String(this.query || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const isDone = this.tab === 'done';
+    const cat = isDone ? (this.doneCat || 'all') : 'all';
     let shown = 0;
     items.forEach(it => {
       const okC = cat === 'all' || (it.dataset.cat || '개인') === cat;
@@ -68,9 +69,11 @@ const PrayerView = {
     const hint = root.querySelector('#prayerHint');
     if (hint) {
       const openN = hint.dataset.open || '0';
-      hint.textContent = (cat === 'all' && !q) ? `기도 중 ${openN} · 응답 ${total}` : `${shown}건 표시 · 응답 ${total}`;
+      const doneN = hint.dataset.done || '0';
+      if (isDone) hint.textContent = (cat === 'all' && !q) ? `기도 중 ${openN} · 응답 ${total}` : `${shown}건 표시 · 응답 ${total}`;
+      else hint.textContent = q ? `${shown}건 표시 · 기도 중 ${total}` : `기도 중 ${openN} · 응답 ${doneN}`;
     }
-    const nores = root.querySelector('#pDoneNoResult');
+    const nores = root.querySelector('#prayerNoResult');
     if (nores) nores.hidden = !(total > 0 && shown === 0);
   },
 
@@ -87,7 +90,7 @@ const PrayerView = {
     const doneCat = doneCats.includes(this.doneCat) ? this.doneCat : 'all';
     root.innerHTML = `<div class="page prayer-page ${tab === 'done' ? 'tab-done' : 'tab-active'}">
       <section class="section card prayer-card">
-        <div class="section-head"><h3>기도제목</h3><span class="hint" id="prayerHint" data-open="${open.length}">기도 중 ${open.length} · 응답 ${done.length}</span></div>
+        <div class="section-head"><h3>기도제목</h3><span class="hint" id="prayerHint" data-open="${open.length}" data-done="${done.length}">기도 중 ${open.length} · 응답 ${done.length}</span></div>
         ${tab === 'active' ? `<div class="prayer-add">
           <input type="date" id="pDate" value="${this.draftDate || D.today()}" aria-label="기도 날짜">
           ${UI.selectDrop({ id: 'pCat', cls: 'p-cat', value: this.draftCat || '개인', options: PRAYER_CATS, ariaLabel: '기도 분류' })}
@@ -99,14 +102,15 @@ const PrayerView = {
           <button type="button" class="chip ${tab === 'done' ? 'on' : ''}" data-act="p-tab" data-t="done">응답 받음 ${done.length}</button>
         </div>
         ${tab === 'done' && done.length ? this.doneToolsHTML(done, doneCats, doneCat) : ''}
+        ${list.length ? `<input type="search" id="pSearch" class="prayer-search" value="${esc(this.query)}" placeholder="${tab === 'done' ? '기도제목·응답 내용 찾기' : '기도제목 찾기'}" aria-label="${tab === 'done' ? '응답받은 기도제목 찾기' : '기도제목 찾기'}" autocomplete="off" enterkeyhint="search">` : ''}
         <div class="prayer-list" id="prayerList">
           ${list.length ? list.map(p => this.rowHTML(p)).join('') : `<div class="empty small">${tab === 'done' ? '응답 받은 기도제목이 아직 없습니다. 체크칸을 눌러 응답을 기록해 보세요.' : '기도제목이 없습니다. 위에 날짜와 기도제목을 적고 추가해 보세요.'}</div>`}
         </div>
-        ${tab === 'done' ? '<div class="empty small p-done-noresult" id="pDoneNoResult" hidden>조건에 맞는 응답받은 기도제목이 없습니다.</div>' : ''}
+        <div class="empty small p-done-noresult" id="prayerNoResult" hidden>${tab === 'done' ? '조건에 맞는 응답받은 기도제목이 없습니다.' : '조건에 맞는 기도제목이 없습니다.'}</div>
       </section>
     </div>`;
     this.bind(root);
-    if (tab === 'done') this.applyDoneFilter(root);
+    this.applyFilter(root);
   },
 
   bind(root) {
@@ -117,7 +121,7 @@ const PrayerView = {
       else if (a === 'p-dcat') {
         this.doneCat = el.dataset.c || 'all';
         root.querySelectorAll('.p-done-cats .chip').forEach(b => b.classList.toggle('on', (b.dataset.c || 'all') === this.doneCat));
-        this.applyDoneFilter(root);
+        this.applyFilter(root);
       }
       else if (a === 'p-toggle' || a === 'p-answer') {
         const p = Store.s.prayers.find(x => x.id === el.closest('[data-id]').dataset.id); if (p) this.recordAnswer(p);
@@ -132,8 +136,8 @@ const PrayerView = {
     catEl && catEl.addEventListener('change', () => { this.draftCat = catEl.value || '개인'; });
     const titleEl = $('#pTitle', root);
     titleEl && titleEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.addFromInline(root); } });
-    const dsearch = $('#pDoneSearch', root);
-    dsearch && dsearch.addEventListener('input', (e) => { this.doneQuery = e.target.value; this.applyDoneFilter(root); });
+    const dsearch = $('#pSearch', root);
+    dsearch && dsearch.addEventListener('input', (e) => { this.query = e.target.value; this.applyFilter(root); });
   },
 
   // 새 기도: 위 입력 칸에서 날짜 + 내용을 적고 [추가]
@@ -145,6 +149,7 @@ const PrayerView = {
     const category = ($('#pCat', root) || {}).value || '개인';
     this.draftDate = null;
     this.draftCat = category;
+    if (this.query) this.query = ''; // v1.2.61: 새 기도제목을 더하면 검색어를 비워 방금 더한 제목이 목록에 바로 보이게
     Store.change(s => s.prayers.push({ id: uid(), title, category, created, answered: '', answer: '' }));
     UI.toast('기도제목을 더했습니다');
     setTimeout(() => { const n = $('#pTitle'); if (n) n.focus(); }, 40);

@@ -2,6 +2,27 @@
 'use strict';
 
 const CalendarView = {
+  // v1.2.61: 주간 달력에서 오늘 버튼을 누르거나 오늘이 포함된 주를 볼 때 실제 오늘 날짜 행이 화면 맨 위에 바로 보이도록 스크롤
+  wantTodayScroll: false,
+  weekHasToday(anchor) {
+    const ws = D.weekStart(anchor || App.calDate || App.calSel);
+    const n = D.diff(D.today(), ws);
+    return n >= 0 && n < 7;
+  },
+  revealToday() {
+    if (App.tab !== 'calendar' || App.calMode !== 'week') return false;
+    const view = $('#view');
+    const row = view && view.querySelector(`.wrow[data-date="${D.today()}"]`);
+    if (!row) return false;
+    row.scrollIntoView({ block: 'start' });
+    return true;
+  },
+  // App.refresh() 뒤에 go()/goToday()가 scrollTop을 다시 0으로 맞추므로, 그다음 틱에 오늘 행으로 스크롤한다
+  revealTodaySoon() {
+    if (!this.wantTodayScroll) return;
+    this.wantTodayScroll = false;
+    setTimeout(() => { this.revealToday(); }, 0);
+  },
   selectDate(k) {
     App.calSel = k;
     if (App.calMode === 'month') App.calDate = D.monthStart(k);
@@ -12,6 +33,7 @@ const CalendarView = {
     App.calMode = m;
     App.calDate = m === 'month' ? D.monthStart(App.calSel) : D.weekStart(App.calSel);
     RoutineWeek.reset(D.weekStart(App.calSel));
+    this.wantTodayScroll = (m === 'week' && this.weekHasToday(App.calDate)); // v1.2.61: 주간으로 바꿨을 때 오늘이 이 주에 있으면 오늘 행부터
     App.refresh();
   },
   shiftMonth(dir) {
@@ -21,6 +43,7 @@ const CalendarView = {
   },
   shiftWeek(dir) {
     App.calDate = D.add(D.weekStart(App.calDate || App.calSel), 7 * dir);
+    this.wantTodayScroll = this.weekHasToday(App.calDate); // v1.2.61: 다른 주에서는 넘긴 그대로, 오늘이 있는 주로 돌아오면 오늘 행부터
     App.refresh();
   },
   shortChurch(list) {
@@ -105,7 +128,7 @@ const CalendarView = {
       //  — 왼쪽 날짜/요일(.wr-date.wday)을 누르면 그 날짜로 일정 추가 모달, 오른쪽 내용(.wr-body)을 누르면 그 날 선택
       // v1.2.36: 달력 → 주간에서는 오른쪽 내용 영역(빈 칸·메타·할 일)을 눌러도 그 날짜를 선택하고 일정 추가 창을 연다
       //  — 설교·꿈·일정 항목(data-sermon-id·data-dream-id·data-ev-id)을 누르면 각각의 상세/보기 창이 열린다
-      return `<div class="wrow ${k === sel ? 'sel' : ''} ${k === today ? 'today' : ''} ${w === 0 ? 'sun' : w === 6 ? 'sat' : ''} ${hol.length ? 'hol' : ''}">
+      return `<div class="wrow ${k === sel ? 'sel' : ''} ${k === today ? 'today' : ''} ${w === 0 ? 'sun' : w === 6 ? 'sat' : ''} ${hol.length ? 'hol' : ''}" data-date="${k}">
         <button type="button" class="wr-date wday" data-act="ev-add" data-k="${k}" title="${D.label(k)} · 일정 추가" aria-label="${D.label(k)} 일정 추가"><b>${dd.getDate()}</b><span class="wr-dow">${DOW[w]}</span></button>
         <button type="button" class="wr-body" data-act="cal-sel" data-k="${k}" title="${D.label(k)} · 이 날 보기" aria-label="${D.label(k)} 보기">
           <span class="wr-meta"><i class="sdot" style="background:${SEASON_COLORS[season] || '#2e7d4f'}"></i>${Calendar.season(k)}${hol.length ? ` · <b class="hn">${esc(hol[0])}</b>` : ''}${ch.length ? ` · <b class="cn">✝ ${esc(ch[0])}</b>` : ''}${k === today ? ' · <b class="today-tag">오늘</b>' : ''}</span>
@@ -178,6 +201,7 @@ const CalendarView = {
     </div>`;
 
     this.bind(root);
+    this.revealTodaySoon(); // v1.2.61: 오늘 날짜 행이 맨 위에 바로 보이도록
   },
 
   // v1.2.36: 달력에서 날짜를 택해 일정 추가 창 열기 — 아직 선택 전인 날이면 먼저 그 날을 선택(상세 카드·선택 강조 갱신)한 뒤 연다
