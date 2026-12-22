@@ -3,8 +3,8 @@
 
 // ── 할 일 우선순위 A·B·C 커스텀 드롭다운 (v1.2.36) ──
 // 크롬 기본 검정 <select> 대신 앱 테마(버튼색·다크)에 맞춘 팝오버 메뉴를 연다.
-// 버튼에는 지금 우선순위를 간결히 `B ▾`로 보여 주고, 누르면 `A · 매우중요` / `B · 중요` / `C · 보통`
-// 세 항목이 열린다. 바깥 탭 · ESC · 항목 선택 시 닫히고, 위·아래 화살표 · Home/End · Enter/Space 키로도 고를 수 있다.
+// 버튼에는 지금 우선순위를 간결히 `B`로 보여 주고, 누르면 `A · 매우중요` / `B · 중요` / `C · 보통`
+// 세 항목이 열린다. v1.2.58: 드롭다운 버튼의 아래 삼각형(`▾` · .pri-caret · .sel-caret)을 전수 삭제 — 우선순위 버튼은 `B` 글자만, 공용 드롭다운은 고른 항목 이름만 보인다. 바깥 탭 · ESC · 항목 선택 시 닫히고, 위·아래 화살표 · Home/End · Enter/Space 키로도 고를 수 있다.
 const PRI_DEFS = [
   { v: 'A', label: '매우중요' },
   { v: 'B', label: '중요' },
@@ -18,7 +18,7 @@ function priDropdownHTML(opts = {}) {
   const nameAttr = opts.name ? ` name="${esc(opts.name)}"` : '';
   return `<span class="pri-dd${opts.full ? ' full' : ''}" data-pri-dd data-value="${val}" data-label="${esc(lbl)}">
     <input type="hidden"${idAttr}${nameAttr} value="${val}">
-    <button type="button" class="pri-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(lbl)}: ${priLabelOf(val)}" title="${priLabelOf(val)}"><span class="pri-btn-txt">${val} <i class="pri-caret" aria-hidden="true">▾</i></span></button>
+    <button type="button" class="pri-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(lbl)}: ${priLabelOf(val)}" title="${priLabelOf(val)}"><span class="pri-btn-txt">${val}</span></button>
     <span class="pri-menu" role="listbox" aria-label="${esc(lbl)}" hidden>
       ${PRI_DEFS.map(d => `<button type="button" class="pri-opt${d.v === val ? ' on' : ''}" role="option" data-v="${d.v}" aria-selected="${d.v === val}"><span class="pri-opt-code ${d.v}">${d.v}</span> · ${d.label}</button>`).join('')}
     </span>
@@ -77,7 +77,7 @@ const PriDrop = {
     dd.dataset.value = v;
     const inp = dd.querySelector('input[type="hidden"]');
     if (inp) { inp.value = v; inp.dispatchEvent(new Event('change', { bubbles: true })); }
-    const txt = dd.querySelector('.pri-btn-txt'); if (txt) txt.innerHTML = `${v} <i class="pri-caret" aria-hidden="true">▾</i>`;
+    const txt = dd.querySelector('.pri-btn-txt'); if (txt) txt.textContent = v; // v1.2.58: 아래 삼각형(▾) 삭제 — 우선순위 글자만
     const lbl = dd.dataset.label || '우선순위';
     const btn = dd.querySelector('.pri-btn'); if (btn) { btn.setAttribute('aria-label', `${lbl}: ${priLabelOf(v)}`); btn.title = priLabelOf(v); }
     dd.querySelectorAll('.pri-opt').forEach(o => { const on = o.dataset.v === v; o.classList.toggle('on', on); o.setAttribute('aria-selected', on ? 'true' : 'false'); });
@@ -106,7 +106,7 @@ function selectDropdownHTML(opts = {}) {
   const dataFAttr = opts.dataF ? ` data-f="${esc(opts.dataF)}"` : '';
   return `<span class="${cls}"${idAttr} data-sel-dd data-value="${esc(val)}" data-label="${esc(label)}" data-aria="${esc(aria)}">
     <input type="hidden"${nameAttr}${dataFAttr} value="${esc(val)}">
-    <button type="button" class="sel-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(aria)}: ${esc(cur.l)}"><span class="sel-btn-txt">${esc(cur.l)}</span><i class="sel-caret" aria-hidden="true">▾</i></button>
+    <button type="button" class="sel-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(aria)}: ${esc(cur.l)}"><span class="sel-btn-txt">${esc(cur.l)}</span></button>
     <span class="sel-dd-menu" role="listbox" aria-label="${esc(aria)}" hidden>
       ${options.map(o => `<button type="button" class="sel-opt${o.v === val ? ' on' : ''}" role="option" data-v="${esc(o.v)}" aria-selected="${o.v === val}">${esc(o.l)}</button>`).join('')}
     </span>
