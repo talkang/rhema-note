@@ -6,7 +6,8 @@
    fonts/Jusomi.woff2(원본 TTF 1.9MB → WOFF2 478KB)를 같은 origin에서 불러와 외부 CDN·Google Fonts가 필요 없고,
    sw.js ASSETS에 넣어 오프라인에서도 바로 뜬다. 글꼴이 없는 글자(히브리어 원어 등)는 뒤의 산세리프로 넘어간다. */
 /* v1.2.46: 연필체(귀여운 글씨체) 글꼴을 사용자가 보내 준 요르망(YorMang)으로 교체 — fonts/YorMang.woff2(원본 TTF 748KB → WOFF2 148KB) 내장, Jusomi 파일은 더 이상 쓰지 않아 삭제 */
-@font-face { font-family: 'YorMang'; src: url(../fonts/YorMang.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+/* v1.2.56: 연필체(손글씨·연필 느낌) 글꼴을 사용자가 보내 준 나눔손글씨 하나손글씨(Nanum HaNaSonGeurSsi)로 교체 — fonts/NanumHana.woff2(원본 TTF 6.4MB → WOFF2 3.1MB, 글리프 11,336자·cmap 11,332자 전체 유지) 내장, YorMang 파일은 삭제 */
+@font-face { font-family: 'NanumHana'; src: url(../fonts/NanumHana.woff2) format('woff2'); font-weight: 400; font-display: swap; }
 
 :root {
   --paper: #fbf8f1; --grid: #e6ddcc; --frame: #6b4a34;
@@ -24,7 +25,7 @@
   --card: rgba(255, 255, 255, .62);
   /* v1.2.51: 공용 커스텀 드롭다운 메뉴 — 밝은 테마는 흰색 카드, 다크 테마는 어두운 카드색(아래 :root[data-dark="1"]) */
   --sel-dd-bg: #ffffff; --sel-dd-shadow: 0 8px 22px rgba(0, 0, 0, .22);
-  --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", Roboto, sans-serif; /* v1.2.21: 산세리프 대체 글꼴 묶음(시스템 폰트·연필체 fallback) · v1.2.24: 주소미체(Jusomi) fallback · v1.2.46: 요르망(YorMang) fallback */
+  --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", Roboto, sans-serif; /* v1.2.21: 산세리프 대체 글꼴 묶음(시스템 폰트·연필체 fallback) · v1.2.24: 주소미체(Jusomi) fallback · v1.2.46: 요르망(YorMang) fallback · v1.2.56: 나눔손글씨 하나손글씨(NanumHana) fallback */
   --title-font: 'Gowun Batang', 'Batang', serif;
   --body-font: 'Gowun Dodum', 'Malgun Gothic', sans-serif;
   --tab-h: 60px; --top-h: 48px;
@@ -35,16 +36,16 @@
   --title-font: var(--font-sans);
   --body-font: var(--font-sans);
 }
-/* v1.2.21: 더보기 → 테마 → 글꼴 '연필체' · v1.2.23: 개구체(Gaegu) · v1.2.24: 주소미체(Jusomi, 손글씨·연필 느낌) 내장으로 교체 · v1.2.46: 요르망(YorMang, 귀여운 손글씨 느낌)으로 교체
-   제목·본문·입력창·버튼을 요르망으로 바꾼다. 글꼴에 없는 글자는 var(--font-sans)로 넘어가고,
+/* v1.2.21: 더보기 → 테마 → 글꼴 '연필체' · v1.2.23: 개구체(Gaegu) · v1.2.24: 주소미체(Jusomi, 손글씨·연필 느낌) 내장으로 교체 · v1.2.46: 요르망(YorMang, 귀여운 손글씨 느낌)으로 교체 · v1.2.56: 나눔손글씨 하나손글씨(NanumHana, 손글씨·연필 느낌)로 교체
+   제목·본문·입력창·버튼을 하나손글씨로 바꾼다. 글꼴에 없는 글자는 var(--font-sans)로 넘어가고,
    미니 달력 숫자(.dm-day)와 토라포션 히브리어 원어(.tp-he·.tp-d-he)는
    작은 크기에서도 또렷하고 정렬이 흐트러지지 않도록 산세리프를 그대로 쓴다. */
 :root[data-font="pencil"] {
-  --title-font: 'YorMang', var(--font-sans);
-  --body-font: 'YorMang', var(--font-sans);
+  --title-font: 'NanumHana', var(--font-sans);
+  --body-font: 'NanumHana', var(--font-sans);
 }
-/* v1.2.24: 연필체는 글자 폭이 넓고 작은 크기에서도 또박또박 보여 zoom은 적용하지 않는다(1.00) · v1.2.46: 요르망도 그대로 zoom 1.00 */
-:root[data-font="pencil"] .view { zoom: 1; }
+/* v1.2.24: 연필체는 글자 폭이 넓고 작은 크기에서도 또박또박 보여 zoom은 적용하지 않는다(1.00) · v1.2.46: 요르망도 그대로 zoom 1.00 · v1.2.56: 하나손글씨는 같은 크기에서 글자가 기본 서체보다 약 15% 작게 보여 zoom 1.06으로 보정 */
+:root[data-font="pencil"] .view { zoom: 1.06; }
 :root[data-font="pencil"] .dm-day,
 :root[data-font="pencil"] .tp-he,
 :root[data-font="pencil"] .tp-d-he { font-family: var(--font-sans); }

@@ -197,7 +197,7 @@ const MoreView = {
           <button type="button" class="seg-btn ${s.settings.font === 'system' ? 'on' : ''}" data-act="font-set" data-v="system">시스템 폰트</button>
           <button type="button" class="seg-btn ${s.settings.font === 'pencil' ? 'on' : ''}" data-act="font-set" data-v="pencil">연필체</button>
         </div>
-        <p class="small muted" style="margin:6px 0 0;line-height:1.6">기본 서체는 고운바탕·고운돋움 글꼴, 시스템 폰트는 이 기기의 기본 글꼴입니다. 연필체는 요르망(손글씨·귀여운 느낌) 글꼴입니다.</p>
+        <p class="small muted" style="margin:6px 0 0;line-height:1.6">기본 서체는 고운바탕·고운돋움 글꼴, 시스템 폰트는 이 기기의 기본 글꼴입니다. 연필체는 나눔손글씨 하나손글씨(손글씨·연필 느낌) 글꼴입니다.</p>
         <label class="f">글씨 크기</label>
         <div class="font-scale-ctl" role="group" aria-label="글씨 크기 조절">
           <button type="button" class="fs-btn" data-act="font-scale-step" data-step="-1" aria-label="글씨 작게"${curScale <= FONT_SCALE_MIN ? ' disabled' : ''}>−</button>
@@ -278,7 +278,7 @@ const MoreView = {
 
       <section class="section card about">
         <div class="section-head"><h3>앱 정보</h3></div>
-        <div class="about-row"><img src="icons/icon-192.png?v=1.2.55" alt=""><div><b>레마 노트</b><div class="small muted">모바일 PWA · v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.55'} · 오프라인 사용 가능</div></div></div>
+        <div class="about-row"><img src="icons/icon-192.png?v=1.2.56" alt=""><div><b>레마 노트</b><div class="small muted">모바일 PWA · v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.56'} · 오프라인 사용 가능</div></div></div>
         <div class="small muted" style="line-height:1.8;margin-top:8px">
           ${nGoogle ? `· 구글 캘린더 일정 ${nGoogle}개 내장<br>` : ''}
           · 토라포션 54개(토라·하프타라·브리뜨 하다샤, ${esc(torahTrans)} 본문 내장) · 교회력 절기 · 대한민국 공휴일/음력<br>
@@ -445,7 +445,7 @@ const MoreView = {
       else if (a === 'theme-dark') { Store.change(st => { st.settings.dark = el.dataset.v === '1'; }); App.applyTheme(); }
       else if (a === 'theme-bg') { Store.change(st => { st.settings.bg = el.dataset.bg; }); App.applyTheme(); }
       else if (a === 'theme-btn') { Store.change(st => { st.settings.btnColor = el.dataset.btnColor; }); App.applyTheme(); } // v1.2.20: 버튼·포인트 색상 4종 — 누르는 즉시 저장·동기화
-      else if (a === 'font-set') { Store.change(st => { const v = el.dataset.v; st.settings.font = (v === 'system' || v === 'pencil') ? v : 'serif'; }); App.applyFont(); } // v1.2.21: 'pencil' 연필체 추가 · v1.2.23: 개구체(Gaegu) · v1.2.24: 주소미체(Jusomi)
+      else if (a === 'font-set') { Store.change(st => { const v = el.dataset.v; st.settings.font = (v === 'system' || v === 'pencil') ? v : 'serif'; }); App.applyFont(); } // v1.2.21: 'pencil' 연필체 추가 · v1.2.23: 개구체(Gaegu) · v1.2.24: 주소미체(Jusomi) · v1.2.46: 요르망(YorMang) · v1.2.56: 나눔손글씨 하나손글씨(NanumHana)
       else if (a === 'font-scale-step') { const d = Number(el.dataset.step) || 0; Store.change(st => { st.settings.fontScale = clampFontScale(Number(st.settings.fontScale) + d * FONT_SCALE_STEP); }); App.applyFont(); } // v1.2.31: 글씨 크기 −/＋ (5%씩, 85~200% · v1.2.32 최대 200%)
       else if (a === 'font-scale-reset') { Store.change(st => { st.settings.fontScale = FONT_SCALE_DEFAULT; }); App.applyFont(); UI.toast('글씨 크기를 기본 100%로 되돌렸습니다'); } // v1.2.31: 가운데 % 배지 — 누르면 100%로 복귀
       else if (a === 'torah-bible-import') this.importTorahBible(); // v1.2.33: 토라포션 성경 본문 — 내 성경 TXT 불러오기
