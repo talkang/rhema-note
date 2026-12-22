@@ -402,9 +402,8 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 /* v1.2.37: 감사·오늘 기록 입력칸 공간 확보 — 넉넉한 최소 높이(3~4줄) · 내부 여백 · 아래 수입·지출과의 여유 간격, 입력한 만큼 auto-resize */
 .daily-card { gap: 12px; }
 .daily-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.daily-field textarea { width: 100%; min-width: 0; background: var(--paper); font-size: calc(13px * var(--font-scale, 1)); line-height: 1.65; padding: 10px; border: 0; border-radius: 4px; box-shadow: none; outline: none; resize: none; overflow-y: hidden; }
-.daily-field textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft); }
-.daily-field textarea::placeholder { color: var(--ink-3); }
+.daily-field textarea { width: 100%; min-width: 0; background: var(--sky-soft); font-size: calc(13px * var(--font-scale, 1)); line-height: 1.65; padding: 10px; border: 0; border-radius: 4px; box-shadow: none; outline: none; resize: none; overflow-y: hidden; } /* v1.2.54: 오늘 기록·감사 입력칸 — 평소에도 하이라이트(--sky-soft) 상시 유지 */
+.daily-field textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft-active); } /* v1.2.54: 포커스 시에도 같은 하이라이트 계열 유지 */
 .daily-label { display: inline-flex; align-items: center; gap: 5px; font-size: calc(11.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); }
 .daily-label::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
 .daily-label.grat::before { background: var(--B); }
@@ -848,11 +847,11 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .prayer-add { display: grid; grid-template-columns: 128px auto 1fr; grid-template-areas: "date cat add" "title title title"; gap: 6px; align-items: center; margin-bottom: 8px; } /* v1.2.51: 분류 선택(#pCat) 추가 — 390px에서 줄바꿈·겹침 없이 날짜·분류·추가 / 기도제목 두 줄 */
 .prayer-add input[type=date] { grid-area: date; width: 100%; padding: 7px 6px; font-size: calc(12.5px * var(--font-scale, 1)); }
 .prayer-add .p-cat { grid-area: cat; min-width: 0; }
-.prayer-add .p-cat .sel-btn { padding: 7px 8px; font-size: calc(12.5px * var(--font-scale, 1)); background: var(--paper); gap: 4px; }
-.prayer-add .p-cat .sel-btn:focus, .prayer-add .p-cat.open .sel-btn { background: var(--sky-soft); }
+.prayer-add .p-cat .sel-btn { padding: 7px 8px; font-size: calc(12.5px * var(--font-scale, 1)); background: var(--sky-soft); gap: 4px; } /* v1.2.54: 기도제목 추가칸 줄 — 날짜·분류·제목 모두 하이라이트 상시 유지 */
+.prayer-add .p-cat .sel-btn:focus, .prayer-add .p-cat.open .sel-btn { background: var(--sky-soft-active); }
 .prayer-add input[type=text] { grid-area: title; width: 100%; padding: 8px 9px; font-size: calc(13px * var(--font-scale, 1)); }
-.prayer-page .prayer-add input[type=date], .prayer-page .prayer-add input[type=text] { border: 0; background: var(--paper); box-shadow: none; outline: none; }
-.prayer-page .prayer-add input[type=date]:focus, .prayer-page .prayer-add input[type=text]:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft); }
+.prayer-page .prayer-add input[type=date], .prayer-page .prayer-add input[type=text] { border: 0; background: var(--sky-soft); box-shadow: none; outline: none; }
+.prayer-page .prayer-add input[type=date]:focus, .prayer-page .prayer-add input[type=text]:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft-active); }
 .prayer-add .btn { grid-area: add; justify-self: end; flex: none; padding: 7px 10px; }
 /* v1.2.51: 기도 탭 — 맨 위 '오늘 기도할 제목' 카드 삭제로 기도제목 카드가 화면 맨 위부터 · 응답 받음 몰아보기 도구 */
 .prayer-tabs { margin: 2px 0 8px; }
@@ -892,17 +891,18 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 /* v1.2.13: 회의록 탭 — 카드·찾기 입력창·목록 항목·편집 입력창·결의 카드/추가 칸의 테두리 선을 없애 종이 노트처럼 */
 .meeting-page { display: flex; flex-direction: column; gap: 10px; }
 .meeting-page .card { border: 0; }
-.meeting-page input[type=text], .meeting-page input[type=date], .meeting-page select, .meeting-page textarea { border: 0; background: var(--paper); box-shadow: none; outline: none; }
-.meeting-page input[type=text]:focus, .meeting-page input[type=date]:focus, .meeting-page select:focus, .meeting-page textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft); }
-.meeting-page .sel-btn { border: 0; background: var(--paper); box-shadow: none; outline: none; }
-.meeting-page .sel-btn:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft); }
+/* v1.2.54: 회의록 입력칸(찾기 #mq·날짜·제목·참석·안건·회의 내용·결의 사항) — 평소에도 하이라이트(--sky-soft) 상시 유지 */
+.meeting-page input[type=text], .meeting-page input[type=date], .meeting-page select, .meeting-page textarea { border: 0; background: var(--sky-soft); box-shadow: none; outline: none; }
+.meeting-page input[type=text]:focus, .meeting-page input[type=date]:focus, .meeting-page select:focus, .meeting-page textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft-active); }
+.meeting-page .sel-btn { border: 0; background: var(--sky-soft); box-shadow: none; outline: none; }
+.meeting-page .sel-btn:focus, .meeting-page .sel-dd.open .sel-btn { border: 0; box-shadow: none; outline: none; background: var(--sky-soft-active); }
 .meeting-page .meeting-row { border: 0; border-radius: 4px; background: var(--paper); }
 .meeting-page .meeting-row.sel { background: var(--sky-soft); }
-.meeting-page .m-title { border-bottom: 0; border-radius: 4px; padding: 6px 8px; background: var(--paper); }
-.meeting-page .m-title:focus { border-bottom: 0; box-shadow: none; background: var(--sky-soft); }
+.meeting-page .m-title { border-bottom: 0; border-radius: 4px; padding: 6px 8px; background: var(--sky-soft); }
+.meeting-page .m-title:focus { border-bottom: 0; box-shadow: none; background: var(--sky-soft-active); }
 .meeting-page .dec-card { border: 0; background: var(--paper); }
 .meeting-page .dec-add { border: 0; background: var(--paper); }
-.meeting-page .dec-text:focus { border-bottom: 0; box-shadow: none; background: var(--sky-soft); }
+.meeting-page .dec-text:focus { border-bottom: 0; box-shadow: none; background: var(--sky-soft-active); }
 .meeting-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .meeting-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--line); background: transparent; border-radius: 4px; padding: 9px 10px; }
 .meeting-row.sel { border-color: var(--btn-soft-accent); background: var(--sky-soft); } /* v1.2.24: 선택 회의록 행 — 버튼색 연동 */
@@ -935,8 +935,14 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 /* ── 꿈 기록 ── */
 /* v1.2.13: 꿈 탭 — 입력창(날짜·제목·내용·메모)과 저장된 꿈 목록 항목의 테두리 선을 없애 종이 노트처럼 */
 .dream-page .card { border: 0; }
-.dream-page input[type=date], .dream-page input[type=text], .dream-page textarea { border: 0; background: var(--paper); box-shadow: none; outline: none; }
-.dream-page input[type=date]:focus, .dream-page input[type=text]:focus, .dream-page textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft); }
+/* v1.2.54: 꿈 기록 입력칸(날짜·제목·내용·메모) — 평소에도 하이라이트(--sky-soft) 상시 유지 */
+.dream-page .dream-entry input[type=date], .dream-page .dream-entry input[type=text], .dream-page .dream-entry textarea { border: 0; background: var(--sky-soft); box-shadow: none; outline: none; }
+.dream-page .dream-entry input[type=date]:focus, .dream-page .dream-entry input[type=text]:focus, .dream-page .dream-entry textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft-active); }
+/* v1.2.54: 하이라이트 배경 위 플레이스홀더 — --ink-3보다 또렷하게 --ink-2 계열로 */
+.daily-field textarea::placeholder,
+.prayer-add input::placeholder,
+.dream-entry input::placeholder, .dream-entry textarea::placeholder,
+.meeting-page input::placeholder, .meeting-page textarea::placeholder { color: color-mix(in srgb, var(--ink-2) 82%, var(--sky-soft)); opacity: 1; }
 .min-seg .seg-btn { padding: 8px 2px; font-size: calc(12.5px * var(--font-scale, 1)); letter-spacing: -.02em; }
 .dream-date-row { display: flex; align-items: center; gap: 6px; }
 .dream-date-row .f { margin: 0; flex: none; }
@@ -1367,7 +1373,6 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 @media (min-width: 900px) {
   /* 오늘: 날짜 카드 아래 2단 — 왼쪽 일일 기록 + 오늘의 체크 / 오른쪽 토라포션 + 오늘 일정 + 할 일 */
   .today-page { gap: 18px; }
-  .today-sermon-card .ev-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .today-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 20px; align-items: start; }
   .today-col-main, .today-col-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 

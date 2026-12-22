@@ -226,7 +226,6 @@ const TodayView = {
     const leftover = Store.s.tasks.filter(t => t.date && t.date < k && t.date >= D.add(k, -14) && ['todo', 'doing'].includes(t.status));
     const events = Store.eventsOn(k);
     const gcnt = events.filter(e => e.google).length;
-    const serms = Store.sermonsOn(k); // v1.2.29: 이 날의 설교노트
     const rec = Store.record(k);
     const lun = Lunar.label(k);
     const doy = D.dayOfYear(k), diy = D.daysInYear(k);
@@ -257,11 +256,6 @@ const TodayView = {
           </div>
         </div>
       </section>
-
-      ${serms.length ? `<section class="section card today-sermon-card">
-        <div class="section-head"><h3>이 날의 설교노트</h3><span class="hint">${serms.length}편</span><span class="spacer"></span><button type="button" class="btn sm" data-act="sermon-add" data-k="${k}">＋ 설교</button></div>
-        <div class="ev-list">${serms.map(sv => sermonItemHTML(sv)).join('')}</div>
-      </section>` : ''}
 
       <div class="today-cols"><!-- v1.2.30: 태블릿·가로 화면 2단(모바일은 display:contents로 기존 그대로) -->
       <div class="today-col-main">
@@ -362,8 +356,6 @@ const TodayView = {
       else if (a === 'next') App.go('today', D.add(k, 1));
       else if (a === 'mc-month') { App.calMode = 'month'; App.go('calendar', App.date); } // v1.2.28: 미니 달력 → 달력 → 월간
       else if (a === 'ev-add') openEventAdd(el.dataset.k || k); // v1.2.28: 날짜를 누르면 그 날짜로 일정 추가
-      else if (a === 'sermon-open') Sermon.openView(el.dataset.id); // v1.2.29: 이 날의 설교노트 → 읽기/수정 창
-      else if (a === 'sermon-add') Sermon.openEditor(null, el.dataset.k || k);
       else if (a === 'wx-pick') this.openWeatherPicker(root, k);
       else if (a === 'wx-set') { const w = el.dataset.w || ''; this.closeWeatherPicker(); Weather.set(k, w); UI.toast(w ? '날씨를 기록했습니다' : '날씨를 지웠습니다'); }
       else if (a === 'weekly-toggle') { App.showWeekly = !App.showWeekly; App.refresh(); }
