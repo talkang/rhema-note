@@ -146,22 +146,24 @@ const Sermon = {
 
 const SermonView = {
   q: '',
-  // v1.2.61: 검색 범위 — 제목+내용(기본) · 제목만 · 내용만
+  // v1.2.61: 검색 범위 — 제목+내용(기본) · 제목만 · 내용만 · v1.2.63: 설교자만
   scope: 'all',
-  scopeDefs: [['all', '제목+내용'], ['title', '제목'], ['content', '내용']],
+  scopeDefs: [['all', '제목+내용'], ['title', '제목'], ['content', '내용'], ['preacher', '설교자']],
 
   scopeName() { return (this.scopeDefs.find(([k]) => k === this.scope) || this.scopeDefs[0])[1]; },
   placeholder() {
     if (this.scope === 'title') return '설교 제목 검색';
     if (this.scope === 'content') return '설교 내용 검색';
+    if (this.scope === 'preacher') return '설교자 검색';
     return '제목 · 본문 · 설교자 · 내용 검색';
   },
-  // 범위별 검색 대상 — 제목: title / 내용: content(설교 내용) + application(적용·깨달은 점) / 제목+내용: title + passage + preacher + 내용 전체
+  // 범위별 검색 대상 — 제목: title / 내용: content(설교 내용) + application(적용·깨달은 점) / 설교자: preacher / 제목+내용: title + passage + preacher + 내용 전체
   haystack(sv) {
     const title = sermonText(sv, 'title');
     const body = [sermonText(sv, 'content'), sermonText(sv, 'application')].filter(x => x.trim()).join(' ');
     if (this.scope === 'title') return title;
     if (this.scope === 'content') return body;
+    if (this.scope === 'preacher') return sermonText(sv, 'preacher');
     return [title, sermonText(sv, 'passage'), sermonText(sv, 'preacher'), body].join(' ');
   },
 
