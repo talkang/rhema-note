@@ -107,7 +107,7 @@ const CalendarView = {
       // v1.2.36: 달력 → 주간에서는 오른쪽 내용 영역(빈 칸·메타·할 일)을 눌러도 그 날짜를 선택하고 일정 추가 창을 연다
       //  — 설교·꿈·일정 항목(data-sermon-id·data-dream-id·data-ev-id)을 누르면 각각의 상세/보기 창이 열린다
       return `<div class="wrow ${k === sel ? 'sel' : ''} ${k === today ? 'today' : ''} ${w === 0 ? 'sun' : w === 6 ? 'sat' : ''} ${hol.length ? 'hol' : ''}">
-        <button type="button" class="wr-date wday" data-act="ev-add" data-k="${k}" title="${D.label(k)} · 일정 추가" aria-label="${D.label(k)} 일정 추가"><b>${dd.getDate()}</b><span class="wr-dow">${DOW[w]}</span><span class="wr-add" aria-hidden="true">＋</span></button>
+        <button type="button" class="wr-date wday" data-act="ev-add" data-k="${k}" title="${D.label(k)} · 일정 추가" aria-label="${D.label(k)} 일정 추가"><b>${dd.getDate()}</b><span class="wr-dow">${DOW[w]}</span></button>
         <button type="button" class="wr-body" data-act="cal-sel" data-k="${k}" title="${D.label(k)} · 이 날 보기" aria-label="${D.label(k)} 보기">
           <span class="wr-meta"><i class="sdot" style="background:${SEASON_COLORS[season] || '#2e7d4f'}"></i>${Calendar.season(k)}${hol.length ? ` · <b class="hn">${esc(hol[0])}</b>` : ''}${ch.length ? ` · <b class="cn">✝ ${esc(ch[0])}</b>` : ''}${k === today ? ' · <b class="today-tag">오늘</b>' : ''}</span>
           ${items || '<span class="wr-empty">일정 없음</span>'}

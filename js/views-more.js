@@ -278,7 +278,7 @@ const MoreView = {
 
       <section class="section card about">
         <div class="section-head"><h3>앱 정보</h3></div>
-        <div class="about-row"><img src="icons/icon-192.png?v=1.2.54" alt=""><div><b>레마 노트</b><div class="small muted">모바일 PWA · v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.54'} · 오프라인 사용 가능</div></div></div>
+        <div class="about-row"><img src="icons/icon-192.png?v=1.2.55" alt=""><div><b>레마 노트</b><div class="small muted">모바일 PWA · v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.55'} · 오프라인 사용 가능</div></div></div>
         <div class="small muted" style="line-height:1.8;margin-top:8px">
           ${nGoogle ? `· 구글 캘린더 일정 ${nGoogle}개 내장<br>` : ''}
           · 토라포션 54개(토라·하프타라·브리뜨 하다샤, ${esc(torahTrans)} 본문 내장) · 교회력 절기 · 대한민국 공휴일/음력<br>

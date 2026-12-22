@@ -791,7 +791,6 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .wr-date span { font-size: calc(10px * var(--font-scale, 1)); color: var(--ink-3); font-weight: 700; }
 .wrow.sun .wr-date b, .wrow.sun .wr-date span { color: var(--A); }
 .wrow.sat .wr-date b, .wrow.sat .wr-date span { color: var(--C); }
-.wrow .wr-date .wr-add { font-size: calc(9px * var(--font-scale, 1)); line-height: 1; font-weight: 700; color: var(--btn-soft-accent); margin-top: 1px; opacity: .85; } /* 날짜 칸 아래 작은 ＋ 힌트 */
 .wr-body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left; border: 0; background: transparent; padding: 0; border-radius: 4px; cursor: pointer; }
 .wr-body:active { background: color-mix(in srgb, var(--btn-soft-accent) 10%, transparent); }
 .wr-meta { font-size: calc(10.5px * var(--font-scale, 1)); color: var(--ink-2); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
