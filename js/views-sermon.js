@@ -175,7 +175,7 @@ const SermonView = {
   listHTML() {
     const total = (Store.s.sermons || []).length;
     const list = this.filtered();
-    if (!list.length) return `<div class="empty small">${total ? '검색 결과가 없습니다.' : '설교노트가 없습니다. ＋ 새 설교노트로 첫 설교를 적어 보세요.'}</div>`;
+    if (!list.length) return `<div class="empty small">${total ? '검색 결과가 없습니다.' : '설교노트가 없습니다. 새 설교노트로 첫 설교를 적어 보세요.'}</div>`;
     return list.map(sv => this.cardHTML(sv)).join('');
   },
 
@@ -187,7 +187,7 @@ const SermonView = {
           <h3>설교노트</h3>
           <span class="hint">모두 ${total}편</span>
           <span class="spacer"></span>
-          <button type="button" class="btn sm dark" data-act="sermon-add">＋ 새 설교노트</button>
+          <button type="button" class="btn sm dark" data-act="sermon-add">새 설교노트</button>
         </div>
         <input type="text" id="sermonQ" class="sermon-search" placeholder="설교자 · 본문 · 내용 검색" value="${esc(this.q)}" autocomplete="off" enterkeyhint="search" aria-label="설교노트 검색">
         <div class="sermon-list" id="sermonList">${this.listHTML()}</div>

@@ -231,7 +231,7 @@ const MeetingsView = {
         <span class="grow"><b>${esc(x.title || x.kind)}</b><span class="small muted block">${D.short(x.date)} ${(x.date || '').slice(0, 4)} · ${esc(x.kind)} · 결의 ${(x.decisions || []).length}</span></span>
         ${left ? `<span class="pill gold">남음 ${left}</span>` : ((x.decisions || []).length ? '<span class="pill">완료</span>' : '')}
       </button>`;
-    }).join('') || '<div class="empty small">회의록이 없습니다. ＋ 새 회의로 시작하세요.</div>';
+    }).join('') || '<div class="empty small">회의록이 없습니다. 새 회의로 시작하세요.</div>';
   },
 
   render(root) {
@@ -242,11 +242,11 @@ const MeetingsView = {
     root.innerHTML = `
       <div class="meeting-page">
       <section class="section card">
-        <div class="section-head"><h3>회의록</h3><span class="hint">모두 ${all.length}회 · 남은 결의 ${openN}건</span><span class="spacer"></span><button type="button" class="btn sm dark" data-act="m-new">＋ 새 회의</button></div>
+        <div class="section-head"><h3>회의록</h3><span class="hint">모두 ${all.length}회 · 남은 결의 ${openN}건</span><span class="spacer"></span><button type="button" class="btn sm dark" data-act="m-new">새 회의</button></div>
         <input type="text" id="mq" placeholder="회의·안건·결의 찾기" value="${esc(this.q)}" autocomplete="off">
         <div class="meeting-list" id="mList">${this.listHTML()}</div>
       </section>
-      ${m ? this.editorHTML(m) : '<div class="section card empty-card"><div class="empty small">회의를 고르거나 <b>＋ 새 회의</b>를 누르세요.<br>안건과 회의 내용을 적고, <b>결의 사항</b>마다 담당자와 기한을 정해 <b>＋ 할 일로</b> 보내면 그날 할 일이 되고, 그 할 일을 끝내면 결의도 끝난 것으로 표시됩니다.</div></div>'}
+      ${m ? this.editorHTML(m) : '<div class="section card empty-card"><div class="empty small">회의를 고르거나 <b>새 회의</b>를 누르세요.<br>안건과 회의 내용을 적고, <b>결의 사항</b>마다 담당자와 기한을 정해 <b>할 일로</b> 보내면 그날 할 일이 되고, 그 할 일을 끝내면 결의도 끝난 것으로 표시됩니다.</div></div>'}
       </div>`;
 
     UI.delegate(root, 'click', '[data-act]', async (e, el) => {
@@ -341,7 +341,7 @@ const MeetingsView = {
             <div class="dec-bottom">
               <input type="text" data-df="who" value="${esc(d.who || '')}" placeholder="담당자" autocomplete="off">
               <input type="date" data-df="due" value="${esc(d.due || '')}" aria-label="기한">
-              <button type="button" class="btn sm ${t ? '' : 'accent'}" data-act="dec-task" data-did="${d.id}">${t ? (t.status === 'done' ? '✓ 할 일 완료' : '↗ 할 일 보기') : '＋ 할 일로'}</button>
+              <button type="button" class="btn sm ${t ? '' : 'accent'}" data-act="dec-task" data-did="${d.id}">${t ? (t.status === 'done' ? '✓ 할 일 완료' : '↗ 할 일 보기') : '할 일로'}</button>
             </div>
           </div>`;
         }).join('') || '<div class="empty small">아직 결의 사항이 없습니다.</div>'}
@@ -351,7 +351,7 @@ const MeetingsView = {
         <div class="dec-add-row">
           <input type="text" id="decWho" placeholder="담당자" autocomplete="off">
           <input type="date" id="decDue" aria-label="기한">
-          <button type="button" class="btn sm dark" data-act="dec-add">＋ 더하기</button>
+          <button type="button" class="btn sm dark" data-act="dec-add">더하기</button>
         </div>
       </div>
     </section>`;
@@ -635,7 +635,7 @@ const DreamView = {
         <input type="text" id="dreamNote" value="${esc(dr.note || '')}" placeholder="나중에 덧붙일 메모 (선택)" autocomplete="off">
         <div class="dream-actions">
           <span class="small muted">Ctrl/⌘+Enter 로도 저장</span><span class="spacer"></span>
-          <button type="button" class="btn dark sm" data-act="dr-save">＋ 꿈 기록 저장</button>
+          <button type="button" class="btn dark sm" data-act="dr-save">꿈 기록 저장</button>
         </div>
       </section>
 

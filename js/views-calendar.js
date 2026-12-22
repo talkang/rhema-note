@@ -60,7 +60,6 @@ const CalendarView = {
             tks ? `<i class="d t"></i>` : '',
             sns ? `<i class="d s"></i>` : '', // v1.2.29: 그날의 설교 기록 표시 점
             drs ? `<i class="d dr"></i>` : '', // v1.2.29: 그날의 꿈 기록 표시 점
-            c === sel ? '<i class="madd" aria-hidden="true">＋</i>' : '' // v1.2.28: 선택된 날짜 칸의 ＋ 힌트 — 한 번 더 누르면 일정 추가
           ].join('');
           return `<button type="button" class="mcell ${c.slice(5, 7) !== pad(m) ? 'out' : ''} ${c === sel ? 'sel' : ''} ${c === today ? 'today' : ''} ${w === 0 ? 'sun' : w === 6 ? 'sat' : ''} ${hol.length ? 'hol' : ''}"
             data-act="cal-sel" data-k="${c}" title="${D.label(c)} · ${Calendar.season(c)}${hol.length ? ' · ' + esc(hol.join(', ')) : ''}${ch.length ? ' · ' + esc(ch.join(', ')) : ''}${sns ? ' · 설교 ' + sns + '편' : ''}${drs ? ' · 꿈 ' + drs + '개' : ''}${c === sel ? ' · 한 번 더 누르면 일정 추가' : ''}">
@@ -145,7 +144,7 @@ const CalendarView = {
 
       <section class="section card selday-card">
         <div class="section-head">
-          <h3><button type="button" class="selday-date" data-act="ev-add" data-k="${sel}" title="${D.label(sel)} · 일정 추가" aria-label="${D.label(sel)} 일정 추가">${D.short(sel)}<span class="sd-plus" aria-hidden="true">＋</span></button></h3>
+          <h3><button type="button" class="selday-date" data-act="ev-add" data-k="${sel}" title="${D.label(sel)} · 일정 추가" aria-label="${D.label(sel)} 일정 추가">${D.short(sel)}</button></h3>
           <span class="season-chip" style="background:${SEASON_COLORS[season] || '#2e7d4f'}">${season}</span>
           <span class="spacer"></span>
           <button type="button" class="btn sm" data-act="goto-day">오늘 화면 ›</button>
@@ -153,10 +152,10 @@ const CalendarView = {
         <div class="sel-meta small muted">${D.label(sel)}${sel === today ? ' · 오늘' : ''}${Lunar.label(sel) ? ' · ' + esc(Lunar.label(sel)) : ''}</div>
         ${(hol.length || ch.length) ? `<div class="dc-chips" style="margin-top:6px">${hol.map(h => `<span class="holiday-chip">${esc(h)}</span>`).join('')}${ch.map(c => `<span class="church-chip">✝ ${esc(c)}</span>`).join('')}</div>` : ''}
 
-        <div class="detail-sub"><b>일정</b> <span class="hint">${events.length}</span><span class="spacer"></span><button type="button" class="btn sm" data-act="new-event">＋ 일정</button></div>
+        <div class="detail-sub"><b>일정</b> <span class="hint">${events.length}</span><span class="spacer"></span><button type="button" class="btn sm" data-act="new-event">일정</button></div>
         <div class="ev-list">${eventListHTML(events)}</div>
 
-        <div class="detail-sub"><b>설교노트</b> <span class="hint">${sermons.length}편</span><span class="spacer"></span><button type="button" class="btn sm" data-act="sermon-add" data-k="${sel}">＋ 설교</button></div>
+        <div class="detail-sub"><b>설교노트</b> <span class="hint">${sermons.length}편</span><span class="spacer"></span><button type="button" class="btn sm" data-act="sermon-add" data-k="${sel}">설교</button></div>
         <div class="ev-list sermon-list-cal">${sermons.length ? sermons.map(sv => sermonItemHTML(sv)).join('') : '<div class="empty small">설교 기록이 없습니다.</div>'}</div>
 
         <div class="detail-sub"><b>꿈 기록</b> <span class="hint">${dreams.length}개</span></div>

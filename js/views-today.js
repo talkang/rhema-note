@@ -190,7 +190,7 @@ function ledgerHTML(rec) {
 // v1.2.11: 더보기 → 일일 체크 항목 관리에서 고른 활성 항목(RoutineCfg.active())만 그린다
 function routineRowsHTML(k) {
   const items = RoutineCfg.active();
-  if (!items.length) return `<div class="rt-empty">체크 항목이 없습니다<br><button type="button" class="btn sm" data-act="rt-manage">＋ 항목</button></div>`;
+  if (!items.length) return `<div class="rt-empty">체크 항목이 없습니다<br><button type="button" class="btn sm" data-act="rt-manage">항목</button></div>`;
   return items.map(it => {
     if (it.key === 'sleep') {
       const h = Routine.hours(k); const on = h > 0;
@@ -276,7 +276,7 @@ const TodayView = {
               ${UI.selectDrop({ id: 'ldType', cls: 'ld-type', value: this.ledgerType, options: LEDGER_TYPES.map(t => [t.v, t.label]), ariaLabel: '수입·지출 구분' })}
               <input type="number" id="ldAmt" class="ld-amt" inputmode="numeric" min="0" step="1" placeholder="금액(선택)" aria-label="금액 (선택)">
               <input type="text" id="ldDesc" class="ld-desc" placeholder="내역 (예: 점심)" autocomplete="off" enterkeyhint="done" aria-label="내역">
-              <button type="button" class="btn dark sm ld-add" data-act="ld-add">＋ 추가</button>
+              <button type="button" class="btn dark sm ld-add" data-act="ld-add">추가</button>
             </div>
             ${LedgerLock.isUnlocked() ? `<div class="ld-bar"><span class="ld-state">잠금 해제됨</span><span class="spacer"></span><button type="button" class="btn sm ld-lock" data-act="ld-lock">잠그기</button></div>
             ${ledgerHTML(rec)}` : `<button type="button" class="ld-lockbtn" data-act="ld-unlock">내역·전체 보기 (비밀번호 입력)</button>
@@ -305,7 +305,7 @@ const TodayView = {
         <section class="card ev-card">
           <div class="section-head"><h3>오늘 일정</h3><span class="hint">${events.length ? events.length + '개' : '없음'}${gcnt ? (events.length ? ' · ' : '') + '구글 ' + gcnt : ''}</span></div>
           <div class="ev-list">${eventListHTML(events)}</div>
-          <button type="button" class="btn sm add-btn" data-act="new-event">＋ 일정</button>
+          <button type="button" class="btn sm add-btn" data-act="new-event">일정</button>
         </section>
 
         <section class="card task-card">
