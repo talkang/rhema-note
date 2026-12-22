@@ -88,6 +88,7 @@ const PrayerView = {
     // v1.2.51: 맨 위 '오늘 기도할 제목' 카드 삭제 — 기도제목 카드가 화면 맨 위부터 넉넉하게 (응답 체크 안 된 제목을 한 화면에 쭉)
     const doneCats = ['all', ...PRAYER_CATS.filter(c => done.some(p => (p.category || '개인') === c))];
     const doneCat = doneCats.includes(this.doneCat) ? this.doneCat : 'all';
+    this.doneCat = doneCat; // v1.2.61: 응답 받음에서 고른 분류가 사라지면(응답 해제 등) 필터도 '전체'로 되돌린다
     root.innerHTML = `<div class="page prayer-page ${tab === 'done' ? 'tab-done' : 'tab-active'}">
       <section class="section card prayer-card">
         <div class="section-head"><h3>기도제목</h3><span class="hint" id="prayerHint" data-open="${open.length}" data-done="${done.length}">기도 중 ${open.length} · 응답 ${done.length}</span></div>
