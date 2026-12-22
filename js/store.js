@@ -12,7 +12,7 @@ const Store = (() => {
     version: 1,
     settings: {
       bg: '아이보리', dark: false,
-      // v1.2.13: 글꼴 — 'serif'(기본 서체: 고운바탕·고운돋움) | 'system'(기기 시스템 폰트) · v1.2.21: 'pencil'(연필체) · v1.2.24: 주소미체(Jusomi) · v1.2.46: 요르망(YorMang) · v1.2.56: 나눔손글씨 하나손글씨(NanumHana)
+      // v1.2.13: 글꼴 — 'serif'(기본 서체: 고운바탕·고운돋움) | 'system'(기기 시스템 폰트) · v1.2.21: 'pencil'(연필체) · v1.2.24: 주소미체(Jusomi) · v1.2.46: 요르망(YorMang) · v1.2.56: 나눔손글씨 하나손글씨(NanumHana) · v1.2.57: 나눔바른펜(NanumBarunpen)
       font: 'serif',
       // v1.2.20: 버튼·포인트 색상 — 'navy'(기본 딥 네이비) | 'green' | 'red' | 'brown'
       btnColor: 'navy',

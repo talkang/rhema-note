@@ -1,7 +1,8 @@
-Nanum HaNaSonGeurSsi (나눔손글씨 하나손글씨)
-Copyright © 2019 NAVER Corporation. All rights reserved. Font created by CLOVA AI OCR Team.
+NanumBarunpen (나눔바른펜)
+Copyright © 2014 NHN Corporation. All rights reserved. Font designed by YoonDesign Inc.
 Source: https://hangeul.naver.com/font (Naver Nanum Font License / SIL Open Font License 1.1)
-fonts/NanumHana.woff2 is converted from the original TTF without subsetting (all 11,336 glyphs kept).
+fonts/NanumBarunpen.woff2 is the Regular (400) weight web font from @kfonts/nanum-barun-pen@0.2.0
+(NanumBarunpenR.woff2 — 18,356 glyphs / 17,616 cmap characters kept, no subsetting; 1,194,340 bytes).
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

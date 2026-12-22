@@ -6,7 +6,7 @@ window.__appErrors = [];
 window.addEventListener('error', (e) => { window.__appErrors.push(String(e.message || e.error)); console.error(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { window.__appErrors.push('rejection: ' + String(e.reason)); });
 
-const APP_VERSION = '1.2.56';
+const APP_VERSION = '1.2.57';
 
 const App = {
   tab: 'today',
@@ -103,7 +103,7 @@ const App = {
   },
 
   // v1.2.13: 글꼴 전환 — 'serif'(기본 서체: 고운바탕·고운돋움) / 'system'(기기 시스템 폰트)
-  // v1.2.21: 'pencil'(연필체) 추가 · v1.2.23: 개구체(Gaegu) · v1.2.24: 주소미체(Jusomi, 내장 폰트)로 교체 · v1.2.46: 요르망(YorMang)으로 교체 · v1.2.56: 나눔손글씨 하나손글씨(NanumHana)로 교체 — :root[data-font="..."]에서 --title-font · --body-font를 바꿔
+  // v1.2.21: 'pencil'(연필체) 추가 · v1.2.23: 개구체(Gaegu) · v1.2.24: 주소미체(Jusomi, 내장 폰트)로 교체 · v1.2.46: 요르망(YorMang)으로 교체 · v1.2.56: 나눔손글씨 하나손글씨(NanumHana)로 교체 · v1.2.57: 나눔바른펜(NanumBarunpen)으로 교체 — :root[data-font="..."]에서 --title-font · --body-font를 바꿔
   // 앱 전체(스플래시·본문·입력창·버튼)에 적용한다.
   applyFont() {
     const cur = Store.s.settings.font;
@@ -292,7 +292,7 @@ const BackExit = {
     const back = document.createElement('div');
     back.className = 'modal-back exit-back';
     back.innerHTML = `<div class="exit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
-      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.56'}" alt=""></div>
+      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.57'}" alt=""></div>
       <h3 class="exit-title" id="exitTitle">레마 노트를 종료할까요?</h3>
       <p class="exit-desc" id="exitDesc">적어 둔 기록과 체크는 이 기기에 그대로 저장되어 있어요.<br>다음에 다시 열면 이어서 쓸 수 있어요.</p>
       <div class="exit-actions">
