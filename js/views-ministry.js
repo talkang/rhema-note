@@ -1,7 +1,9 @@
 // 레마 노트 (모바일) - 기도 탭 · 꿈 탭 · 계획(회의록 · 만다라트) 탭
 'use strict';
 
-const PRAYER_CATS = ['개인', '가정', '교회', '성도', '선교', '나라·민족'];
+// v1.2.65: '중보' 분류 추가 — 빠른 입력 '중보기도'는 새 기도제목 모달을 이 분류로 열고, 기도 탭 추가 줄에서도 고를 수 있다
+const PREVAIL_CAT = '중보';
+const PRAYER_CATS = ['개인', '가정', '교회', '성도', '선교', '나라·민족', PREVAIL_CAT];
 
 // ── 기도 (하단 기도 탭) ──
 // 각 항목: [응답 체크칸] [일자] [기도내용] — 체크칸을 누르면 응답 날짜·응답 내용을 적는 응답 기록 시트가 열린다.
@@ -182,9 +184,11 @@ const PrayerView = {
     });
   },
 
-  edit(p) {
+  edit(p, preset) {
     const isNew = !p;
-    p = p || { id: uid(), title: '', category: '개인', created: D.today(), answered: '', answer: '' };
+    // v1.2.65: 빠른 입력 '중보기도'에서 부르면 새 기도제목의 분류를 중보로 미리 골라 둔다
+    const preCat = isNew && preset && PRAYER_CATS.includes(preset.category) ? preset.category : '개인';
+    p = p || { id: uid(), title: '', category: preCat, created: D.today(), answered: '', answer: '' };
     UI.modal({
       title: isNew ? '새 기도제목' : '기도제목 고치기',
       body: UI.form([
@@ -259,8 +263,7 @@ const MeetingsView = {
       const a = el.dataset.act;
       const dec = m && el.dataset.did ? (m.decisions || []).find(d => d.id === el.dataset.did) : null;
       if (a === 'm-new') {
-        const x = { id: uid(), date: D.today(), kind: '당회', title: '', attendees: '', agenda: '', minutes: '', decisions: [] };
-        Store.change(st => st.meetings.push(x)); this.sel = x.id; App.refresh();
+        this.newMeeting();
       }
       else if (a === 'm-pick') { this.sel = el.dataset.id; App.refresh(); setTimeout(() => { const ed = $('.meeting-editor'); ed && ed.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); }
       else if (a === 'm-del') {
@@ -302,6 +305,22 @@ const MeetingsView = {
     // 찾기: 화면을 다시 그리지 않고 목록만 바꿔 한글 입력이 끊기지 않게
     const mq = $('#mq', root);
     if (mq) mq.addEventListener('input', (e) => { this.q = e.target.value; const box = $('#mList', root); if (box) box.innerHTML = this.listHTML(); });
+  },
+
+  // v1.2.65: 새 회의록 만들기 — 계획 → 회의록의 '새 회의' 버튼과 빠른 입력 '회의'가 함께 쓴다
+  newMeeting() {
+    const x = { id: uid(), date: D.today(), kind: '당회', title: '', attendees: '', agenda: '', minutes: '', decisions: [] };
+    this.q = ''; // 찾기어로 가려져 있어도 새 회의가 목록에 보이게
+    this.sel = x.id;
+    App.ministrySeg = 'meetings';
+    Store.change(st => st.meetings.push(x));
+    if (App.tab !== 'ministry') App.go('ministry');
+    setTimeout(() => {
+      const ed = $('.meeting-editor');
+      if (ed && ed.scrollIntoView) ed.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const t = $('.meeting-editor .m-title');
+      if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+    }, 80);
   },
 
   addDecision(root) {

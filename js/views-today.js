@@ -239,7 +239,7 @@ const TodayView = {
             <!-- v1.2.64: 윗줄 '2026년 12월' · 아랫줄 '22일 화요일 ☁' — 날짜 화살표는 상단 .top-nav로 옮기고 큰 숫자 뒤에 '일'을 붙인다 -->
             <div class="dc-ymd">${d.getFullYear()}년 ${d.getMonth() + 1}월</div>
             <div class="dc-head">
-              <button type="button" class="dc-num ${dow === 0 || hol.length ? 'hol' : ''}" data-act="ev-add" data-k="${k}" title="${D.label(k)} · 일정 추가" aria-label="${D.label(k)} 일정 추가">${d.getDate()}<span class="dc-unit">일</span></button>
+              <button type="button" class="dc-num ${dow === 0 || hol.length ? 'hol' : ''}" data-act="ev-add" data-k="${k}" title="${D.label(k)} · 일정 추가" aria-label="${D.label(k)} 일정 추가"><span class="dc-dnum">${d.getDate()}</span><span class="dc-unit">일</span></button>
               <span class="dc-dow ${dow === 0 || hol.length ? 'hol' : ''}">${DOW[dow]}요일</span>${Weather.buttonHTML(k)}
             </div>
             ${Dday.badgesHTML(k)}

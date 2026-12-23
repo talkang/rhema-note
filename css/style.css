@@ -241,6 +241,7 @@ textarea { width: 100%; resize: vertical; line-height: 1.65; }
 .dc-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 6px; max-width: 100%; }
 .dc-num { font-family: var(--title-font); font-weight: 700; font-size: calc(34px * var(--font-scale, 1)); line-height: 1; color: var(--accent); flex: none; padding-top: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dc-num.hol { color: var(--A); }
+.dc-num .dc-dnum { display: inline-block; transform: translateY(4px); } /* v1.2.65: 숫자 아랫선을 '일'·요일·날씨 아이콘 아랫선과 같은 높이에 */
 .dc-num .dc-unit { font-family: var(--title-font); font-weight: 700; font-size: .56em; line-height: 1; margin-left: 1px; letter-spacing: -.02em; }
 .dc-dow { font-family: var(--title-font); font-weight: 700; font-size: calc(16px * var(--font-scale, 1)); line-height: 1.1; color: var(--ink); flex: none; white-space: nowrap; }
 .dc-dow.hol { color: var(--A); }
@@ -250,7 +251,8 @@ button.dc-num:active { background: var(--sky-soft); }
 button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 1px; }
 /* v1.2.19: 날짜 카드 요일 줄 — 날씨 이모지를 요일 글씨 높이에 맞춰 15→19px(버튼 23→26px)로 키우고 flex 세로 가운데 정렬 */
 .dc-ymd { min-width: 0; max-width: 100%; font-family: var(--title-font); font-size: calc(14.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.3; word-break: keep-all; text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 3px; flex-wrap: nowrap; white-space: nowrap; }
-.dc-head .wx-btn { align-self: center; display: inline-grid; width: 26px; height: 26px; margin-left: 0; border-radius: 4px; flex: none; }
+.dc-head .wx-btn { align-self: flex-end; display: inline-grid; place-items: end center; width: 26px; height: 26px; margin-left: 0; border-radius: 4px; flex: none; } /* v1.2.65: 날씨 아이콘 아랫선(구름 바닥)을 요일 글자 아랫선에 맞춘다 */
+.dc-head .wx-btn .wx-ico { transform: translateY(2.1px); }
 .dc-meta { font-size: calc(11px * var(--font-scale, 1)); color: var(--ink-2); margin-top: 2px; line-height: 1.45; word-break: keep-all; text-align: right; }
 .dc-foot { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px 6px; margin-top: 5px; }
 .dc-foot .dc-chips { margin-top: 0; justify-content: flex-end; }
@@ -1188,7 +1190,7 @@ input.grat-search:focus { background: var(--sky-soft-active); }
 .si-apply b { color: var(--ink); font-size: calc(10.5px * var(--font-scale, 1)); margin-right: 3px; }
 .sermon-list-cal { gap: 6px; }
 .qi-more { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
-.qi-more .btn { flex: 1 1 130px; width: auto; padding: 8px 10px; background: var(--sky-soft); color: var(--ink); }
+.qi-more .btn { flex: 1 1 calc(33.333% - 4px); min-width: 0; width: auto; padding: 8px 6px; background: var(--sky-soft); color: var(--ink); white-space: normal; line-height: 1.3; }
 .qi-more .btn:active { background: var(--sky-soft-active); }
 @media (max-width: 330px) { .sf-grid2 { grid-template-columns: 1fr; gap: 0; } }
 
@@ -1312,7 +1314,7 @@ input.grat-search:focus { background: var(--sky-soft-active); }
   .dc-dow { font-size: calc(18px * var(--font-scale, 1)); }
   .dc-ymd { font-size: calc(16.5px * var(--font-scale, 1)); }
   .dc-head .wx-btn { width: 30px; height: 30px; }
-  .dc-head .wx-btn .wx-ico { width: 22px; height: 22px; }
+  .dc-head .wx-btn .wx-ico { width: 22px; height: 22px; transform: translateY(2.4px); }
   .dc-meta { font-size: calc(12.5px * var(--font-scale, 1)); }
   .dc-chips { gap: 5px 8px; }
 
@@ -1449,6 +1451,7 @@ input.grat-search:focus { background: var(--sky-soft-active); }
   .dc-mini .dm-week { height: 27px; }
   .dc-mini .dm-day { height: 27px; font-size: calc(12.5px * var(--font-scale, 1)); }
   .dc-num { font-size: calc(50px * var(--font-scale, 1)); }
+  .dc-num .dc-dnum { transform: translateY(5px); }
   .dc-dow { font-size: calc(20px * var(--font-scale, 1)); }
   .dc-ymd { font-size: calc(18.5px * var(--font-scale, 1)); }
   .dc-meta { font-size: calc(13.5px * var(--font-scale, 1)); }
