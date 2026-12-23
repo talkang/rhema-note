@@ -236,13 +236,11 @@ const TodayView = {
         <div class="dc-top">
           ${miniCalendarHTML(k)}
           <div class="dc-info">
+            <!-- v1.2.64: 윗줄 '2026년 12월' · 아랫줄 '22일 화요일 ☁' — 날짜 화살표는 상단 .top-nav로 옮기고 큰 숫자 뒤에 '일'을 붙인다 -->
+            <div class="dc-ymd">${d.getFullYear()}년 ${d.getMonth() + 1}월</div>
             <div class="dc-head">
-              <div class="dc-stepper">
-                <button type="button" class="btn sm icon dc-step" data-act="prev" aria-label="이전 날짜">‹</button>
-                <button type="button" class="dc-num ${dow === 0 || hol.length ? 'hol' : ''}" data-act="ev-add" data-k="${k}" title="${D.label(k)} · 일정 추가" aria-label="${D.label(k)} 일정 추가">${d.getDate()}</button>
-                <button type="button" class="btn sm icon dc-step" data-act="next" aria-label="다음 날짜">›</button>
-              </div>
-              <div class="dc-ymd">${d.getFullYear()}년 ${d.getMonth() + 1}월 · ${DOW[dow]}요일${Weather.buttonHTML(k)}</div>
+              <button type="button" class="dc-num ${dow === 0 || hol.length ? 'hol' : ''}" data-act="ev-add" data-k="${k}" title="${D.label(k)} · 일정 추가" aria-label="${D.label(k)} 일정 추가">${d.getDate()}<span class="dc-unit">일</span></button>
+              <span class="dc-dow ${dow === 0 || hol.length ? 'hol' : ''}">${DOW[dow]}요일</span>${Weather.buttonHTML(k)}
             </div>
             ${Dday.badgesHTML(k)}
             <div class="dc-meta">${lun ? esc(lun) + ' · ' : ''}올해 ${doy}번째 날 · ${diy - doy}일 남음</div>
@@ -352,9 +350,7 @@ const TodayView = {
   bind(root, k) {
     UI.delegate(root, 'click', '[data-act]', async (e, el) => {
       const a = el.dataset.act;
-      if (a === 'prev') App.go('today', D.add(k, -1));
-      else if (a === 'next') App.go('today', D.add(k, 1));
-      else if (a === 'mc-month') { App.calMode = 'month'; App.go('calendar', App.date); } // v1.2.28: 미니 달력 → 달력 → 월간
+      if (a === 'mc-month') { App.calMode = 'month'; App.go('calendar', App.date); } // v1.2.28: 미니 달력 → 달력 → 월간
       else if (a === 'ev-add') openEventAdd(el.dataset.k || k); // v1.2.28: 날짜를 누르면 그 날짜로 일정 추가
       else if (a === 'wx-pick') this.openWeatherPicker(root, k);
       else if (a === 'wx-set') { const w = el.dataset.w || ''; this.closeWeatherPicker(); Weather.set(k, w); UI.toast(w ? '날씨를 기록했습니다' : '날씨를 지웠습니다'); }

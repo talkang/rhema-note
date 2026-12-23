@@ -6,7 +6,7 @@ window.__appErrors = [];
 window.addEventListener('error', (e) => { window.__appErrors.push(String(e.message || e.error)); console.error(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { window.__appErrors.push('rejection: ' + String(e.reason)); });
 
-const APP_VERSION = '1.2.63';
+const APP_VERSION = '1.2.64';
 
 const App = {
   tab: 'today',
@@ -52,6 +52,16 @@ const App = {
     if (this.tab === 'calendar') this.go('calendar', D.today());
     else this.go('today', D.today());
     const v = $('#view'); if (v) v.scrollTop = 0;
+  },
+
+  // v1.2.64: 상단 오늘 버튼 양옆 화살표(‹ ›) — 보이는 날짜를 하루 앞/뒤로
+  //  - 오늘 탭: 그 날짜의 오늘 화면으로 · 달력 탭: 선택 날짜를 하루 옮기고 주/월도 따라 이동
+  //  - 날짜가 없는 다른 탭(설교·기도·꿈·계획·더보기): 상단에 보이던 오늘 날짜 기준으로 하루 옮겨 오늘 화면에 보여 준다
+  stepDay(delta) {
+    if (typeof Torah !== 'undefined' && Torah.resetView) Torah.resetView();
+    if (this.tab === 'calendar') { this.go('calendar', D.add(this.calSel || D.today(), delta)); return; }
+    const base = this.tab === 'today' ? this.date : D.today();
+    this.go('today', D.add(base, delta));
   },
 
   go(tab, date) {
@@ -294,7 +304,7 @@ const BackExit = {
     const back = document.createElement('div');
     back.className = 'modal-back exit-back';
     back.innerHTML = `<div class="exit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
-      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.63'}" alt=""></div>
+      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.64'}" alt=""></div>
       <h3 class="exit-title" id="exitTitle">레마 노트를 종료할까요?</h3>
       <p class="exit-desc" id="exitDesc">적어 둔 기록과 체크는 이 기기에 그대로 저장되어 있어요.<br>다음에 다시 열면 이어서 쓸 수 있어요.</p>
       <div class="exit-actions">
@@ -406,6 +416,8 @@ const BackExit = {
   });
   $('#fab').addEventListener('click', () => QuickInput.open());
   $('#btnToday').addEventListener('click', () => App.goToday());
+  $('#btnPrevDay').addEventListener('click', () => App.stepDay(-1)); // v1.2.64: 상단 날짜 화살표 — 이전 날
+  $('#btnNextDay').addEventListener('click', () => App.stepDay(1)); // v1.2.64: 상단 날짜 화살표 — 다음 날
 
   // v1.2.41: 실행 중 날짜가 바뀌면(자정 통과 · 백그라운드에서 다시 열기 · 창 포커스) 오늘 날짜를 자동으로 따라간다
   //  - 매분 확인 + 화면 복귀(visibilitychange) + 창 포커스(focus) 시 즉시 확인 — 이틀 이상 지났거나 달력 탭에 있어도 반영

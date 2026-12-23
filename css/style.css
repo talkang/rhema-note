@@ -116,16 +116,29 @@ img { max-width: 100%; }
 .app { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 540px; height: 100vh; height: calc(100dvh - env(safe-area-inset-bottom, 0px)); margin: 0 auto; background: var(--paper); overflow: hidden; }
 @media (min-width: 560px) { .app { box-shadow: 0 0 50px rgba(0, 0, 0, .35); } }
 
-/* v1.2.41: 상단바 3열 그리드 — 왼쪽 레마 노트(.brand) · 정중앙 오늘 버튼(#btnToday) · 오른쪽 날짜(#topDate).
-   #btnToday가 hidden(display:none)일 때도 가운데 auto 열은 0폭으로 남아 날짜는 오른쪽 끝에 고정된다. */
-.topbar { flex: none; height: var(--top-h); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 8px; padding: 0 12px; background: var(--frame); color: #f3ece1; padding-top: env(safe-area-inset-top); box-sizing: content-box; }
+/* v1.2.41: 상단바 3열 그리드 — 왼쪽 레마 노트(.brand) · 정중앙 오늘 버튼(.top-nav) · 오른쪽 날짜(#topDate). */
+.topbar { flex: none; height: var(--top-h); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 6px; padding: 0 10px; background: var(--frame); color: #f3ece1; padding-top: env(safe-area-inset-top); box-sizing: content-box; }
 .brand { grid-column: 1; justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
 .brand img { width: 30px; height: 30px; border-radius: 4px; flex: none; background: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, .30), 0 1px 3px rgba(0, 0, 0, .28); }
 .brand-name { font-family: var(--title-font); font-weight: 700; font-size: calc(16px * var(--font-scale, 1)); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-date { grid-column: 3; justify-self: end; font-size: calc(12px * var(--font-scale, 1)); color: rgba(246, 239, 226, .78); white-space: nowrap; }
 /* v1.2.41: 오늘 버튼 — 어떤 상단바 프레임 색 위에서도 한눈에 띄는 형광 노랑 박스 + 검정 글씨 */
-.top-btn { grid-column: 2; justify-self: center; border: 0; border-radius: 6px; padding: 5px 14px; background: #ffee33; color: #111111; font-size: calc(12px * var(--font-scale, 1)); font-weight: 800; line-height: 1.25; letter-spacing: -.01em; white-space: nowrap; box-shadow: 0 1px 4px rgba(0, 0, 0, .28); }
+/* v1.2.64: 오늘 버튼 양옆에 날짜 이동 화살표(‹ ›)를 붙인 .top-nav 한 묶음 — 어두운 헤더 위 투명 텍스트 화살표(배경·테두리 없음, 누를 때만 은은한 하이라이트, 터치 영역 32px) */
+.top-nav { grid-column: 2; justify-self: center; display: flex; align-items: center; gap: 2px; }
+.top-btn { border: 0; border-radius: 6px; padding: 5px 12px; background: #ffee33; color: #111111; font-size: calc(12px * var(--font-scale, 1)); font-weight: 800; line-height: 1.25; letter-spacing: -.01em; white-space: nowrap; box-shadow: 0 1px 4px rgba(0, 0, 0, .28); }
 .top-btn:active { background: #e9d81f; }
+.top-arrow { border: 0; background: transparent; box-shadow: none; color: #f3ece1; min-width: 32px; min-height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; font-family: var(--font-sans); font-size: calc(22px * var(--font-scale, 1)); font-weight: 400; line-height: 1; }
+.top-arrow:active { background: rgba(255, 255, 255, .16); }
+.top-arrow:focus-visible { outline: 2px solid #ffee33; outline-offset: -2px; }
+/* v1.2.64: 360px 좁은 화면에서도 레마 노트 · ‹ 오늘 › · 날짜가 한 줄에 여유 있게 — 간격·글씨를 살짝 줄인다 */
+@media (max-width: 400px) {
+  .topbar { padding: 0 8px; column-gap: 4px; }
+  .brand { gap: 6px; }
+  .brand-name { font-size: calc(15px * var(--font-scale, 1)); }
+  .top-nav { gap: 0; }
+  .top-btn { padding: 5px 10px; }
+  .top-date { font-size: calc(11px * var(--font-scale, 1)); }
+}
 
 .view { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: calc(var(--tab-h) + 28px); scrollbar-width: none; }
 .view::-webkit-scrollbar, .wk-wrap::-webkit-scrollbar { display: none; }
@@ -224,19 +237,20 @@ textarea { width: 100%; resize: vertical; line-height: 1.65; }
 .datecard { position: relative; background: transparent; border: 0; border-radius: 4px; padding: 10px 12px; }
 .dc-top { display: flex; align-items: flex-start; gap: 9px; }
 .dc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
-.dc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 8px; max-width: 100%; }
-.dc-stepper { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
-.dc-stepper .dc-step { border: 0; background: transparent; box-shadow: none; padding: 4px 8px; min-width: 32px; min-height: 32px; font-size: calc(18px * var(--font-scale, 1)); line-height: 1.1; border-radius: 4px; color: var(--ink-2); }
-.dc-stepper .dc-step:active { background: var(--sky-soft); transform: none; }
-.dc-num { font-family: var(--title-font); font-weight: 700; font-size: calc(34px * var(--font-scale, 1)); line-height: 1; color: var(--accent); flex: none; padding-top: 1px; font-variant-numeric: tabular-nums; }
+/* v1.2.64: 큰 날짜 카드 오른쪽 — 윗줄 '2026년 12월 ☁', 아랫줄 '22일 화요일'(큰 날짜 옆에 요일). 아래 화살표(‹ ›)는 상단 .top-nav로 옮겼다 */
+.dc-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 6px; max-width: 100%; }
+.dc-num { font-family: var(--title-font); font-weight: 700; font-size: calc(34px * var(--font-scale, 1)); line-height: 1; color: var(--accent); flex: none; padding-top: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dc-num.hol { color: var(--A); }
+.dc-num .dc-unit { font-family: var(--title-font); font-weight: 700; font-size: .56em; line-height: 1; margin-left: 1px; letter-spacing: -.02em; }
+.dc-dow { font-family: var(--title-font); font-weight: 700; font-size: calc(16px * var(--font-scale, 1)); line-height: 1.1; color: var(--ink); flex: none; white-space: nowrap; }
+.dc-dow.hol { color: var(--A); }
 /* v1.2.28: 큰 날짜 숫자가 버튼 — 누르면 그 날짜로 일정 추가 모달이 열린다 · v1.2.36: 숫자 옆 작은 ＋ 힌트 삭제 */
-button.dc-num { border: 0; background: transparent; border-radius: 4px; padding: 1px 4px 0; cursor: pointer; display: inline-flex; align-items: flex-start; }
+button.dc-num { border: 0; background: transparent; border-radius: 4px; padding: 1px 4px 0; cursor: pointer; display: inline-flex; align-items: baseline; }
 button.dc-num:active { background: var(--sky-soft); }
 button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 1px; }
 /* v1.2.19: 날짜 카드 요일 줄 — 날씨 이모지를 요일 글씨 높이에 맞춰 15→19px(버튼 23→26px)로 키우고 flex 세로 가운데 정렬 */
-.dc-ymd { min-width: 0; max-width: 100%; font-family: var(--title-font); font-size: calc(14.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.3; word-break: keep-all; padding-top: 1px; text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 3px; flex-wrap: nowrap; white-space: nowrap; }
-.dc-ymd .wx-btn { display: inline-grid; width: 26px; height: 26px; margin-left: 0; border-radius: 4px; flex: none; }
+.dc-ymd { min-width: 0; max-width: 100%; font-family: var(--title-font); font-size: calc(14.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.3; word-break: keep-all; text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 3px; flex-wrap: nowrap; white-space: nowrap; }
+.dc-head .wx-btn { align-self: center; display: inline-grid; width: 26px; height: 26px; margin-left: 0; border-radius: 4px; flex: none; }
 .dc-meta { font-size: calc(11px * var(--font-scale, 1)); color: var(--ink-2); margin-top: 2px; line-height: 1.45; word-break: keep-all; text-align: right; }
 .dc-foot { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px 6px; margin-top: 5px; }
 .dc-foot .dc-chips { margin-top: 0; justify-content: flex-end; }
@@ -1271,6 +1285,7 @@ input.grat-search:focus { background: var(--sky-soft-active); }
   .brand-name { font-size: calc(18px * var(--font-scale, 1)); }
   .top-date { font-size: calc(13px * var(--font-scale, 1)); }
   .top-btn { font-size: calc(13px * var(--font-scale, 1)); padding: 6px 16px; }
+  .top-arrow { font-size: calc(24px * var(--font-scale, 1)); }
   .view { padding-bottom: calc(var(--tab-h) + 38px); }
   .page { padding: 20px 28px 28px; gap: 16px; }
 
@@ -1293,11 +1308,11 @@ input.grat-search:focus { background: var(--sky-soft-active); }
   .dc-mini .dm-dow span { font-size: calc(10px * var(--font-scale, 1)); }
   .dc-mini .dm-week { height: 23px; }
   .dc-mini .dm-day { height: 23px; font-size: calc(11.5px * var(--font-scale, 1)); }
-  .dc-stepper .dc-step { font-size: calc(22px * var(--font-scale, 1)); min-width: 36px; min-height: 36px; }
   .dc-num { font-size: calc(42px * var(--font-scale, 1)); }
+  .dc-dow { font-size: calc(18px * var(--font-scale, 1)); }
   .dc-ymd { font-size: calc(16.5px * var(--font-scale, 1)); }
-  .dc-ymd .wx-btn { width: 30px; height: 30px; }
-  .dc-ymd .wx-btn .wx-ico { width: 22px; height: 22px; }
+  .dc-head .wx-btn { width: 30px; height: 30px; }
+  .dc-head .wx-btn .wx-ico { width: 22px; height: 22px; }
   .dc-meta { font-size: calc(12.5px * var(--font-scale, 1)); }
   .dc-chips { gap: 5px 8px; }
 
@@ -1434,6 +1449,7 @@ input.grat-search:focus { background: var(--sky-soft-active); }
   .dc-mini .dm-week { height: 27px; }
   .dc-mini .dm-day { height: 27px; font-size: calc(12.5px * var(--font-scale, 1)); }
   .dc-num { font-size: calc(50px * var(--font-scale, 1)); }
+  .dc-dow { font-size: calc(20px * var(--font-scale, 1)); }
   .dc-ymd { font-size: calc(18.5px * var(--font-scale, 1)); }
   .dc-meta { font-size: calc(13.5px * var(--font-scale, 1)); }
 
