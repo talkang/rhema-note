@@ -1,7 +1,7 @@
 // 레마 노트 (모바일 PWA) — 서비스 워커: 오프라인 캐시
 'use strict';
 
-const VERSION = 'rhema-note-v1.2.74';
+const VERSION = 'rhema-note-v1.2.75';
 // 캐시 이름에 개정 번호를 붙인다 (같은 버전으로 다시 올릴 때 옛 캐시와 확실히 갈라 새로 받게)
 // v1.2.18: 구글 드라이브 자동 동기화(js/sync.js 추가) · 주요 액션 버튼 #011337 · 기도 탭 활성 필터 #011337 — 새 버전이므로 r1
 // v1.2.19: 오늘의 체크 헤더(✓·0/6)를 아이콘 타일 폭(36px)에 맞춰 가운데 정렬 — ✓ 왼쪽 끝이 이모티콘 박스 왼쪽 시작선과 일치
@@ -60,13 +60,14 @@ const VERSION = 'rhema-note-v1.2.74';
 // v1.2.72: 공유·배포용 seed()의 기본 샘플 기도제목 3개를 삭제하고 빈 목록으로 시작 · 기존 기기에 남은 미응답 기본 샘플 기도제목만 1회 정리(cleanOldSamplePrayers · meta.samplePrayersCleanedV1272) — 새 버전이므로 r1
 // v1.2.73: 공유·배포용 seed()의 기본 샘플 만다라트('2026 핵심 목표')를 삭제하고 빈 목록으로 시작 · 기존 기기에 완전히 초기 샘플 상태 그대로 남은 만다라트만 1회 정리(cleanOldSampleMandals · meta.sampleMandalsCleanedV1273) · 만다라트가 없을 때 빈 상태 안내와 '만다라트 만들기' 버튼(MandalView.renderEmpty · .mandal-empty) — 새 버전이므로 r1
 // v1.2.74: 오늘 미니 달력 맨 왼쪽 연중 주차를 ISO-8601(목요일)에서 교회력 기준(매년 1월 첫째 주일 = 1주차 · 주일 기준 · churchWeekNum)으로 교체 · 주간 하이라이트 띠(.dm-week.this-week)에서 주차 숫자 칸(.dm-wk)은 빼고 주~토 날짜 7칸에만 — 새 버전이므로 r1
+// v1.2.75: 토라포션 5787(2026–2027) 일정 전면 재작성 — 포션 51주(단독 48 + 합본 3: 39–40 후카트–발라크 · 42–43 마토트–마쎄이 · 51–52 니짜빔–바옐레흐) + 절기 12개 = 63행(Torah Club Korea v5) · 히브리 성경 번호(괄호)는 기독교 성경 번호로 반영 · 내장 본문 재추출(7,817절) · 본문 읽기 창 토라↔하프타라↔브릿 하다샤 한 줄씩 띄움 · 브리뜨→브릿 하다샤 표기 통일 — 새 버전이므로 r1
 const CACHE = VERSION + '-r1';
 const ASSETS = [
-  './', './index.html', './manifest.json?v=1.2.74', './css/style.css?v=1.2.74',
-  './js/data.js?v=1.2.74', './js/util.js?v=1.2.74', './js/lectionary.js?v=1.2.74', './js/torah-data.js?v=1.2.74', './js/torah-bible.js?v=1.2.74', './js/torah.js?v=1.2.74', './js/google-calendar.js?v=1.2.74', './js/store.js?v=1.2.74', './js/sync.js?v=1.2.74', './js/ui.js?v=1.2.74',
-  './js/views-shared.js?v=1.2.74', './js/views-sermon.js?v=1.2.74', './js/views-today.js?v=1.2.74', './js/views-calendar.js?v=1.2.74', './js/views-ministry.js?v=1.2.74', './js/views-more.js?v=1.2.74', './js/app.js?v=1.2.74',
+  './', './index.html', './manifest.json?v=1.2.75', './css/style.css?v=1.2.75',
+  './js/data.js?v=1.2.75', './js/util.js?v=1.2.75', './js/lectionary.js?v=1.2.75', './js/torah-data.js?v=1.2.75', './js/torah-bible.js?v=1.2.75', './js/torah.js?v=1.2.75', './js/google-calendar.js?v=1.2.75', './js/store.js?v=1.2.75', './js/sync.js?v=1.2.75', './js/ui.js?v=1.2.75',
+  './js/views-shared.js?v=1.2.75', './js/views-sermon.js?v=1.2.75', './js/views-today.js?v=1.2.75', './js/views-calendar.js?v=1.2.75', './js/views-ministry.js?v=1.2.75', './js/views-more.js?v=1.2.75', './js/app.js?v=1.2.75',
   './fonts/GowunBatang-Regular.woff2', './fonts/GowunBatang-Bold.woff2', './fonts/GowunDodum.woff2', './fonts/NanumBarunpen.woff2',
-  './icons/icon-192.png?v=1.2.74', './icons/icon-512.png?v=1.2.74', './icons/icon-maskable-192.png?v=1.2.74', './icons/icon-maskable-512.png?v=1.2.74', './icons/apple-touch-icon.png?v=1.2.74'
+  './icons/icon-192.png?v=1.2.75', './icons/icon-512.png?v=1.2.75', './icons/icon-maskable-192.png?v=1.2.75', './icons/icon-maskable-512.png?v=1.2.75', './icons/apple-touch-icon.png?v=1.2.75'
 ];
 
 self.addEventListener('install', (e) => {

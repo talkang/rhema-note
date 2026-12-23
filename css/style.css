@@ -381,6 +381,7 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .tp-navgrp .tp-num { vertical-align: middle; margin-right: 0; }
 .tp-nav { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 24px; padding: 2px 5px; border: 0; border-radius: 4px; background: transparent; box-shadow: none; color: var(--ink-2); font-family: var(--font-sans); font-size: calc(15px * var(--font-scale, 1)); font-weight: 400; line-height: 1; cursor: pointer; touch-action: manipulation; }
 .tp-nav:active { background: var(--sky-soft); }
+.tp-nav:disabled { opacity: .32; cursor: default; } /* v1.2.75: 5787 일정 양끝에서 넘기기 화살표 흐리게 */
 .tp-nav:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 1px; }
 .tp-title { font-family: var(--title-font); font-size: calc(16px * var(--font-scale, 1)); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .tp-num { display: inline-block; font-family: var(--body-font); font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; color: var(--btn-soft-accent); background: var(--sky-soft); border-radius: 4px; padding: 2px 7px; vertical-align: 2px; margin-right: 2px; white-space: nowrap; }
@@ -405,8 +406,10 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .tp-d-mean { font-size: calc(13px * var(--font-scale, 1)); color: var(--ink-2); margin-top: 1px; }
 .tp-d-theme { font-size: calc(12.5px * var(--font-scale, 1)); color: var(--ink-2); margin: 6px 0 0; line-height: 1.6; }
 .tp-sec { margin-top: 12px; }
+/* v1.2.75: 본문 읽기 창 — 토라 / 하프타라 / 브릿 하다샤 섹션 사이를 한 줄 이상 띄워 구분 */
+.tp-sec + .tp-sec { margin-top: 32px; padding-top: 26px; border-top: 1px solid var(--line); }
 .tp-sec-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
-.tp-sec-head b { font-size: calc(12.5px * var(--font-scale, 1)); color: var(--accent); }
+.tp-sec-head b { font-size: calc(14px * var(--font-scale, 1)); font-weight: 700; color: var(--btn-soft-accent); letter-spacing: .01em; }
 .tp-sec-head span { font-family: var(--title-font); font-size: calc(13px * var(--font-scale, 1)); font-weight: 700; }
 .tp-sec-head small { font-size: calc(10.5px * var(--font-scale, 1)); font-weight: 400; color: var(--ink-3); }
 .tp-verses { margin-top: 6px; }
