@@ -548,7 +548,7 @@ const RoutineWeek = {
   days(ws = this.ws) { return [...Array(7)].map((_, i) => D.add(ws, i)); },
   rangeLabel(ws = this.ws) {
     const a = D.parse(ws), b = D.parse(D.add(ws, 6));
-    return `${a.getMonth() + 1}/${a.getDate()}(일) ~ ${b.getMonth() + 1}/${b.getDate()}(토)`;
+    return `${a.getMonth() + 1}/${a.getDate()}(주) ~ ${b.getMonth() + 1}/${b.getDate()}(토)`; // v1.2.67: 일요일 → 주일(주)
   },
   // v1.2.28: sel(선택한 날짜)을 넘기면 그 요일 헤더를 .sel로 강조하고 '한 번 더 누르면 일정 추가' 안내를 붙인다
   // v1.2.36: dayAdd=true(달력 → 주간)이면 요일 헤더 어느 날을 눌러도 그 날짜로 일정 추가 창이 열리므로 안내도 '일정 추가'로

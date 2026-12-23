@@ -265,9 +265,11 @@ const UI = (() => {
   function delegate(el, ev, sel, fn) {
     el.addEventListener(ev, (e) => { const t = e.target.closest(sel); if (t && el.contains(t)) fn(e, t); });
   }
-  function modal({ title = '', body = '', wide = false, actions = null, onOpen, onClose }) {
-    const back = document.createElement('div'); back.className = 'modal-back';
-    back.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true"><div class="modal-head"><h3>${title}</h3><button class="mclose" type="button" aria-label="닫기">✕</button></div><div class="mbody">${body}</div><div class="actions"></div></div>`;
+  // v1.2.67: center 옵션 — 아래에서 올라오는 시트 대신 화면 정중앙(가로·세로 가운데) 둥근 팝업 카드로 띄운다(빠른 입력 전용).
+  function modal({ title = '', body = '', wide = false, center = false, actions = null, onOpen, onClose }) {
+    const back = document.createElement('div'); back.className = 'modal-back' + (center ? ' center-modal' : '');
+    const mcls = ['modal', wide ? 'wide' : '', center ? 'center-modal' : ''].filter(Boolean).join(' ');
+    back.innerHTML = `<div class="${mcls}" role="dialog" aria-modal="true"><div class="modal-head"><h3>${title}</h3><button class="mclose" type="button" aria-label="닫기">✕</button></div><div class="mbody">${body}</div><div class="actions"></div></div>`;
     const el = back.querySelector('.modal');
     let closed = false;
     const close = () => { if (closed) return; closed = true; back.remove(); document.removeEventListener('keydown', key); onClose && onClose(); };

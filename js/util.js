@@ -6,7 +6,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
-const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const DOW = ['주', '월', '화', '수', '목', '금', '토']; // v1.2.67: 요일 표기 — 일요일은 '주일', 한 글자 '일'은 '주' (날짜 단위 '일'과 무관)
 
 // ── 날짜 ──
 const D = {
@@ -16,6 +16,7 @@ const D = {
   add(k, n) { const d = D.parse(k); d.setDate(d.getDate() + n); return D.key(d); },
   diff(a, b) { return Math.round((D.parse(a) - D.parse(b)) / 864e5); },
   dow(k) { return D.parse(k).getDay(); },
+  dowName(i) { return i === 0 ? '주일' : DOW[i] + '요일'; }, // v1.2.67: 일요일 → 주일
   weekStart(k) { return D.add(k, -D.dow(k)); }, // 일요일 시작
   monthStart(k) { return k.slice(0, 8) + '01'; },
   daysInMonth(y, m) { return new Date(y, m, 0).getDate(); },

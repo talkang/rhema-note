@@ -318,7 +318,7 @@ const TodayView = {
             <div class="dc-ymd">${d.getFullYear()}년 ${d.getMonth() + 1}월</div>
             <div class="dc-head">
               <button type="button" class="dc-num ${dow === 0 || hol.length ? 'hol' : dow === 6 ? 'sat' : ''}" data-act="ev-add" data-k="${k}" title="${D.label(k)} · 일정 추가" aria-label="${D.label(k)} 일정 추가"><span class="dc-dnum">${d.getDate()}</span><span class="dc-unit">일</span></button>
-              <span class="dc-dow ${dow === 0 || hol.length ? 'hol' : ''}">${DOW[dow]}요일</span>${Weather.buttonHTML(k)}
+              <span class="dc-dow ${dow === 0 || hol.length ? 'hol' : ''}">${D.dowName(dow)}</span>${Weather.buttonHTML(k)}
             </div>
             ${Dday.badgesHTML(k)}
             <div class="dc-meta">${lun ? esc(lun) + ' · ' : ''}올해 ${doy}번째 날 · ${diy - doy}일 남음</div>

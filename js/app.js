@@ -6,7 +6,7 @@ window.__appErrors = [];
 window.addEventListener('error', (e) => { window.__appErrors.push(String(e.message || e.error)); console.error(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { window.__appErrors.push('rejection: ' + String(e.reason)); });
 
-const APP_VERSION = '1.2.66';
+const APP_VERSION = '1.2.67';
 
 const App = {
   tab: 'today',
@@ -205,6 +205,7 @@ const QuickInput = {
     const base = App.tab === 'today' ? App.date : D.today();
     const m = UI.modal({
       title: '빠른 입력',
+      center: true, // v1.2.67: 화면 정중앙 팝업 카드(.center-modal)
       body: `<input type="text" id="qi" placeholder="내일 오후 3시 회의, A 주보 원고" style="font-size:calc(16px * var(--font-scale, 1));padding:11px 12px" autocomplete="off" enterkeyhint="done">
         <div class="quick-preview" id="qp"></div>
         <div class="qi-more"><button type="button" class="btn sm" id="qiToday">오늘의 기록</button><button type="button" class="btn sm" id="qiSermon">설교노트</button><button type="button" class="btn sm" id="qiPrayer">기도제목</button><button type="button" class="btn sm" id="qiPrevail">중보기도</button><button type="button" class="btn sm" id="qiMeeting">회의</button></div>
@@ -326,7 +327,7 @@ const BackExit = {
     const back = document.createElement('div');
     back.className = 'modal-back exit-back';
     back.innerHTML = `<div class="exit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
-      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.66'}" alt=""></div>
+      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.67'}" alt=""></div>
       <h3 class="exit-title" id="exitTitle">레마 노트를 종료할까요?</h3>
       <p class="exit-desc" id="exitDesc">적어 둔 기록과 체크는 이 기기에 그대로 저장되어 있어요.<br>다음에 다시 열면 이어서 쓸 수 있어요.</p>
       <div class="exit-actions">
