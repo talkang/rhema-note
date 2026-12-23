@@ -24,7 +24,7 @@ const D = {
   daysInYear(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365; },
   label(k) { const d = D.parse(k); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`; },
   short(k) { const d = D.parse(k); return `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`; },
-  isoWeek(k) { const d = D.parse(k); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 864e5 + 1) / 7); }
+  isoWeek(k) { const d = D.parse(k); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 864e5 + 1) / 7); } // v1.2.74: 주차 표시(미니 달력·달력 주간 머리·주간 체크표)는 교회력 기준 churchWeekNum(views-today.js · 매년 1월 첫째 주일 = 1주차 · 주일 기준)으로 통일 — isoWeek은 더 이상 쓰지 않는다(호환용 유지)
 };
 
 // ── 음력 (브라우저에 들어있는 한국 음력 달력 사용) ──

@@ -577,7 +577,7 @@ const RoutineWeek = {
     const hasSleep = active.some(it => it.key === 'sleep');
     return `<div class="wk-nav">
         <button type="button" class="btn sm" data-act="wk-prev">‹ 지난주</button>
-        <div class="wk-range">${this.rangeLabel(ws)}<br><span class="muted small">${D.isoWeek(D.add(ws, 1))}주차</span></div>
+        <div class="wk-range">${this.rangeLabel(ws)}<br><span class="muted small">${churchWeekNum(D.parse(ws))/* v1.2.74: ISO-8601 → 교회력 기준(매년 1월 첫째 주일 = 1주차 · 주일 기준) */}주차</span></div>
         <button type="button" class="btn sm" data-act="wk-next">다음주 ›</button>
         <button type="button" class="btn sm ghost" data-act="wk-this">이번 주</button>
       </div>

@@ -138,7 +138,7 @@ const CalendarView = {
     }).join('');
     return `<div class="cal-head">
         <button type="button" class="btn sm icon" data-act="cal-prev" aria-label="이전 주">‹</button>
-        <div class="cal-title">${D.parse(ws).getMonth() + 1}/${D.parse(ws).getDate()} ~ ${end.getMonth() + 1}/${end.getDate()} <span class="muted small">${D.isoWeek(D.add(ws, 1))}주차</span></div>
+        <div class="cal-title">${D.parse(ws).getMonth() + 1}/${D.parse(ws).getDate()} ~ ${end.getMonth() + 1}/${end.getDate()} <span class="muted small">${churchWeekNum(D.parse(ws))/* v1.2.74: ISO-8601 → 교회력 기준(매년 1월 첫째 주일 = 1주차 · 주일 기준) */}주차</span></div>
         <button type="button" class="btn sm icon" data-act="cal-next" aria-label="다음 주">›</button>
       </div>
       <div class="week-list">${rows}</div>`;

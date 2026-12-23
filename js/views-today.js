@@ -18,14 +18,17 @@ function wonFmt(n) { return Math.round(+n || 0).toLocaleString('ko-KR'); }
 // v1.2.66: 역할 분리 — 윗줄 `12월 2026`(button.dm-head · data-act="mc-year")을 누르면 연간 캘린더(YearCal)가 열리고,
 // 날짜 숫자(button.dm-day · data-act="mc-day" · 다른 달 회색 날짜 포함)를 누르면 그 날짜의 오늘 화면(App.go('today', 날짜))으로 간다.
 // v1.2.68: 미니 달력 맨 왼쪽에 그 주가 일 년 중 몇 주차인지 숫자를 보여 준다.
-// 기준은 ISO-8601 주차 — 일~토 행에는 목요일이 꼭 하나 들어가고 ISO 주차는 그 목요일이 어느 해에 속하는지로 정한다.
-// 그래서 각 행의 목요일이 속한 해의 ISO 주차를 그 행의 주차로 쓴다 (예: 2026-12-27~2027-01-02 행은 목요일 12-31 → 53주차, 다음 행 1-3~1-9 행은 1주차).
-function isoWeekNum(date) {
-  const t = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dow = t.getUTCDay() || 7; // 월=1 · … · 주일=7
-  t.setUTCDate(t.getUTCDate() + 4 - dow); // 그 주의 목요일
-  const yStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
-  return Math.ceil((((t - yStart) / 86400000) + 1) / 7);
+// v1.2.74: 기준을 ISO-8601(목요일)에서 교회력 기준으로 교체 — 매년 1월 첫째 주일 = 1주차 (주일 기준).
+// 미니 달력의 각 행은 주일~토요일 7일이므로, 그 행의 주일 날짜(sunDate)가 속한 해의 1월 첫째 주일부터 몇 번째 주일인지로 센다.
+// (예: 2025년은 1/5이 1주차 → 12/28~1/3 행은 52주차 · 2026년은 1/4이 1주차 → 12/27~1/2 행은 52주차 · 2027년은 1/3이 1주차)
+function churchWeekNum(sunDate) {
+  // UTC 자정 기준으로 DST 오차 없이 계산
+  const y = sunDate.getFullYear();
+  const sunUtc = Date.UTC(y, sunDate.getMonth(), sunDate.getDate());
+  const jan1Dow = new Date(Date.UTC(y, 0, 1)).getUTCDay(); // 0=주일
+  const firstSunDay = 1 + ((7 - jan1Dow) % 7); // 1월 첫째 주일
+  const firstSunUtc = Date.UTC(y, 0, firstSunDay);
+  return Math.floor((sunUtc - firstSunUtc) / 604800000) + 1;
 }
 function miniCalendarHTML(k) {
   const d = D.parse(k);
@@ -38,7 +41,7 @@ function miniCalendarHTML(k) {
   for (let w = 0; w < weeks; w++) {
     const cells = [];
     let hasSel = false;
-    const wk = isoWeekNum(new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + 4)); // 이 주의 목요일 기준 ISO 주차
+    const wk = churchWeekNum(new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7)); // 이 행의 주일 기준 교회력 주차 (매년 1월 첫째 주일 = 1주차)
     for (let i = 0; i < 7; i++) {
       const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + i);
       const ck = D.key(cur);
