@@ -1,7 +1,7 @@
 // 레마 노트 (모바일 PWA) — 서비스 워커: 오프라인 캐시
 'use strict';
 
-const VERSION = 'rhema-note-v1.2.69';
+const VERSION = 'rhema-note-v1.2.70';
 // 캐시 이름에 개정 번호를 붙인다 (같은 버전으로 다시 올릴 때 옛 캐시와 확실히 갈라 새로 받게)
 // v1.2.18: 구글 드라이브 자동 동기화(js/sync.js 추가) · 주요 액션 버튼 #011337 · 기도 탭 활성 필터 #011337 — 새 버전이므로 r1
 // v1.2.19: 오늘의 체크 헤더(✓·0/6)를 아이콘 타일 폭(36px)에 맞춰 가운데 정렬 — ✓ 왼쪽 끝이 이모티콘 박스 왼쪽 시작선과 일치
@@ -55,13 +55,14 @@ const VERSION = 'rhema-note-v1.2.69';
 // v1.2.67: 빠른 입력창(플로팅 +)을 아래 시트 대신 화면 정중앙(가로·세로 가운데) 둥근 팝업 카드로 — UI.modal center 옵션 · .modal-back.center-modal/.modal.center-modal(16px 라운드 · padding 16px · max-height calc(100dvh - 32px) · overflow-y auto · exitpop) · 요일 표기 전수조사(일요일→주일 · 한 글자 일→주 · DOW=/D.dowName · QuickParser의 일요일 인식은 유지) — 새 버전이므로 r1
 // v1.2.68: 오늘 미니 달력 맨 왼쪽에 연중 주차 숫자 열(ISO-8601 · 일~토 행의 목요일 기준 · .dm-wk 18px · 헤더 첫 칸 빈칸) · 동행하기 십자가 가로 팔을 줄여 라틴 십자가 비율(세로 18.4 · 가로 10.4 · 위 1/3 지점)로 왼쪽 30도 기울임(ROUTINE_SVGS.prayer rotate(-30 12 12)) — 새 버전이므로 r1
 // v1.2.69: 눈 날씨 아이콘(Weather.ICONS.snow)을 눈결정(❄)에서 구름 아래 눈송이 점 3개(r 1.2 채운 원 · 좌우 cy 19.4 · 가운데 cy 20.6)가 내리는 선형 날씨 아이콘으로 교체(rain과 같은 구름 패스 · viewBox 24 · stroke 1.75 · currentColor) — 새 버전이므로 r1
+// v1.2.70: 눈 날씨 아이콘(Weather.ICONS.snow)을 구름 아래 눈송이에서 카톡 ❄️ 같은 6갈래 눈결정으로 교체(viewBox 24 · 60도 간격 주 가지 6 · V자 chevron 2쌍 · 가운데 모임 중심 · stroke-width 2 · 둥근 끝 · currentColor는 다른 날씨 아이콘과 동일) · 미니 달력 연중 주차 숫자(.dm-wk) opacity .55로 더 흐리게 — 새 버전이므로 r1
 const CACHE = VERSION + '-r1';
 const ASSETS = [
-  './', './index.html', './manifest.json?v=1.2.69', './css/style.css?v=1.2.69',
-  './js/data.js?v=1.2.69', './js/util.js?v=1.2.69', './js/lectionary.js?v=1.2.69', './js/torah-data.js?v=1.2.69', './js/torah-bible.js?v=1.2.69', './js/torah.js?v=1.2.69', './js/google-calendar.js?v=1.2.69', './js/store.js?v=1.2.69', './js/sync.js?v=1.2.69', './js/ui.js?v=1.2.69',
-  './js/views-shared.js?v=1.2.69', './js/views-sermon.js?v=1.2.69', './js/views-today.js?v=1.2.69', './js/views-calendar.js?v=1.2.69', './js/views-ministry.js?v=1.2.69', './js/views-more.js?v=1.2.69', './js/app.js?v=1.2.69',
+  './', './index.html', './manifest.json?v=1.2.70', './css/style.css?v=1.2.70',
+  './js/data.js?v=1.2.70', './js/util.js?v=1.2.70', './js/lectionary.js?v=1.2.70', './js/torah-data.js?v=1.2.70', './js/torah-bible.js?v=1.2.70', './js/torah.js?v=1.2.70', './js/google-calendar.js?v=1.2.70', './js/store.js?v=1.2.70', './js/sync.js?v=1.2.70', './js/ui.js?v=1.2.70',
+  './js/views-shared.js?v=1.2.70', './js/views-sermon.js?v=1.2.70', './js/views-today.js?v=1.2.70', './js/views-calendar.js?v=1.2.70', './js/views-ministry.js?v=1.2.70', './js/views-more.js?v=1.2.70', './js/app.js?v=1.2.70',
   './fonts/GowunBatang-Regular.woff2', './fonts/GowunBatang-Bold.woff2', './fonts/GowunDodum.woff2', './fonts/NanumBarunpen.woff2',
-  './icons/icon-192.png?v=1.2.69', './icons/icon-512.png?v=1.2.69', './icons/icon-maskable-192.png?v=1.2.69', './icons/icon-maskable-512.png?v=1.2.69', './icons/apple-touch-icon.png?v=1.2.69'
+  './icons/icon-192.png?v=1.2.70', './icons/icon-512.png?v=1.2.70', './icons/icon-maskable-192.png?v=1.2.70', './icons/icon-maskable-512.png?v=1.2.70', './icons/apple-touch-icon.png?v=1.2.70'
 ];
 
 self.addEventListener('install', (e) => {

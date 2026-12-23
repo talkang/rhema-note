@@ -275,7 +275,7 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .dm-weeks { display: flex; flex-direction: column; gap: 1px; }
 .dm-week { display: grid; grid-template-columns: var(--dm-wk) repeat(7, minmax(0, 1fr)); align-items: center; height: 18px; border: 0; border-radius: 0; outline: 0; }
 .dm-week.this-week { background: var(--sky-soft); border: 0; border-radius: 0; outline: 0; box-shadow: none; } /* v1.2.23: 미니 달력 주간 하이라이트 — 고른 버튼색 연동 하이라이트(네이비=연하늘·그린=연세이지·레드=연로즈·브라운=연베이지) */
-.dm-wk { display: grid; place-items: center; align-self: stretch; font-family: var(--font-sans); font-size: calc(8.5px * var(--font-scale, 1)); font-weight: 600; line-height: 1; letter-spacing: -.03em; color: var(--ink-3); font-variant-numeric: tabular-nums; } /* v1.2.68: 맨 왼쪽 연중 주차(ISO-8601 · 그 주 목요일 기준) 숫자 — 날짜보다 작고 은은한 표시용, 클릭 없음 */
+.dm-wk { display: grid; place-items: center; align-self: stretch; font-family: var(--font-sans); font-size: calc(8.5px * var(--font-scale, 1)); font-weight: 600; line-height: 1; letter-spacing: -.03em; color: var(--ink-3); font-variant-numeric: tabular-nums; opacity: .55; } /* v1.2.68: 맨 왼쪽 연중 주차(ISO-8601 · 그 주 목요일 기준) 숫자 — 날짜보다 작고 은은한 표시용, 클릭 없음 · v1.2.70: 날짜 숫자와 확실히 구분되도록 opacity .55로 더 흐리게 */
 .dm-day { height: 18px; min-width: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; display: grid; place-items: center; font-family: var(--body-font); font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; cursor: pointer; } /* v1.2.66: 평일 날짜 색을 먹색(--ink)으로 */
 .dm-day.sun { color: color-mix(in srgb, var(--A) 72%, var(--ink) 28%); }
 .dm-day.sat { color: color-mix(in srgb, var(--C) 78%, var(--ink) 22%); }
