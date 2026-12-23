@@ -159,7 +159,7 @@ const Weather = (() => {
     partly: `<svg class="wx-ico" ${SV}><circle cx="8.6" cy="8.8" r="2.8"/><path d="M8.6 3.4v1.5M3.4 8.8h1.5M4.9 5.1l1.1 1.1M12.3 5.1l-1.1 1.1"/><path d="M9.8 19.4h7.8a3.25 3.25 0 0 0 .45-6.46 4.65 4.65 0 0 0-8.85-1.38A3.75 3.75 0 0 0 9.8 19.4z"/></svg>`,
     cloud: `<svg class="wx-ico" ${SV}><path d="M7.4 18.8h9.9a3.7 3.7 0 0 0 .5-7.37 5.2 5.2 0 0 0-9.95-1.55A4.3 4.3 0 0 0 7.4 18.8z"/></svg>`,
     rain: `<svg class="wx-ico" ${SV}><path d="M7.4 16.4h9.9a3.7 3.7 0 0 0 .5-7.37 5.2 5.2 0 0 0-9.95-1.55A4.3 4.3 0 0 0 7.4 16.4z"/><path d="M8.8 18.4l-1 2.4M12.2 18.4l-1 2.4M15.6 18.4l-1 2.4"/></svg>`,
-    snow: `<svg class="wx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12L12 3.6M12 12L19.27 7.8M12 12L19.27 16.2M12 12L12 20.4M12 12L4.73 16.2M12 12L4.73 7.8M10.44 6.8L12 7.7L13.56 6.8M15.72 8.05L15.72 9.85L17.28 10.75M17.28 13.25L15.72 14.15L15.72 15.95M13.56 17.2L12 16.3L10.44 17.2M8.28 15.95L8.28 14.15L6.72 13.25M6.72 10.75L8.28 9.85L8.28 8.05M10.79 4.7L12 5.4L13.21 4.7M17.72 7.3L17.72 8.7L18.93 9.4M18.93 14.6L17.72 15.3L17.72 16.7M13.21 19.3L12 18.6L10.79 19.3M6.28 16.7L6.28 15.3L5.07 14.6M5.07 9.4L6.28 8.7L6.28 7.3"/></svg>`, // v1.2.70: 구름 아래 눈송이 → 6갈래 눈결정(60도 간격 주 가지 6 · V자 chevron 2쌍 · 가운데 모임 중심 · stroke 2 · 둥근 끝 · currentColor는 다른 날씨 아이콘과 동일)
+    snow: `<svg class="wx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.42" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12L21.79 12M12 12L16.89 3.52M12 12L7.11 3.52M12 12L2.21 12M12 12L7.1 20.48M12 12L16.89 20.48M18.95 11.15L20.25 9.83M18.95 12.85L20.25 14.17M14.74 5.56L14.25 3.77M16.21 6.41L18 5.94M7.79 6.41L6 5.94M9.26 5.56L9.75 3.77M5.05 12.85L3.75 14.17M5.05 11.15L3.75 9.83M9.26 18.44L9.75 20.23M7.79 17.59L6 18.06M16.21 17.59L18 18.06M14.74 18.44L14.25 20.23"/></svg>`, // v1.2.71: 각도·실루엣을 참조 확대본(scratch/v1270-ref-zoom.png)과 똑같이 — 좌·우 수평(0°·180°) + 대각선 4개(60°·120°·240°·300°) 6갈래 · 굵고 통통한 막대(stroke-width 2.42) · 막대 끝마다 동글동글한 삼지창 끝(가운데 연장 + ±45° 두 갈래, round cap) · 안쪽 V자 갈래 없음 · 가운데 구멍 없음 · currentColor
     thunder: `<svg class="wx-ico" ${SV}><path d="M7.4 15.8h9.9a3.7 3.7 0 0 0 .5-7.37 5.2 5.2 0 0 0-9.95-1.55A4.3 4.3 0 0 0 7.4 15.8z"/><path d="M13.1 15.9l-2.4 3.5h2.4l-1.3 3.1 3.9-4.4h-2.4l1.3-2.2z"/></svg>`,
     fog: `<svg class="wx-ico" ${SV}><path d="M4 8.4c1.3-.9 2.7-.9 4 0s2.7.9 4 0 2.7-.9 4 0 2.7.9 4 0M4 12.2c1.3-.9 2.7-.9 4 0s2.7.9 4 0 2.7-.9 4 0 2.7.9 4 0M5.5 16c1.3-.9 2.7-.9 4 0s2.7.9 4 0 2.7-.9 4 0 2.7.9 4 0"/></svg>`
   };
@@ -329,7 +329,7 @@ const TodayView = {
             <div class="dc-ymd">${d.getFullYear()}년 ${d.getMonth() + 1}월</div>
             <div class="dc-head">
               <button type="button" class="dc-num ${dow === 0 || hol.length ? 'hol' : dow === 6 ? 'sat' : ''}" data-act="ev-add" data-k="${k}" title="${D.label(k)} · 일정 추가" aria-label="${D.label(k)} 일정 추가"><span class="dc-dnum">${d.getDate()}</span><span class="dc-unit">일</span></button>
-              <span class="dc-dow ${dow === 0 || hol.length ? 'hol' : ''}">${D.dowName(dow)}</span>${Weather.buttonHTML(k)}
+              <span class="dc-dow">${D.dowName(dow)}</span>${Weather.buttonHTML(k)}<!-- v1.2.71: 요일 글자는 주일·공휴일·토요일·평일 모두 먹색(var(--ink)) — 빨강/파랑은 큰 날짜 숫자(.dc-num.hol/.sat)에만 -->
             </div>
             ${Dday.badgesHTML(k)}
             <div class="dc-meta">${lun ? esc(lun) + ' · ' : ''}올해 ${doy}번째 날 · ${diy - doy}일 남음</div>

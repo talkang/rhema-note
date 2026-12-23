@@ -245,7 +245,7 @@ textarea { width: 100%; resize: vertical; line-height: 1.65; }
 .dc-num .dc-dnum { display: inline-block; transform: translateY(4px); } /* v1.2.65: 숫자 아랫선을 '일'·요일·날씨 아이콘 아랫선과 같은 높이에 */
 .dc-num .dc-unit { font-family: var(--title-font); font-weight: 700; font-size: .56em; line-height: 1; margin-left: 1px; letter-spacing: -.02em; }
 .dc-dow { font-family: var(--title-font); font-weight: 700; font-size: calc(16px * var(--font-scale, 1)); line-height: 1.1; color: var(--ink); flex: none; white-space: nowrap; }
-.dc-dow.hol { color: var(--A); }
+/* v1.2.71: 요일 글자(.dc-dow)는 주일·공휴일·토요일·평일 모두 기본 먹색(var(--ink))으로 통일 — .dc-dow.hol 빨강 규칙 제외. 빨강/파랑은 큰 날짜 숫자(.dc-num.hol/.sat)에만 */
 /* v1.2.28: 큰 날짜 숫자가 버튼 — 누르면 그 날짜로 일정 추가 모달이 열린다 · v1.2.36: 숫자 옆 작은 ＋ 힌트 삭제 */
 button.dc-num { border: 0; background: transparent; border-radius: 4px; padding: 1px 4px 0; cursor: pointer; display: inline-flex; align-items: baseline; }
 button.dc-num:active { background: var(--sky-soft); }
