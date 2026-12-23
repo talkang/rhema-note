@@ -261,19 +261,21 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 
 /* 미니 달력 (v1.2.12 · v1.2.13) — 외곽선·배경 상자 없이 종이 위에 바로 얹고, 보고 있는 주(일~토 7칸)에
    끝이 네모난 형광펜 띠(테두리·둥근 끝 없음) */
-.dc-mini { flex: none; width: clamp(112px, 33vw, 134px); padding: 2px 0 0; border: 0; border-radius: 4px; background: transparent; box-shadow: none; } /* v1.2.66: 역할 분리 — 윗줄(.dm-head)은 연간 캘린더, 날짜 숫자(.dm-day)는 그 날짜 오늘 화면 */
+.dc-mini { --dm-wk: 18px; flex: none; width: clamp(132px, 37.5vw, 150px); padding: 2px 0 0; border: 0; border-radius: 4px; background: transparent; box-shadow: none; } /* v1.2.66: 역할 분리 — 윗줄(.dm-head)은 연간 캘린더, 날짜 숫자(.dm-day)는 그 날짜 오늘 화면 · v1.2.68: 맨 왼쪽 연중 주차 열(--dm-wk 18px)과 7열 */
 .dm-head { display: flex; align-items: baseline; justify-content: space-between; width: 100%; padding: 0 2px 1px; border: 0; border-radius: 3px; background: transparent; box-shadow: none; cursor: pointer; font: inherit; text-align: left; }
 .dm-head:active { background: color-mix(in srgb, var(--sky-soft) 60%, transparent); }
 .dm-head:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 2px; }
 .dm-month { font-family: var(--title-font); font-weight: 700; font-size: calc(12.5px * var(--font-scale, 1)); line-height: 1.15; color: var(--accent); letter-spacing: -.01em; }
 .dm-year { font-size: calc(8.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-3); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
-.dm-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 1px 0 2px; }
+.dm-dow { display: grid; grid-template-columns: var(--dm-wk) repeat(7, minmax(0, 1fr)); padding: 1px 0 2px; }
+.dm-dow::before { content: ''; } /* v1.2.68: 주차 열 머리 — 빈 칸(일요일 '주'와 헷갈리지 않게) */
 .dm-dow span { text-align: center; font-size: calc(8.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.3; color: var(--ink-3); }
 .dm-dow span:first-child { color: color-mix(in srgb, var(--A) 62%, var(--ink-3) 38%); }
 .dm-dow span:last-child { color: color-mix(in srgb, var(--C) 66%, var(--ink-3) 34%); }
 .dm-weeks { display: flex; flex-direction: column; gap: 1px; }
-.dm-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; height: 18px; border: 0; border-radius: 0; outline: 0; }
+.dm-week { display: grid; grid-template-columns: var(--dm-wk) repeat(7, minmax(0, 1fr)); align-items: center; height: 18px; border: 0; border-radius: 0; outline: 0; }
 .dm-week.this-week { background: var(--sky-soft); border: 0; border-radius: 0; outline: 0; box-shadow: none; } /* v1.2.23: 미니 달력 주간 하이라이트 — 고른 버튼색 연동 하이라이트(네이비=연하늘·그린=연세이지·레드=연로즈·브라운=연베이지) */
+.dm-wk { display: grid; place-items: center; align-self: stretch; font-family: var(--font-sans); font-size: calc(8.5px * var(--font-scale, 1)); font-weight: 600; line-height: 1; letter-spacing: -.03em; color: var(--ink-3); font-variant-numeric: tabular-nums; } /* v1.2.68: 맨 왼쪽 연중 주차(ISO-8601 · 그 주 목요일 기준) 숫자 — 날짜보다 작고 은은한 표시용, 클릭 없음 */
 .dm-day { height: 18px; min-width: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; display: grid; place-items: center; font-family: var(--body-font); font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; cursor: pointer; } /* v1.2.66: 평일 날짜 색을 먹색(--ink)으로 */
 .dm-day.sun { color: color-mix(in srgb, var(--A) 72%, var(--ink) 28%); }
 .dm-day.sat { color: color-mix(in srgb, var(--C) 78%, var(--ink) 22%); }
@@ -1351,11 +1353,12 @@ input.grat-search:focus { background: var(--sky-soft-active); }
   /* 오늘: 날짜 카드 — 미니 달력·큰 날짜·디데이를 넉넉히 */
   .datecard { padding: 14px 6px 12px; }
   .dc-top { gap: 20px; align-items: center; }
-  .dc-mini { width: 210px; }
+  .dc-mini { --dm-wk: 21px; width: 210px; }
   .dc-mini .dm-month { font-size: calc(14.5px * var(--font-scale, 1)); }
   .dc-mini .dm-year { font-size: calc(10px * var(--font-scale, 1)); }
   .dc-mini .dm-dow span { font-size: calc(10px * var(--font-scale, 1)); }
   .dc-mini .dm-week { height: 23px; }
+  .dc-mini .dm-wk { font-size: calc(9.5px * var(--font-scale, 1)); }
   .dc-mini .dm-day { height: 23px; font-size: calc(11.5px * var(--font-scale, 1)); }
   .dc-num { font-size: calc(42px * var(--font-scale, 1)); }
   .dc-dow { font-size: calc(18px * var(--font-scale, 1)); }
@@ -1491,11 +1494,12 @@ input.grat-search:focus { background: var(--sky-soft-active); }
 
 @media (min-width: 960px) {
   /* 날짜 카드 미니 달력 조금 더 크게 */
-  .dc-mini { width: 250px; }
+  .dc-mini { --dm-wk: 24px; width: 250px; }
   .dc-mini .dm-month { font-size: calc(16px * var(--font-scale, 1)); }
   .dc-mini .dm-year { font-size: calc(10.5px * var(--font-scale, 1)); }
   .dc-mini .dm-dow span { font-size: calc(10.5px * var(--font-scale, 1)); }
   .dc-mini .dm-week { height: 27px; }
+  .dc-mini .dm-wk { font-size: calc(10px * var(--font-scale, 1)); }
   .dc-mini .dm-day { height: 27px; font-size: calc(12.5px * var(--font-scale, 1)); }
   .dc-num { font-size: calc(50px * var(--font-scale, 1)); }
   .dc-num .dc-dnum { transform: translateY(5px); }

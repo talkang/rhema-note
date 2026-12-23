@@ -17,6 +17,16 @@ function wonFmt(n) { return Math.round(+n || 0).toLocaleString('ko-KR'); }
 // 끝이 네모난 형광펜 띠(테두리 없음)로 칠한다. k는 진한 원, 오늘은 작은 점으로 짚어 준다.
 // v1.2.66: 역할 분리 — 윗줄 `12월 2026`(button.dm-head · data-act="mc-year")을 누르면 연간 캘린더(YearCal)가 열리고,
 // 날짜 숫자(button.dm-day · data-act="mc-day" · 다른 달 회색 날짜 포함)를 누르면 그 날짜의 오늘 화면(App.go('today', 날짜))으로 간다.
+// v1.2.68: 미니 달력 맨 왼쪽에 그 주가 일 년 중 몇 주차인지 숫자를 보여 준다.
+// 기준은 ISO-8601 주차 — 일~토 행에는 목요일이 꼭 하나 들어가고 ISO 주차는 그 목요일이 어느 해에 속하는지로 정한다.
+// 그래서 각 행의 목요일이 속한 해의 ISO 주차를 그 행의 주차로 쓴다 (예: 2026-12-27~2027-01-02 행은 목요일 12-31 → 53주차, 다음 행 1-3~1-9 행은 1주차).
+function isoWeekNum(date) {
+  const t = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dow = t.getUTCDay() || 7; // 월=1 · … · 주일=7
+  t.setUTCDate(t.getUTCDate() + 4 - dow); // 그 주의 목요일
+  const yStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil((((t - yStart) / 86400000) + 1) / 7);
+}
 function miniCalendarHTML(k) {
   const d = D.parse(k);
   const y = d.getFullYear(), m = d.getMonth();
@@ -28,6 +38,7 @@ function miniCalendarHTML(k) {
   for (let w = 0; w < weeks; w++) {
     const cells = [];
     let hasSel = false;
+    const wk = isoWeekNum(new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + 4)); // 이 주의 목요일 기준 ISO 주차
     for (let i = 0; i < 7; i++) {
       const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + i);
       const ck = D.key(cur);
@@ -39,7 +50,7 @@ function miniCalendarHTML(k) {
       const al = `${D.label(ck)}${hol.length ? ' · ' + hol.join(', ') : ''} 보기`;
       cells.push(`<button type="button" class="${cls}" data-act="mc-day" data-k="${ck}" aria-label="${esc(al)}" title="${esc(D.label(ck))}"${sel ? ' aria-current="date"' : ''}>${cur.getDate()}</button>`);
     }
-    rows.push(`<div class="dm-week${hasSel ? ' this-week' : ''}">${cells.join('')}</div>`);
+    rows.push(`<div class="dm-week${hasSel ? ' this-week' : ''}"><span class="dm-wk" aria-hidden="true">${wk}</span>${cells.join('')}</div>`);
   }
   return `<div class="dc-mini">
     <button type="button" class="dm-head" data-act="mc-year" aria-label="연간 캘린더 열기" title="연간 캘린더 열기"><span class="dm-month">${m + 1}월</span><span class="dm-year">${y}</span></button>
