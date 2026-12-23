@@ -1,7 +1,7 @@
 // 레마 노트 (모바일 PWA) — 서비스 워커: 오프라인 캐시
 'use strict';
 
-const VERSION = 'rhema-note-v1.2.72';
+const VERSION = 'rhema-note-v1.2.73';
 // 캐시 이름에 개정 번호를 붙인다 (같은 버전으로 다시 올릴 때 옛 캐시와 확실히 갈라 새로 받게)
 // v1.2.18: 구글 드라이브 자동 동기화(js/sync.js 추가) · 주요 액션 버튼 #011337 · 기도 탭 활성 필터 #011337 — 새 버전이므로 r1
 // v1.2.19: 오늘의 체크 헤더(✓·0/6)를 아이콘 타일 폭(36px)에 맞춰 가운데 정렬 — ✓ 왼쪽 끝이 이모티콘 박스 왼쪽 시작선과 일치
@@ -58,13 +58,14 @@ const VERSION = 'rhema-note-v1.2.72';
 // v1.2.70: 눈 날씨 아이콘(Weather.ICONS.snow)을 구름 아래 눈송이에서 카톡 ❄️ 같은 6갈래 눈결정으로 교체(viewBox 24 · 60도 간격 주 가지 6 · V자 chevron 2쌍 · 가운데 모임 중심 · stroke-width 2 · 둥근 끝 · currentColor는 다른 날씨 아이콘과 동일) · 미니 달력 연중 주차 숫자(.dm-wk) opacity .55로 더 흐리게 — 새 버전이므로 r1
 // v1.2.71: 눈 날씨 아이콘(Weather.ICONS.snow)을 첨부 확대본(scratch/v1270-ref-zoom.png)과 같은 각도·실루엣으로 교체(viewBox 24 · 좌우 수평 0°·180° + 대각선 60°·120°·240°·300° 6갈래 · stroke-width 2.42 통통한 막대 · 막대 끝마다 둥근 삼지창 끝[가운데 연장 + ±45° 두 갈래] · V자 chevron·가운데 구멍 없음 · currentColor) · 오늘 화면 요일 글자(.dc-dow) 색을 주일·공휴일·토요일·평일 모두 기본 먹색(var(--ink))으로 통일(큰 날짜 숫자 .dc-num.hol/.sat 색은 유지) — 새 버전이므로 r1
 // v1.2.72: 공유·배포용 seed()의 기본 샘플 기도제목 3개를 삭제하고 빈 목록으로 시작 · 기존 기기에 남은 미응답 기본 샘플 기도제목만 1회 정리(cleanOldSamplePrayers · meta.samplePrayersCleanedV1272) — 새 버전이므로 r1
+// v1.2.73: 공유·배포용 seed()의 기본 샘플 만다라트('2026 핵심 목표')를 삭제하고 빈 목록으로 시작 · 기존 기기에 완전히 초기 샘플 상태 그대로 남은 만다라트만 1회 정리(cleanOldSampleMandals · meta.sampleMandalsCleanedV1273) · 만다라트가 없을 때 빈 상태 안내와 '만다라트 만들기' 버튼(MandalView.renderEmpty · .mandal-empty) — 새 버전이므로 r1
 const CACHE = VERSION + '-r1';
 const ASSETS = [
-  './', './index.html', './manifest.json?v=1.2.72', './css/style.css?v=1.2.72',
-  './js/data.js?v=1.2.72', './js/util.js?v=1.2.72', './js/lectionary.js?v=1.2.72', './js/torah-data.js?v=1.2.72', './js/torah-bible.js?v=1.2.72', './js/torah.js?v=1.2.72', './js/google-calendar.js?v=1.2.72', './js/store.js?v=1.2.72', './js/sync.js?v=1.2.72', './js/ui.js?v=1.2.72',
-  './js/views-shared.js?v=1.2.72', './js/views-sermon.js?v=1.2.72', './js/views-today.js?v=1.2.72', './js/views-calendar.js?v=1.2.72', './js/views-ministry.js?v=1.2.72', './js/views-more.js?v=1.2.72', './js/app.js?v=1.2.72',
+  './', './index.html', './manifest.json?v=1.2.73', './css/style.css?v=1.2.73',
+  './js/data.js?v=1.2.73', './js/util.js?v=1.2.73', './js/lectionary.js?v=1.2.73', './js/torah-data.js?v=1.2.73', './js/torah-bible.js?v=1.2.73', './js/torah.js?v=1.2.73', './js/google-calendar.js?v=1.2.73', './js/store.js?v=1.2.73', './js/sync.js?v=1.2.73', './js/ui.js?v=1.2.73',
+  './js/views-shared.js?v=1.2.73', './js/views-sermon.js?v=1.2.73', './js/views-today.js?v=1.2.73', './js/views-calendar.js?v=1.2.73', './js/views-ministry.js?v=1.2.73', './js/views-more.js?v=1.2.73', './js/app.js?v=1.2.73',
   './fonts/GowunBatang-Regular.woff2', './fonts/GowunBatang-Bold.woff2', './fonts/GowunDodum.woff2', './fonts/NanumBarunpen.woff2',
-  './icons/icon-192.png?v=1.2.72', './icons/icon-512.png?v=1.2.72', './icons/icon-maskable-192.png?v=1.2.72', './icons/icon-maskable-512.png?v=1.2.72', './icons/apple-touch-icon.png?v=1.2.72'
+  './icons/icon-192.png?v=1.2.73', './icons/icon-512.png?v=1.2.73', './icons/icon-maskable-192.png?v=1.2.73', './icons/icon-maskable-512.png?v=1.2.73', './icons/apple-touch-icon.png?v=1.2.73'
 ];
 
 self.addEventListener('install', (e) => {

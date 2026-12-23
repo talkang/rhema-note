@@ -392,7 +392,7 @@ const MandalView = {
 
   current() {
     const s = Store.s;
-    if (!s.mandals.length) s.mandals.push(Store.newMandal(`${new Date().getFullYear()} 핵심 목표`));
+    if (!Array.isArray(s.mandals) || !s.mandals.length) return null; // v1.2.73: 기본 샘플 없음 — 빈 목록이면 빈 상태 안내를 보여 준다
     const m = s.mandals.find(x => x.id === this.cur) || s.mandals[0];
     this.cur = m.id; return m;
   },
@@ -414,8 +414,27 @@ const MandalView = {
   },
   kindLabel(kind) { return kind === 'core' ? '핵심 목표' : kind === 'sub' ? '세부 목표' : '실천 항목'; },
 
+  // v1.2.73: 만다라트가 하나도 없을 때 (새 설치·모두 지운 뒤) — 깔끔한 빈 상태 안내와 만들기 버튼
+  renderEmpty(root) {
+    root.innerHTML = `<section class="section card mandal-card mandal-empty">
+      <div class="section-head"><h3>만다라트</h3><span class="hint">0개</span></div>
+      <div class="empty small">아직 만든 만다라트가 없습니다.<br>가운데 핵심 목표를 중심으로 8개 세부 목표와 실천 항목을 9×9 칸에 담아 보세요.</div>
+      <div class="mandal-empty-btn"><button type="button" class="btn dark" data-act="md-new">만다라트 만들기</button></div>
+    </section>`;
+    UI.delegate(root, 'click', '[data-act="md-new"]', () => this.createNew());
+  },
+  async createNew() {
+    const n = await UI.prompt('새 만다라트 이름', `${new Date().getFullYear()} `, '예: 2027 핵심 목표');
+    if (!n) return;
+    const x = Store.newMandal(n);
+    Store.change(s => { if (!Array.isArray(s.mandals)) s.mandals = []; s.mandals.push(x); });
+    this.cur = x.id; this.block = 4; this.sel = null; App.refresh();
+  },
+
   render(root) {
-    const s = Store.s; const m = this.current();
+    const s = Store.s;
+    if (!Array.isArray(s.mandals) || !s.mandals.length) { this.renderEmpty(root); return; }
+    const m = this.current();
     const block = (this.block >= 0 && this.block <= 8) ? this.block : 4;
     const sel = this.sel && this.sel.block === block ? this.sel : null;
     const total = m.subs.reduce((a, sb) => a + sb.items.filter(i => i.text).length, 0);
@@ -511,10 +530,7 @@ const MandalView = {
       else if (a === 'md-done') { if (this.sel) this.toggleDone(this.sel.block, this.sel.cell); }
       else if (a === 'md-today') this.sendToday();
       else if (a === 'md-clear') this.clearSel();
-      else if (a === 'md-new') {
-        const n = await UI.prompt('새 만다라트 이름', `${new Date().getFullYear()} `, '예: 2027 핵심 목표');
-        if (n) { const x = Store.newMandal(n); Store.change(s => s.mandals.push(x)); this.cur = x.id; this.block = 4; this.sel = null; App.refresh(); }
-      }
+      else if (a === 'md-new') this.createNew();
       else if (a === 'md-menu') {
         UI.sheet(esc(m.name), [
           { label: '✏️ 이름 바꾸기', onClick: async () => { const n = await UI.prompt('만다라트 이름 바꾸기', m.name); if (n) Store.change(() => { m.name = n; }); } },

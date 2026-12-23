@@ -1051,6 +1051,10 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .ma-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .ma-btns .btn { padding: 7px 11px; font-size: calc(12.5px * var(--font-scale, 1)); }
 .ma-hint { margin-top: 8px; line-height: 1.5; text-align: center; }
+/* v1.2.73: 기본 샘플 만다라트 삭제 — 만다라트가 없을 때 빈 상태 안내와 만들기 버튼 */
+.mandal-empty .empty { padding: 22px 10px 14px; }
+.mandal-empty-btn { display: flex; justify-content: center; padding-bottom: 6px; }
+.mandal-empty-btn .btn { padding: 9px 16px; font-size: calc(13.5px * var(--font-scale, 1)); }
 @media (max-height: 700px) { .zcell { min-height: 54px; } .mm-cell { height: 14px; } }
 
 /* ── 더보기 ── */

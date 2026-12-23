@@ -12,7 +12,7 @@ const Store = (() => {
     version: 1,
     settings: {
       bg: '아이보리', dark: false,
-      // v1.2.13: 글꼴 — 'serif'(기본 서체: 고운바탕·고운돋움) | 'system'(기기 시스템 폰트) · v1.2.21: 'pencil'(연필체) · v1.2.24: 주소미체(Jusomi) · v1.2.46: 요르망(YorMang) · v1.2.56: 나눔손글씨 하나손글씨(NanumHana) · v1.2.57: 나눔바른펜(NanumBarunpen) · v1.2.58: 드롭다운 아래 삼각형(▾) 전수 삭제(PriDrop · SelectDrop 버튼 글자만) · v1.2.59: 버튼·안내문 글자 앞뒤 ＋ 기호 전수 삭제(추가·일정·설교·새 회의·할 일로·더하기·꿈 기록 저장·항목·빠른 입력) · v1.2.61: 달력 화살표 날짜 가까이 · 주간 오늘 행 맨 위 스크롤 · 설교 검색 범위(제목+내용·제목·내용) · 기도 중·응답 받음 공통 검색(#pSearch) · v1.2.62: 검색 입력칸 색상을 기도제목 찾기(#pSearch)와 같은 --sky-soft/--sky-soft-active 톤으로 통일(설교 #sermonQ · 회의록 #mq · 감사 #gratSearch) · v1.2.63: 설교노트 검색 범위에 '설교자' 추가(제목+내용·제목·내용·설교자) · v1.2.64: 상단 오늘 버튼 양옆 ‹ › 날짜 화살표(.top-nav) · 오늘 카드 화살표 삭제 · 큰 날짜 '22일'·요일 옆 · 윗줄 년월 · 아랫줄 끝 날씨 · v1.2.65: 빠른 입력 바로가기(오늘의 기록·설교노트·기도제목·중보기도·회의) · 기도 분류 '중보' 추가 · 날짜 카드 아랫줄 숫자·일·요일·날씨 바닥선 정렬 · v1.2.66: 오늘 미니 달력 윗줄(12월 2026)→연간 캘린더 모달(‹ 2026년 › 연도 이동·1~12월 12개 달력·날짜 누르면 그 날짜 오늘 화면)·날짜 숫자→그 날짜 오늘 화면 · v1.2.67: 빠른 입력창을 화면 정중앙 팝업 카드로(UI.modal center 옵션·.center-modal 16px 라운드·max-height calc(100dvh - 32px) 스크롤) · v1.2.68: 오늘 미니 달력 맨 왼쪽 연중 주차 열(ISO-8601 목요일 기준 · .dm-wk) · 동행하기 십자가 가로 축소(라틴 십자가 비율)·왼쪽 30도 기울임(rotate(-30 12 12)) · v1.2.69: 눈 날씨 아이콘 — 눈결정(❄)에서 구름 아래 눈송이 3개(r 1.2 채운 원)가 내리는 선형 날씨 아이콘으로 교체(rain과 같은 구름 패스·viewBox 24·stroke 1.75·currentColor) · v1.2.70: 눈 날씨 아이콘 — 구름 아래 눈송이에서 6갈래 눈결정(주 가지 6·V자 chevron 2쌍·stroke 2·둥근 끝·currentColor)으로 교체 · v1.2.70: 미니 달력 연중 주차 숫자(.dm-wk) opacity .55로 더 흐리게 · v1.2.71: 눈 날씨 아이콘을 참조 확대본과 같은 방향·실루엣(좌우 수평 + 대각선 4개 6갈래 · 굵고 통통한 막대 stroke 2.42 · 막대 끝마다 동그란 삼지창 끝 · V자 chevron 없음 · currentColor)으로 교체 · v1.2.71: 오늘 화면 요일 글자(.dc-dow) 색을 공휴일·주일·토요일·평일 모두 기본 먹색(var(--ink))으로 통일(.dc-dow.hol 빨강 규칙 삭제 · 큰 날짜 숫자 .dc-num.hol/.sat 색은 유지) · v1.2.72: 공유·배포용 seed() 기본 샘플 기도제목 3개 삭제(빈 목록으로 시작) · 기존 기기의 미응답 샘플 기도제목만 1회 정리(cleanOldSamplePrayers · meta.samplePrayersCleanedV1272)
+      // v1.2.13: 글꼴 — 'serif'(기본 서체: 고운바탕·고운돋움) | 'system'(기기 시스템 폰트) · v1.2.21: 'pencil'(연필체) · v1.2.24: 주소미체(Jusomi) · v1.2.46: 요르망(YorMang) · v1.2.56: 나눔손글씨 하나손글씨(NanumHana) · v1.2.57: 나눔바른펜(NanumBarunpen) · v1.2.58: 드롭다운 아래 삼각형(▾) 전수 삭제(PriDrop · SelectDrop 버튼 글자만) · v1.2.59: 버튼·안내문 글자 앞뒤 ＋ 기호 전수 삭제(추가·일정·설교·새 회의·할 일로·더하기·꿈 기록 저장·항목·빠른 입력) · v1.2.61: 달력 화살표 날짜 가까이 · 주간 오늘 행 맨 위 스크롤 · 설교 검색 범위(제목+내용·제목·내용) · 기도 중·응답 받음 공통 검색(#pSearch) · v1.2.62: 검색 입력칸 색상을 기도제목 찾기(#pSearch)와 같은 --sky-soft/--sky-soft-active 톤으로 통일(설교 #sermonQ · 회의록 #mq · 감사 #gratSearch) · v1.2.63: 설교노트 검색 범위에 '설교자' 추가(제목+내용·제목·내용·설교자) · v1.2.64: 상단 오늘 버튼 양옆 ‹ › 날짜 화살표(.top-nav) · 오늘 카드 화살표 삭제 · 큰 날짜 '22일'·요일 옆 · 윗줄 년월 · 아랫줄 끝 날씨 · v1.2.65: 빠른 입력 바로가기(오늘의 기록·설교노트·기도제목·중보기도·회의) · 기도 분류 '중보' 추가 · 날짜 카드 아랫줄 숫자·일·요일·날씨 바닥선 정렬 · v1.2.66: 오늘 미니 달력 윗줄(12월 2026)→연간 캘린더 모달(‹ 2026년 › 연도 이동·1~12월 12개 달력·날짜 누르면 그 날짜 오늘 화면)·날짜 숫자→그 날짜 오늘 화면 · v1.2.67: 빠른 입력창을 화면 정중앙 팝업 카드로(UI.modal center 옵션·.center-modal 16px 라운드·max-height calc(100dvh - 32px) 스크롤) · v1.2.68: 오늘 미니 달력 맨 왼쪽 연중 주차 열(ISO-8601 목요일 기준 · .dm-wk) · 동행하기 십자가 가로 축소(라틴 십자가 비율)·왼쪽 30도 기울임(rotate(-30 12 12)) · v1.2.69: 눈 날씨 아이콘 — 눈결정(❄)에서 구름 아래 눈송이 3개(r 1.2 채운 원)가 내리는 선형 날씨 아이콘으로 교체(rain과 같은 구름 패스·viewBox 24·stroke 1.75·currentColor) · v1.2.70: 눈 날씨 아이콘 — 구름 아래 눈송이에서 6갈래 눈결정(주 가지 6·V자 chevron 2쌍·stroke 2·둥근 끝·currentColor)으로 교체 · v1.2.70: 미니 달력 연중 주차 숫자(.dm-wk) opacity .55로 더 흐리게 · v1.2.71: 눈 날씨 아이콘을 참조 확대본과 같은 방향·실루엣(좌우 수평 + 대각선 4개 6갈래 · 굵고 통통한 막대 stroke 2.42 · 막대 끝마다 동그란 삼지창 끝 · V자 chevron 없음 · currentColor)으로 교체 · v1.2.71: 오늘 화면 요일 글자(.dc-dow) 색을 공휴일·주일·토요일·평일 모두 기본 먹색(var(--ink))으로 통일(.dc-dow.hol 빨강 규칙 삭제 · 큰 날짜 숫자 .dc-num.hol/.sat 색은 유지) · v1.2.72: 공유·배포용 seed() 기본 샘플 기도제목 3개 삭제(빈 목록으로 시작) · 기존 기기의 미응답 샘플 기도제목만 1회 정리(cleanOldSamplePrayers · meta.samplePrayersCleanedV1272) · v1.2.73: 공유·배포용 seed() 기본 샘플 만다라트('2026 핵심 목표') 삭제(빈 목록으로 시작) · 기존 기기의 완전 초기 샘플 상태 만다라트만 1회 정리(cleanOldSampleMandals · meta.sampleMandalsCleanedV1273)
       font: 'serif',
       // v1.2.20: 버튼·포인트 색상 — 'navy'(기본 딥 네이비) | 'green' | 'red' | 'brown'
       btnColor: 'navy',
@@ -31,7 +31,7 @@ const Store = (() => {
     routines: {},     // 'YYYY-MM-DD': { move, bible, prayer, vitamin, diet, sleep(시간, 0=미체크), sleepRange([시작, 종료] 슬롯 · 0=전날 20:00, 32=다음날 12:00, 1슬롯=30분), 직접 추가 항목 key: true }
     prayers: [],      // { id, title, category, created, answered, answer }
     meetings: [],     // { id, date, kind, title, attendees, agenda, minutes, decisions: [{ id, text, who, due, done, taskId }] }
-    mandals: [],      // { id, name, center, subs: [{ title, items: [{ text, done }] }] }
+    mandals: [],      // { id, name, center, subs: [{ title, items: [{ text, done }] }] } — v1.2.73: 기본 샘플 없음(빈 목록으로 시작)
     dreams: [],       // { id, date, title, content, note, createdAt } — 꿈 기록
     sermons: [],      // v1.2.29: { id, date, passage, preacher, title, content, application, updatedAt } — 설교노트
     meta: {}
@@ -125,29 +125,36 @@ const Store = (() => {
     return true;
   }
 
+  // v1.2.73 최초 로드 1회: 예전 기기에 남아 있는 기본 샘플 만다라트 (v1.2.72까지 seed()가 넣던 것과 이름·핵심 목표·세부 목표·항목·완료 표시까지 전부 똑같은 경우에만)
+  function isOldSampleMandal(m) {
+    const { name, center, subs } = OLD_SAMPLE_MANDAL;
+    if (!m || typeof m !== 'object' || m.name !== name || m.center !== center) return false;
+    if (!Array.isArray(m.subs) || m.subs.length !== subs.length) return false;
+    for (let i = 0; i < subs.length; i++) {
+      const [title, items, doneIdx] = subs[i];
+      const sb = m.subs[i];
+      if (!sb || typeof sb !== 'object' || sb.title !== title) return false;
+      if (!Array.isArray(sb.items) || sb.items.length !== items.length) return false;
+      for (let j = 0; j < items.length; j++) {
+        const it = sb.items[j];
+        if (!it || typeof it !== 'object' || it.text !== items[j]) return false;
+        if (!!it.done !== (j === doneIdx)) return false;
+      }
+    }
+    return true;
+  }
+  function cleanOldSampleMandals() {
+    if (state.meta && state.meta.sampleMandalsCleanedV1273) return false;
+    state.mandals = (state.mandals || []).filter(m => !isOldSampleMandal(m));
+    if (!state.meta || typeof state.meta !== 'object') state.meta = {};
+    state.meta.sampleMandalsCleanedV1273 = true;
+    return true;
+  }
+
   function seed() {
     state.tasks = []; // v1.2.7: 기본 샘플 할 일 없음 — 빈 목록으로 시작
     state.prayers = []; // v1.2.72: 기본 샘플 기도제목 없음 — 빈 목록으로 시작
-    const m = newMandal('2026 핵심 목표');
-    m.center = '2026 핵심 목표';
-    const subs = [
-      ['말씀·기도', ['매일 성경 읽기', '새벽 기도', '주일 성경공부 준비', '기도 노트 쓰기', 'QT 나눔', '', '', '']],
-      ['건강', ['아침 산책 30분', '물 2L 마시기', '영양제 챙겨 먹기', '11시 전에 자기', '주 3회 운동', '', '', '']],
-      ['가정', ['주말 함께 식사', '부모님께 전화', '감사 표현하기', '', '', '', '', '']],
-      ['사역', ['주보 원고 목요일 마감', '성서일과 묵상', '교역자 회의 준비', '새가족 인사', '', '', '', '']],
-      ['공부', ['월 1권 읽기', '묵상 노트 정리', '', '', '', '', '', '']],
-      ['관계', ['한 달에 한 번 만남', '문자로 안부 전하기', '', '', '', '', '', '']],
-      ['재정', ['가계부 쓰기', '저축 10%', '', '', '', '', '', '']],
-      ['쉼', ['주 1회 쉼의 날', '취미 시간 갖기', '', '', '', '', '', '']]
-    ];
-    subs.forEach(([title, items], i) => {
-      m.subs[i].title = title;
-      items.forEach((text, j) => { m.subs[i].items[j].text = text; });
-    });
-    m.subs[0].items[0].done = true;
-    m.subs[1].items[2].done = true;
-    m.subs[3].items[0].done = true;
-    state.mandals = [m];
+    state.mandals = []; // v1.2.73: 기본 샘플 만다라트 없음 — 빈 목록으로 시작
   }
 
   function load() {
@@ -155,7 +162,7 @@ const Store = (() => {
     loadSyncMeta();
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) { state = merge(blank(), JSON.parse(raw)); normalizeSermons(state); migrated = cleanOldSampleTasks(); if (cleanOldSamplePrayers()) migrated = true; if (migrateRoutineNames(state)) migrated = true; }
+      if (raw) { state = merge(blank(), JSON.parse(raw)); normalizeSermons(state); migrated = cleanOldSampleTasks(); if (cleanOldSamplePrayers()) migrated = true; if (cleanOldSampleMandals()) migrated = true; if (migrateRoutineNames(state)) migrated = true; }
       else { seed(); save(true, { quiet: true }); }
     } catch (e) { console.warn('불러오기 실패', e); }
     if (!BG_THEMES[state.settings.bg]) state.settings.bg = '아이보리';
@@ -246,6 +253,21 @@ const Store = (() => {
   }
   // 이 기기에 사용자가 남긴 기록이 있는지 — 처음 설치 직후의 기본 샘플(기도제목 3개·만다라트 1개)은 세지 않는다
   const SEED_PRAYER_TITLES = ['담임목사님과 교역자들의 건강과 사역', '주일 예배에 함께하는 성도들의 마음', '가정의 평안과 감사'];
+  // v1.2.72까지 seed()가 넣던 기본 샘플 만다라트 — [세부 목표, 실천 항목 8개, 완료 표시된 항목 번호(-1 없음)]
+  const OLD_SAMPLE_MANDAL = {
+    name: '2026 핵심 목표',
+    center: '2026 핵심 목표',
+    subs: [
+      ['말씀·기도', ['매일 성경 읽기', '새벽 기도', '주일 성경공부 준비', '기도 노트 쓰기', 'QT 나눔', '', '', ''], 0],
+      ['건강', ['아침 산책 30분', '물 2L 마시기', '영양제 챙겨 먹기', '11시 전에 자기', '주 3회 운동', '', '', ''], 2],
+      ['가정', ['주말 함께 식사', '부모님께 전화', '감사 표현하기', '', '', '', '', ''], -1],
+      ['사역', ['주보 원고 목요일 마감', '성서일과 묵상', '교역자 회의 준비', '새가족 인사', '', '', '', ''], 0],
+      ['공부', ['월 1권 읽기', '묵상 노트 정리', '', '', '', '', '', ''], -1],
+      ['관계', ['한 달에 한 번 만남', '문자로 안부 전하기', '', '', '', '', '', ''], -1],
+      ['재정', ['가계부 쓰기', '저축 10%', '', '', '', '', '', ''], -1],
+      ['쉼', ['주 1회 쉼의 날', '취미 시간 갖기', '', '', '', '', '', ''], -1]
+    ]
+  };
   function userRecordCount() {
     let n = 0;
     n += (state.tasks || []).length + (state.events || []).length + (state.meetings || []).length + (state.dreams || []).length + (state.sermons || []).length;
