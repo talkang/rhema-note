@@ -239,8 +239,9 @@ textarea { width: 100%; resize: vertical; line-height: 1.65; }
 .dc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
 /* v1.2.64: 큰 날짜 카드 오른쪽 — 윗줄 '2026년 12월 ☁', 아랫줄 '22일 화요일'(큰 날짜 옆에 요일). 아래 화살표(‹ ›)는 상단 .top-nav로 옮겼다 */
 .dc-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 6px; max-width: 100%; }
-.dc-num { font-family: var(--title-font); font-weight: 700; font-size: calc(34px * var(--font-scale, 1)); line-height: 1; color: var(--accent); flex: none; padding-top: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dc-num { font-family: var(--title-font); font-weight: 700; font-size: calc(34px * var(--font-scale, 1)); line-height: 1; color: var(--ink); flex: none; padding-top: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; } /* v1.2.66: 평일 큰 날짜 색 — 테마색(--accent) 대신 먹색(--ink) */
 .dc-num.hol { color: var(--A); }
+.dc-num.sat { color: color-mix(in srgb, var(--C) 78%, var(--ink) 22%); } /* v1.2.66: 토요일은 미니 달력 토요일과 같은 파랑 */
 .dc-num .dc-dnum { display: inline-block; transform: translateY(4px); } /* v1.2.65: 숫자 아랫선을 '일'·요일·날씨 아이콘 아랫선과 같은 높이에 */
 .dc-num .dc-unit { font-family: var(--title-font); font-weight: 700; font-size: .56em; line-height: 1; margin-left: 1px; letter-spacing: -.02em; }
 .dc-dow { font-family: var(--title-font); font-weight: 700; font-size: calc(16px * var(--font-scale, 1)); line-height: 1.1; color: var(--ink); flex: none; white-space: nowrap; }
@@ -260,10 +261,10 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 
 /* 미니 달력 (v1.2.12 · v1.2.13) — 외곽선·배경 상자 없이 종이 위에 바로 얹고, 보고 있는 주(일~토 7칸)에
    끝이 네모난 형광펜 띠(테두리·둥근 끝 없음) */
-.dc-mini { flex: none; width: clamp(112px, 33vw, 134px); padding: 2px 0 0; border: 0; border-radius: 4px; background: transparent; box-shadow: none; cursor: pointer; } /* v1.2.28: 미니 달력 전체가 버튼(role="button") — 누르면 달력 → 월간으로 이동 */
-.dc-mini:active { background: color-mix(in srgb, var(--sky-soft) 60%, transparent); }
-.dc-mini:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 2px; }
-.dm-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px 1px; }
+.dc-mini { flex: none; width: clamp(112px, 33vw, 134px); padding: 2px 0 0; border: 0; border-radius: 4px; background: transparent; box-shadow: none; } /* v1.2.66: 역할 분리 — 윗줄(.dm-head)은 연간 캘린더, 날짜 숫자(.dm-day)는 그 날짜 오늘 화면 */
+.dm-head { display: flex; align-items: baseline; justify-content: space-between; width: 100%; padding: 0 2px 1px; border: 0; border-radius: 3px; background: transparent; box-shadow: none; cursor: pointer; font: inherit; text-align: left; }
+.dm-head:active { background: color-mix(in srgb, var(--sky-soft) 60%, transparent); }
+.dm-head:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: 2px; }
 .dm-month { font-family: var(--title-font); font-weight: 700; font-size: calc(12.5px * var(--font-scale, 1)); line-height: 1.15; color: var(--accent); letter-spacing: -.01em; }
 .dm-year { font-size: calc(8.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-3); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 .dm-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 1px 0 2px; }
@@ -273,19 +274,50 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .dm-weeks { display: flex; flex-direction: column; gap: 1px; }
 .dm-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; height: 18px; border: 0; border-radius: 0; outline: 0; }
 .dm-week.this-week { background: var(--sky-soft); border: 0; border-radius: 0; outline: 0; box-shadow: none; } /* v1.2.23: 미니 달력 주간 하이라이트 — 고른 버튼색 연동 하이라이트(네이비=연하늘·그린=연세이지·레드=연로즈·브라운=연베이지) */
-.dm-day { height: 18px; min-width: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; display: grid; place-items: center; font-family: var(--body-font); font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; line-height: 1; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.dm-day { height: 18px; min-width: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; display: grid; place-items: center; font-family: var(--body-font); font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; cursor: pointer; } /* v1.2.66: 평일 날짜 색을 먹색(--ink)으로 */
 .dm-day.sun { color: color-mix(in srgb, var(--A) 72%, var(--ink) 28%); }
 .dm-day.sat { color: color-mix(in srgb, var(--C) 78%, var(--ink) 22%); }
+.dm-day.hol { color: var(--A); } /* v1.2.66: 공휴일은 일요일과 똑같이 공휴일 빨강(--A) — 일자 색 확인(#20218) */
 .dm-day.out { opacity: .34; font-weight: 400; }
 .dm-day.today { position: relative; }
 .dm-day.today::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 3.5px; height: 3.5px; border-radius: 50%; background: var(--btn-soft-accent); transform: translateX(-50%); } /* v1.2.24: 오늘 점도 버튼색 연동 */
 /* v1.2.15: 미니 달력 오늘/선택 날짜 — 어두운 원 채우기를 빼고 형광 노랑 동그라미로 표시(안쪽 글씨는 var(--ink), 종이색 위에서도 또렷하게 금색 테두리 보강)
    v1.2.26: 사용자가 형광 노랑 동그라미가 더 예쁘다고 해서 v1.2.25의 버튼색 연동을 되돌려 복원(주간 하이라이트 띠 .dm-week.this-week는 var(--sky-soft) 연동 유지) */
 .dm-day.sel { background: transparent; color: var(--ink); font-weight: 700; opacity: 1; border: 2px solid #f4e842; box-shadow: 0 0 0 1.5px #c9a000; }
+.dm-day.sel.hol, .dm-day.sel.sun { color: var(--A); } /* v1.2.66: 보고 있는 날이 공휴일·일요일이면 노란 동그라미 안에서도 빨강 */
 .dm-day.sel.today::after { display: none; }
 .dm-day:active { background: var(--sky-soft); }
 .dm-day.sel:active { background: color-mix(in srgb, #f4e842 24%, transparent); }
 :root[data-dark="1"] .dm-day.sel { border: 2px solid #f4e842; box-shadow: 0 0 8px rgba(244, 232, 66, 0.35); color: var(--ink); }
+
+/* 연간 캘린더 모달 (v1.2.66) — 미니 달력 윗줄(12월 2026)을 누르면 열린다.
+   상단 `‹ 2026년 ›` 투명 텍스트 화살표로 연도를 넘기고, 1~12월 미니 달력 12개를 모바일 2열 · 태블릿(760px~) 4열로 담는다. */
+.modal.year-modal { max-width: 540px; }
+.year-modal .mbody { padding: 0 12px 10px; }
+.yc-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 -12px 8px; padding: 2px 12px 7px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.yc-arrow { border: 0; background: transparent; box-shadow: none; color: var(--ink-2); min-width: 44px; min-height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; font-family: var(--font-sans); font-size: calc(26px * var(--font-scale, 1)); font-weight: 400; line-height: 1; cursor: pointer; }
+.yc-arrow:active { background: var(--sky-soft); }
+.yc-arrow:focus-visible { outline: 2px solid var(--btn-soft-accent); outline-offset: -2px; }
+.yc-year { min-width: 96px; text-align: center; font-family: var(--title-font); font-weight: 700; font-size: calc(21px * var(--font-scale, 1)); line-height: 1.2; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.yc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; align-items: start; }
+.yc-month { min-width: 0; }
+.yc-mtitle { padding: 0 1px 3px; font-family: var(--title-font); font-weight: 700; font-size: calc(13px * var(--font-scale, 1)); line-height: 1.25; color: var(--accent); }
+.yc-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding-bottom: 1px; }
+.yc-dow span { text-align: center; font-size: calc(8.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.3; color: var(--ink-3); }
+.yc-dow span.sun { color: color-mix(in srgb, var(--A) 62%, var(--ink-3) 38%); }
+.yc-dow span.sat { color: color-mix(in srgb, var(--C) 66%, var(--ink-3) 34%); }
+.yc-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 1px; }
+.yc-day { position: relative; height: 25px; min-width: 0; padding: 1px 0 0; border: 0; border-radius: 999px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; font-family: var(--body-font); font-size: calc(10.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; cursor: pointer; } /* v1.2.66: 평일 날짜 색을 먹색(--ink)으로 */
+.yc-day.blank { cursor: default; pointer-events: none; }
+.yc-dn { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; }
+.yc-day.sun, .yc-day.hol { color: var(--A); }
+.yc-day.sat { color: var(--C); }
+.yc-day:not(.blank):active .yc-dn { background: var(--sky-soft); }
+.yc-day.today .yc-dn { background: var(--btn-soft-accent); color: var(--btn-soft-accent-ink); }
+.yc-day.sel .yc-dn { box-shadow: 0 0 0 2px #f4e842, 0 0 0 3.5px #c9a000; } /* v1.2.66: 보고 있던 날짜 — 미니 달력과 같은 형광 노랑 동그라미 */
+:root[data-dark="1"] .yc-day.sel .yc-dn { box-shadow: 0 0 0 2px #f4e842, 0 0 8px rgba(244, 232, 66, 0.35); }
+.yc-dot { position: absolute; left: 50%; bottom: 0; width: 3.5px; height: 3.5px; margin-left: -1.75px; border-radius: 50%; background: var(--accent); } /* v1.2.66: 일정 있는 날 점(내 일정) */
+.yc-dot.g { background: var(--C); } /* 구글 일정 */
 
 /* 날씨 이모지 버튼 & 팝오버 (v1.2.12 · v1.2.13: 요일 바로 옆 인라인) */
 .wx-btn { flex: none; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--paper) 78%, transparent); line-height: 1; }
@@ -1297,6 +1329,18 @@ input.grat-search:focus { background: var(--sky-soft-active); }
   .tab-btn svg { width: 24px; height: 24px; }
   .fab { right: 28px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 20px); width: 52px; height: 52px; font-size: calc(28px * var(--font-scale, 1)); }
   .modal { max-width: 560px; }
+  /* v1.2.66: 연간 캘린더 — 태블릿 가로(760px~) 4열 × 3행, 12개 달력이 1024×768에서도 스크롤 없이 한눈에 */
+  .modal.year-modal { max-width: 900px; max-height: 92vh; }
+  .year-modal .mbody { padding: 0 18px 10px; }
+  .yc-head { margin: 0 -18px 8px; padding: 2px 18px 6px; gap: 16px; }
+  .yc-arrow { min-height: 36px; }
+  .yc-year { font-size: calc(22px * var(--font-scale, 1)); min-width: 110px; }
+  .yc-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 16px; }
+  .yc-mtitle { font-size: calc(13.5px * var(--font-scale, 1)); padding-bottom: 2px; }
+  .yc-dow span { font-size: calc(8.5px * var(--font-scale, 1)); }
+  .yc-days { row-gap: 0; }
+  .yc-day { height: 23px; font-size: calc(11.5px * var(--font-scale, 1)); }
+  .yc-dn { width: 20px; height: 20px; }
   .sheet { max-width: 560px; }
   .min-seg { max-width: 340px; }
   .section-head h3 { font-size: calc(16px * var(--font-scale, 1)); }

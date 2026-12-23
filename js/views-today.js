@@ -11,12 +11,12 @@ function addTaskFromInput(root, k) {
 
 function wonFmt(n) { return Math.round(+n || 0).toLocaleString('ko-KR'); }
 
-// ── 날짜 카드 미니 달력 (v1.2.12 · v1.2.13 다듬기 · v1.2.28 월간 달력 바로가기) ──
+// ── 날짜 카드 미니 달력 (v1.2.12 · v1.2.13 다듬기 · v1.2.28 월간 달력 바로가기 · v1.2.66 연간 캘린더) ──
 // 오늘 화면 날짜 카드 왼쪽에 보고 있는 날짜(k)가 속한 달을 7열(일~토)로 담는다.
 // v1.2.13: 외곽선·배경 박스 없이 종이 위에 바로 얹고, k가 속한 한 주(일~토 7칸 전체)는
 // 끝이 네모난 형광펜 띠(테두리 없음)로 칠한다. k는 진한 원, 오늘은 작은 점으로 짚어 준다.
-// v1.2.28: 미니 달력 전체가 버튼이다(role="button" · tabindex="0") — 누르면 보고 있던 날짜(App.date)가
-// 속한 달의 `달력 → 월간` 보기로 바로 이동한다(data-act="mc-month"). 날짜 칸은 표시용 span.
+// v1.2.66: 역할 분리 — 윗줄 `12월 2026`(button.dm-head · data-act="mc-year")을 누르면 연간 캘린더(YearCal)가 열리고,
+// 날짜 숫자(button.dm-day · data-act="mc-day" · 다른 달 회색 날짜 포함)를 누르면 그 날짜의 오늘 화면(App.go('today', 날짜))으로 간다.
 function miniCalendarHTML(k) {
   const d = D.parse(k);
   const y = d.getFullYear(), m = d.getMonth();
@@ -34,17 +34,95 @@ function miniCalendarHTML(k) {
       const out = cur.getMonth() !== m;
       const sel = ck === k, isToday = ck === today;
       if (sel) hasSel = true;
-      const cls = ['dm-day', i === 0 ? 'sun' : i === 6 ? 'sat' : '', out ? 'out' : '', isToday ? 'today' : '', sel ? 'sel' : ''].filter(Boolean).join(' ');
-      cells.push(`<span class="${cls}">${cur.getDate()}</span>`);
+      const hol = out ? [] : Calendar.holidays(ck);
+      const cls = ['dm-day', i === 0 ? 'sun' : i === 6 ? 'sat' : '', hol.length ? 'hol' : '', out ? 'out' : '', isToday ? 'today' : '', sel ? 'sel' : ''].filter(Boolean).join(' ');
+      const al = `${D.label(ck)}${hol.length ? ' · ' + hol.join(', ') : ''} 보기`;
+      cells.push(`<button type="button" class="${cls}" data-act="mc-day" data-k="${ck}" aria-label="${esc(al)}" title="${esc(D.label(ck))}"${sel ? ' aria-current="date"' : ''}>${cur.getDate()}</button>`);
     }
     rows.push(`<div class="dm-week${hasSel ? ' this-week' : ''}">${cells.join('')}</div>`);
   }
-  return `<div class="dc-mini" role="button" tabindex="0" data-act="mc-month" aria-label="${y}년 ${m + 1}월 미니 달력 · 눌러서 월간 달력 열기" title="눌러서 월간 달력 열기">
-    <div class="dm-head"><span class="dm-month">${m + 1}월</span><span class="dm-year">${y}</span></div>
+  return `<div class="dc-mini">
+    <button type="button" class="dm-head" data-act="mc-year" aria-label="연간 캘린더 열기" title="연간 캘린더 열기"><span class="dm-month">${m + 1}월</span><span class="dm-year">${y}</span></button>
     <div class="dm-dow" aria-hidden="true">${DOW.map(x => `<span>${x}</span>`).join('')}</div>
     <div class="dm-weeks">${rows.join('')}</div>
   </div>`;
 }
+
+// ── 연간 캘린더 (v1.2.66) ──
+// 미니 달력 윗줄(`12월 2026`)을 누르면 열리는 12개월 달력 모달(UI.modal · .year-modal).
+// 상단 `‹ 2026년 ›` 로 연도를 -1/+1 옮기고, 아무 날짜나 누르면 모달을 닫고 그 날짜의 오늘 화면(App.go('today', 날짜))으로 간다.
+// 1~12월 미니 달력 12개: 일요일·공휴일 빨강(.hol), 토요일 파랑(.sat), 실제 오늘 동그라미(.today), 보고 있던 날짜 테두리(.sel), 일정 있는 날 점(.yc-dot).
+const YearCal = (() => {
+  let curYear = 0, curSel = '';
+
+  function monthHTML(y, m, sel, today) { // m: 0~11
+    const firstDow = new Date(y, m, 1).getDay();
+    const days = D.daysInMonth(y, m + 1);
+    const total = Math.ceil((firstDow + days) / 7) * 7;
+    const cells = [];
+    for (let i = 0; i < firstDow; i++) cells.push('<span class="yc-day blank" aria-hidden="true"></span>');
+    for (let day = 1; day <= days; day++) {
+      const k = `${y}-${pad(m + 1)}-${pad(day)}`;
+      const w = (firstDow + day - 1) % 7;
+      const hol = Calendar.holidays(k);
+      const evs = Store.eventsOn(k);
+      const cls = ['yc-day', w === 0 ? 'sun' : w === 6 ? 'sat' : '', hol.length ? 'hol' : '', k === today ? 'today' : '', k === sel ? 'sel' : ''].filter(Boolean).join(' ');
+      const dot = evs.length ? `<i class="yc-dot${evs.some(e => e.google) ? ' g' : ''}" aria-hidden="true"></i>` : '';
+      const al = `${D.label(k)}${hol.length ? ' · ' + hol.join(', ') : ''}${evs.length ? ' · 일정 ' + evs.length + '개' : ''} · 이 날 보기`;
+      cells.push(`<button type="button" class="${cls}" data-act="yc-pick" data-k="${k}" aria-label="${esc(al)}" title="${esc(D.label(k))}${hol.length ? ' · ' + esc(hol.join(', ')) : ''}"><span class="yc-dn">${day}</span>${dot}</button>`);
+    }
+    while (cells.length < total) cells.push('<span class="yc-day blank" aria-hidden="true"></span>');
+    return `<div class="yc-month">
+      <div class="yc-mtitle">${m + 1}월</div>
+      <div class="yc-dow" aria-hidden="true">${DOW.map((x, i) => `<span${i === 0 ? ' class="sun"' : i === 6 ? ' class="sat"' : ''}>${x}</span>`).join('')}</div>
+      <div class="yc-days">${cells.join('')}</div>
+    </div>`;
+  }
+
+  function bodyHTML() {
+    const sel = curSel, today = D.today();
+    const months = [];
+    for (let m = 0; m < 12; m++) months.push(monthHTML(curYear, m, sel, today));
+    return `<div class="yc-head">
+        <button type="button" class="yc-arrow" data-act="yc-prev" aria-label="이전 해">‹</button>
+        <div class="yc-year" aria-live="polite">${curYear}년</div>
+        <button type="button" class="yc-arrow" data-act="yc-next" aria-label="다음 해">›</button>
+      </div>
+      <div class="yc-grid">${months.join('')}</div>`;
+  }
+
+  function open(k) {
+    const base = k || D.today();
+    curYear = D.parse(base).getFullYear(); curSel = base;
+    let modalEl = null;
+    const paint = (keepAct) => {
+      const body = modalEl && modalEl.querySelector('.mbody'); if (!body) return;
+      body.innerHTML = bodyHTML();
+      body.scrollTop = 0;
+      const f = keepAct ? body.querySelector(`[data-act="${keepAct}"]`) : null;
+      if (f) { try { f.focus({ preventScroll: true }); } catch { } }
+    };
+    return UI.modal({
+      title: '연간 캘린더',
+      body: bodyHTML(),
+      actions: [{ label: '닫기' }],
+      onOpen(el, close) {
+        modalEl = el;
+        el.classList.add('year-modal');
+        el.addEventListener('click', (e) => {
+          const b = e.target.closest ? e.target.closest('[data-act]') : null;
+          if (!b || !el.contains(b)) return;
+          const a = b.dataset.act;
+          if (a === 'yc-prev') { curYear -= 1; paint('yc-prev'); }
+          else if (a === 'yc-next') { curYear += 1; paint('yc-next'); }
+          else if (a === 'yc-pick') { const kk = b.dataset.k; close(); App.go('today', kk); }
+        });
+      }
+    });
+  }
+
+  return { open };
+})();
 
 // ── 날씨 아이콘 (v1.2.12 · 선 아이콘 SVG v1.2.23) ──
 // 직접 고른 날씨는 records[k].weather 에 저장하고(JSON 백업·복원 자동 포함),
@@ -239,7 +317,7 @@ const TodayView = {
             <!-- v1.2.64: 윗줄 '2026년 12월' · 아랫줄 '22일 화요일 ☁' — 날짜 화살표는 상단 .top-nav로 옮기고 큰 숫자 뒤에 '일'을 붙인다 -->
             <div class="dc-ymd">${d.getFullYear()}년 ${d.getMonth() + 1}월</div>
             <div class="dc-head">
-              <button type="button" class="dc-num ${dow === 0 || hol.length ? 'hol' : ''}" data-act="ev-add" data-k="${k}" title="${D.label(k)} · 일정 추가" aria-label="${D.label(k)} 일정 추가"><span class="dc-dnum">${d.getDate()}</span><span class="dc-unit">일</span></button>
+              <button type="button" class="dc-num ${dow === 0 || hol.length ? 'hol' : dow === 6 ? 'sat' : ''}" data-act="ev-add" data-k="${k}" title="${D.label(k)} · 일정 추가" aria-label="${D.label(k)} 일정 추가"><span class="dc-dnum">${d.getDate()}</span><span class="dc-unit">일</span></button>
               <span class="dc-dow ${dow === 0 || hol.length ? 'hol' : ''}">${DOW[dow]}요일</span>${Weather.buttonHTML(k)}
             </div>
             ${Dday.badgesHTML(k)}
@@ -350,7 +428,8 @@ const TodayView = {
   bind(root, k) {
     UI.delegate(root, 'click', '[data-act]', async (e, el) => {
       const a = el.dataset.act;
-      if (a === 'mc-month') { App.calMode = 'month'; App.go('calendar', App.date); } // v1.2.28: 미니 달력 → 달력 → 월간
+      if (a === 'mc-day') App.go('today', el.dataset.k); // v1.2.66: 미니 달력 날짜 → 그 날짜의 오늘 화면
+      else if (a === 'mc-year') YearCal.open(App.date); // v1.2.66: 미니 달력 윗줄(12월 2026) → 연간 캘린더
       else if (a === 'ev-add') openEventAdd(el.dataset.k || k); // v1.2.28: 날짜를 누르면 그 날짜로 일정 추가
       else if (a === 'wx-pick') this.openWeatherPicker(root, k);
       else if (a === 'wx-set') { const w = el.dataset.w || ''; this.closeWeatherPicker(); Weather.set(k, w); UI.toast(w ? '날씨를 기록했습니다' : '날씨를 지웠습니다'); }
@@ -377,7 +456,7 @@ const TodayView = {
       else if (a === 'torah-prev') { Torah.stepView(-1); App.refresh(); } // v1.2.49: < 이전 주차
       else if (a === 'torah-next') { Torah.stepView(1); App.refresh(); } // v1.2.49: > 다음 주차
     });
-    // v1.2.28: role="button" 미니 달력 — Enter·Space 키로도 월간 달력 열기
+    // v1.2.28: role="button"[data-act] 요소(예: 오늘의 체크 헤더) — Enter·Space 키로도 누르기
     root.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       const el = e.target && e.target.closest ? e.target.closest('[role="button"][data-act]') : null;
