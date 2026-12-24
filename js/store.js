@@ -30,7 +30,7 @@ const Store = (() => {
     records: {},      // 'YYYY-MM-DD': { text: '', gratitude: '', ledger: [{ id, type('expense'|'income'), desc, amount }], weather: '' } — 오늘 기록(text) · 감사 · 수입·지출(옛 기록에는 ledger가 없을 수 있음) · 날씨(v1.2.12 이모지 → v1.2.23 sun/partly/cloud/rain/snow/thunder/fog 키)
     routines: {},     // 'YYYY-MM-DD': { move, bible, prayer, vitamin, diet, sleep(시간, 0=미체크), sleepRange([시작, 종료] 슬롯 · 0=전날 20:00, 32=다음날 12:00, 1슬롯=30분), 직접 추가 항목 key: true }
     prayers: [],      // { id, title, category, created, answered, answer }
-    meetings: [],     // { id, date, time, title, attendees, minutes, decisions: [{ id, text, due, done, taskId }] } — v1.2.78: 회의 시간(time, 'HH:MM'|'') 추가 · 결정사항 담당자 칸 삭제(예전 결정의 who는 그대로 보존) · v1.2.77: 새 회의는 kind·agenda 없이 저장(예전 데이터의 kind·agenda는 그대로 보존)
+    meetings: [],     // { id, date, time, title, attendees, minutes, decisions: [{ id, text, due, done, taskId }] } — v1.2.79: 예전 회의에 남아 있던 agenda(안건) 필드를 load·applyRemote·replaceAll 때 완전히 삭제(기존 kind·who는 그대로 보존) · v1.2.78: 회의 시간(time, 'HH:MM'|'') 추가 · 결정사항 담당자 칸 삭제(예전 결정의 who는 그대로 보존) · v1.2.77: 새 회의는 kind·agenda 없이 저장
     mandals: [],      // { id, name, center, subs: [{ title, items: [{ text, done }] }] } — v1.2.73: 기본 샘플 없음(빈 목록으로 시작)
     dreams: [],       // { id, date, title, content, note, createdAt } — 꿈 기록
     sermons: [],      // v1.2.29: { id, date, passage, preacher, title, content, application, updatedAt } — 설교노트
@@ -151,6 +151,15 @@ const Store = (() => {
     return true;
   }
 
+  // v1.2.79: 회의록에서 없앤 '안건'(agenda) 필드 — 예전 저장 데이터·백업·동기화 자료의 모든 회의에서 agenda 프로퍼티를 지운다 (지운 것이 있었으면 true)
+  function stripMeetingAgenda(st) {
+    let removed = false;
+    (st && Array.isArray(st.meetings) ? st.meetings : []).forEach(m => {
+      if (m && typeof m === 'object' && Object.prototype.hasOwnProperty.call(m, 'agenda')) { delete m.agenda; removed = true; }
+    });
+    return removed;
+  }
+
   function seed() {
     state.tasks = []; // v1.2.7: 기본 샘플 할 일 없음 — 빈 목록으로 시작
     state.prayers = []; // v1.2.72: 기본 샘플 기도제목 없음 — 빈 목록으로 시작
@@ -162,7 +171,7 @@ const Store = (() => {
     loadSyncMeta();
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) { state = merge(blank(), JSON.parse(raw)); normalizeSermons(state); migrated = cleanOldSampleTasks(); if (cleanOldSamplePrayers()) migrated = true; if (cleanOldSampleMandals()) migrated = true; if (migrateRoutineNames(state)) migrated = true; }
+      if (raw) { state = merge(blank(), JSON.parse(raw)); normalizeSermons(state); migrated = cleanOldSampleTasks(); if (cleanOldSamplePrayers()) migrated = true; if (cleanOldSampleMandals()) migrated = true; if (stripMeetingAgenda(state)) migrated = true; if (migrateRoutineNames(state)) migrated = true; }
       else { seed(); save(true, { quiet: true }); }
     } catch (e) { console.warn('불러오기 실패', e); }
     if (!BG_THEMES[state.settings.bg]) state.settings.bg = '아이보리';
@@ -235,6 +244,7 @@ const Store = (() => {
     try {
       state = merge(blank(), JSON.parse(JSON.stringify(obj || {})));
       normalizeSermons(state);
+      stripMeetingAgenda(state); // v1.2.79: 동기화 자료에 남은 agenda(안건) 필드 삭제
       migrateRoutineNames(state);
       if (!BG_THEMES[state.settings.bg]) state.settings.bg = '아이보리';
       if (state.settings.font !== 'system' && state.settings.font !== 'pencil') state.settings.font = 'serif'; // v1.2.21: 'pencil' 허용
@@ -290,7 +300,7 @@ const Store = (() => {
     get s() { return state; }, KEY, SYNC_KEY,
     load, save, change, onChange,
     tasksOn, eventsOn, sermonsOn, dreamsOn, record, routine, routinePeek, nextOrder, addTask, newMandal, seed,
-    replaceAll(obj) { state = merge(blank(), obj); normalizeSermons(state); migrateRoutineNames(state); if (state.settings.font !== 'system' && state.settings.font !== 'pencil') state.settings.font = 'serif'; /* v1.2.21: 'pencil' 허용 */ if (typeof BTN_COLORS === 'undefined' || !BTN_COLORS[state.settings.btnColor]) state.settings.btnColor = 'navy'; if (typeof state.settings.showBuiltinGoogle !== 'boolean') state.settings.showBuiltinGoogle = true; normalizeFontScale(state); /* v1.2.31: 글씨 크기 (백업에 없으면 보통 100) */ save(true); listeners.forEach(l => l()); },
+    replaceAll(obj) { state = merge(blank(), obj); normalizeSermons(state); stripMeetingAgenda(state); migrateRoutineNames(state); if (state.settings.font !== 'system' && state.settings.font !== 'pencil') state.settings.font = 'serif'; /* v1.2.21: 'pencil' 허용 */ if (typeof BTN_COLORS === 'undefined' || !BTN_COLORS[state.settings.btnColor]) state.settings.btnColor = 'navy'; if (typeof state.settings.showBuiltinGoogle !== 'boolean') state.settings.showBuiltinGoogle = true; normalizeFontScale(state); /* v1.2.31: 글씨 크기 (백업에 없으면 보통 100) */ save(true); listeners.forEach(l => l()); },
     migrateRoutineNames,
     applyRemote, userRecordCount, getSyncMeta, beginPush, markSynced
   };
