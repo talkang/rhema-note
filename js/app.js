@@ -6,7 +6,7 @@ window.__appErrors = [];
 window.addEventListener('error', (e) => { window.__appErrors.push(String(e.message || e.error)); console.error(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { window.__appErrors.push('rejection: ' + String(e.reason)); });
 
-const APP_VERSION = '1.2.82';
+const APP_VERSION = '1.2.83';
 
 const App = {
   tab: 'today',
@@ -305,6 +305,9 @@ const BackExit = {
     // 우선순위 드롭다운(A·B·C) — 모달 안에 있어도 가장 위에 떠 있는 팝오버
     const dd = document.querySelector('.pri-dd.open');
     if (dd) { if (typeof PriDrop !== 'undefined') PriDrop.close(dd); else dd.classList.remove('open'); return true; }
+    // v1.2.83: 이미지 크게 보기(라이트박스) — 모달 위에 떠 있으면 먼저 닫는다
+    const lbx = document.querySelector('.img-lightbox');
+    if (lbx) { if (typeof lbx._rnClose === 'function') lbx._rnClose(); else lbx.remove(); return true; }
     // 모달 · 동작 시트 (겹쳐 있으면 맨 위의 것부터 — 토라포션 본문 읽기 창도 UI.modal)
     const backs = document.querySelectorAll('#modalRoot > .modal-back');
     if (backs.length) {
@@ -323,7 +326,7 @@ const BackExit = {
     const back = document.createElement('div');
     back.className = 'modal-back exit-back';
     back.innerHTML = `<div class="exit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
-      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.82'}" alt=""></div>
+      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.83'}" alt=""></div>
       <h3 class="exit-title" id="exitTitle">레마 노트를 종료할까요?</h3>
       <p class="exit-desc" id="exitDesc">적어 둔 기록과 체크는 이 기기에 그대로 저장되어 있어요.<br>다음에 다시 열면 이어서 쓸 수 있어요.</p>
       <div class="exit-actions">

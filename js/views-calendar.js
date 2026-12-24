@@ -240,6 +240,7 @@ const CalendarView = {
       else if (a === 'ev-open') handleEventOpen(el.dataset.id);
       else if (a === 't-toggle') { const t = TaskUI.byId(el.closest('.task').dataset.id); t && TaskUI.toggle(t); }
       else if (a === 't-edit') { const t = TaskUI.byId(el.closest('.task').dataset.id); t && TaskUI.edit(t); }
+      else if (a === 't-img') { const t = TaskUI.byId(el.closest('.task').dataset.id); t && ImageUI.openLightbox(t.images, t.images && t.images[0]); } // v1.2.83: 할 일 첨부 이미지 크게 보기
       else if (a === 't-menu') { const t = TaskUI.byId(el.closest('.task').dataset.id); t && TaskUI.menu(t); }
       else if (a === 't-del') { const t = TaskUI.byId(el.closest('.task').dataset.id); t && TaskUI.remove(t); }
       else if (a === 'cal-t-add') this.addTask(root);

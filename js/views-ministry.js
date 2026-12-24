@@ -233,17 +233,19 @@ const MeetingsView = {
   },
   linkedTask(d) { return d.taskId ? Store.s.tasks.find(x => x.id === d.taskId) : null; },
 
-  blankDraft() { return { id: uid(), date: D.today(), time: '', title: '', attendees: '', minutes: '', decisions: [] }; },
+  blankDraft() { return { id: uid(), date: D.today(), time: '', title: '', attendees: '', minutes: '', decisions: [], images: [] }; }, // v1.2.83: 이미지 첨부
   draftNow() {
     if (!this.draft) this.draft = this.blankDraft();
     if (!this.draft.date) this.draft.date = D.today();
+    if (!Array.isArray(this.draft.images)) this.draft.images = []; // v1.2.83: 이미지 첨부
     return this.draft;
   },
   // 아무것도 안 적은 빈 초안이면 날짜를 오늘로 맞춘다 (날이 바뀌었을 때 대비)
   ensureDraft() {
     if (!this.draft) { this.draft = this.blankDraft(); return this.draft; }
     const d = this.draft;
-    const empty = !d.title && !d.attendees && !d.minutes && !(d.decisions || []).length;
+    if (!Array.isArray(d.images)) d.images = [];
+    const empty = !d.title && !d.attendees && !d.minutes && !(d.decisions || []).length && !d.images.length;
     if (empty) d.date = D.today();
     if (!d.date) d.date = D.today();
     return d;
@@ -251,7 +253,7 @@ const MeetingsView = {
   isDraft(m) { return !!m && m === this.draft; },
   find(id) { return (Store.s.meetings || []).find(x => x.id === id) || null; },
   draftHasContent(d) {
-    return [d.title, d.attendees, d.minutes].some(v => String(v || '').trim()) || (d.decisions || []).some(x => String(x.text || '').trim());
+    return [d.title, d.attendees, d.minutes].some(v => String(v || '').trim()) || (d.decisions || []).some(x => String(x.text || '').trim()) || (d.images || []).length > 0;
   },
 
   // 최신순: 날짜 내림차순 · 같은 날은 시간 내림차순 · 그래도 같으면 나중에 만든 것부터
@@ -276,6 +278,7 @@ const MeetingsView = {
     return `<button type="button" class="meeting-row ${x.id === this.sel ? 'sel' : ''}" data-act="m-pick" data-id="${esc(x.id)}" title="${esc(tip)}" aria-label="${esc(tip)}">
       <span class="m-date">${x.date ? esc(D.short(x.date)) : '—'}</span>
       <b class="m-name">${esc(title)}</b>
+      ${(x.images && x.images.length) ? `<span class="m-img-ic" aria-hidden="true" title="사진 ${x.images.length}장">${PHOTO_SVG}</span>` : ''}
       ${left ? `<span class="pill gold">남음 ${left}</span>` : (decs.length ? '<span class="pill">완료</span>' : '')}
     </button>`;
   },
@@ -330,11 +333,18 @@ const MeetingsView = {
     if (a === 'm-del' && m) {
       if (isDraft) {
         if (!this.draftHasContent(m)) return;
-        if (await UI.confirm('적고 있던 새 회의 내용을 비울까요?', '비우기')) { this.draft = this.blankDraft(); App.refresh(true); }
+        if (await UI.confirm('적고 있던 새 회의 내용을 비울까요?', '비우기')) {
+          if (m.images && m.images.length) ImageStore.delMany(m.images); // v1.2.83: 초안에 붙인 이미지 정리
+          ImageUI.unbind('meeting:' + m.id);
+          this.draft = this.blankDraft(); App.refresh(true);
+        }
         return;
       }
       if (await UI.confirm(`“${esc(m.title || '이름 없는 회의')}”을(를) 지울까요?`, '지우기')) {
+        const imgs = (m.images || []).slice();
         Store.change(st => { st.meetings = st.meetings.filter(x => x !== m); });
+        if (imgs.length) ImageStore.delMany(imgs); // v1.2.83: 회의에 붙은 이미지 정리
+        ImageUI.unbind('meeting:' + m.id);
         this.sel = null; App.refresh(true);
       }
       return;
@@ -372,6 +382,12 @@ const MeetingsView = {
 
   // 글자 입력은 화면을 다시 그리지 않고 바로 저장 (새 회의 초안은 저장소를 건드리지 않고 초안에만 담는다)
   bindEditor(root, m, isDraft) {
+    // v1.2.83: 회의 편집 이미지 첨부 — 저장된 회의는 바로 저장(Store.save), 새 회의 초안은 메모리에만 담는다
+    if (!Array.isArray(m.images)) m.images = [];
+    ImageUI.bind('meeting:' + m.id, m.images, {
+      del: (id) => { const i = m.images.indexOf(id); if (i >= 0) m.images.splice(i, 1); ImageStore.del(id); },
+      changed: () => { if (!isDraft) Store.save(); }
+    });
     root.addEventListener('input', (e) => {
       const f = e.target.dataset.f;
       if (f) { m[f] = e.target.value; if (!isDraft) Store.save(); return; }
@@ -403,7 +419,8 @@ const MeetingsView = {
     const decisions = (d.decisions || []).filter(x => String(x.text || '').trim()).map(x => ({
       id: x.id || uid(), text: String(x.text || '').trim(), due: x.due || '', done: !!x.done, taskId: x.taskId || null
     }));
-    const hasContent = [d.title, d.attendees, d.minutes].some(v => String(v || '').trim()) || decisions.length > 0;
+    const images = Array.isArray(d.images) ? d.images.slice() : [];
+    const hasContent = [d.title, d.attendees, d.minutes].some(v => String(v || '').trim()) || decisions.length > 0 || images.length > 0;
     if (!hasContent) {
       UI.toast('회의 내용을 적어 주세요');
       const t = $('.meeting-editor .m-title'); if (t) t.focus();
@@ -412,7 +429,7 @@ const MeetingsView = {
     const m = {
       id: d.id || uid(), date: d.date || D.today(), time: d.time || '',
       title: String(d.title || '').trim(), attendees: String(d.attendees || '').trim(), minutes: String(d.minutes || '').trim(),
-      decisions, createdAt: Date.now()
+      decisions, images, createdAt: Date.now()
     };
     this.draft = null;
     this.q = '';
@@ -426,6 +443,7 @@ const MeetingsView = {
 
   // v1.2.82: 빠른 입력 '회의' — 회의 탭의 '새 회의'로 바로 (초안을 새로 시작)
   openNew() {
+    if (this.draft && this.draft.images && this.draft.images.length) ImageStore.delMany(this.draft.images); // v1.2.83: 버리게 되는 초안 이미지 정리
     App.meetingSeg = 'new';
     this.sel = null;
     this.draft = this.blankDraft();
@@ -440,6 +458,7 @@ const MeetingsView = {
 
   editorHTML(m, opts) {
     const isNew = !!(opts && opts.isNew);
+    if (!Array.isArray(m.images)) m.images = [];
     const decs = m.decisions || [];
     return `<section class="section card meeting-editor ${isNew ? 'new-meeting' : ''}">
       ${isNew
@@ -456,6 +475,8 @@ const MeetingsView = {
       <textarea class="m-attendees" data-f="attendees" rows="2" placeholder="예: 담임목사, 김장로, 이장로 (5명 중 4명)">${esc(m.attendees || '')}</textarea>
       <label class="f">회의 내용</label>
       <textarea data-f="minutes" rows="4" placeholder="나눈 이야기를 적어 두세요">${esc(m.minutes || '')}</textarea>
+      <label class="f">이미지</label>
+      ${ImageUI.stripHtml(m.images, 'meeting:' + m.id)}
 
       <div class="section-head" style="margin-top:14px"><h3>결정사항</h3><span class="hint">기한을 정해 ‘할 일로’</span><span class="spacer"></span><span class="pill ${decs.some(d => !this.decDone(d)) ? 'gold' : ''}">남음 ${decs.filter(d => !this.decDone(d)).length}</span></div>
       <div class="dec-list">
@@ -716,16 +737,17 @@ function dreamItemHTML(d) {
 
 const DreamView = {
   draft: null,
-  blankDraft() { return { date: D.today(), title: '', content: '', note: '' }; },
+  blankDraft() { return { date: D.today(), title: '', content: '', note: '', images: [] }; }, // v1.2.83: 이미지 첨부
   draftNow() {
     if (!this.draft) this.draft = this.blankDraft();
     if (!this.draft.date) this.draft.date = D.today();
+    if (!Array.isArray(this.draft.images)) this.draft.images = []; // v1.2.83: 이미지 첨부
     return this.draft;
   },
   // 아직 아무것도 안 적은 빈 초안이면 날짜를 오늘로 맞춘다 (날이 바뀌었을 때 대비)
   prepareToday() {
     if (!this.draft) { this.draft = this.blankDraft(); return; }
-    if (!this.draft.title && !this.draft.content && !this.draft.note) this.draft.date = D.today();
+    if (!this.draft.title && !this.draft.content && !this.draft.note && !(this.draft.images || []).length) this.draft.date = D.today();
     if (!this.draft.date) this.draft.date = D.today();
   },
   sorted() {
@@ -744,12 +766,15 @@ const DreamView = {
         <div class="sv-label">꿈 내용</div>
         <div class="sv-content">${x.content ? esc(x.content) : '<span class="muted">기록된 꿈 내용이 없습니다.</span>'}</div>
         ${x.note ? `<div class="sv-apply-label">메모 · 묵상</div><div class="sv-apply">${esc(x.note)}</div>` : ''}
+        ${(x.images && x.images.length) ? `<div class="sv-label">사진</div><div class="di-imgs">${ImageUI.galleryHtml(x.images, 'dream:' + x.id)}</div>` : ''}
       </div>`,
       actions: [
         { label: '삭제', cls: 'danger', onClick: async () => {
             const ok = await UI.confirm(`이 꿈 기록을 지울까요?<br><b>${esc(x.title || D.short(x.date) + ' 꿈')}</b>`, '삭제');
             if (!ok) return false;
+            const imgs = (x.images || []).slice();
             Store.change(s => { s.dreams = (s.dreams || []).filter(d => d.id !== x.id); });
+            if (imgs.length) ImageStore.delMany(imgs); // v1.2.83: 꿈에 붙은 이미지 정리
             UI.toast('꿈 기록을 지웠습니다');
         } },
         { label: '닫기' },
@@ -778,6 +803,10 @@ const DreamView = {
     const dr = this.draftNow();
     const list = this.sorted();
     const today = D.today();
+    // v1.2.83: 꿈 기록 초안 이미지 첨부 — 지우면 IndexedDB에서도 정리
+    ImageUI.bind('dream-draft', dr.images, {
+      del: (id) => { const i = dr.images.indexOf(id); if (i >= 0) dr.images.splice(i, 1); ImageStore.del(id); }
+    });
 
     root.innerHTML = `<div class="dream-page">
       <section class="section card dream-entry">
@@ -793,6 +822,8 @@ const DreamView = {
         <textarea id="dreamContent" rows="4" placeholder="꿈에서 본 것, 들은 것, 느낀 것을 적어 보세요…">${esc(dr.content || '')}</textarea>
         <label class="f" for="dreamNote">메모 · 묵상 <span class="muted">(선택)</span></label>
         <input type="text" id="dreamNote" value="${esc(dr.note || '')}" placeholder="나중에 덧붙일 메모 (선택)" autocomplete="off">
+        <label class="f">이미지</label>
+        ${ImageUI.stripHtml(dr.images, 'dream-draft')}
         <div class="dream-actions">
           <span class="small muted">Ctrl/⌘+Enter 로도 저장</span><span class="spacer"></span>
           <button type="button" class="btn dark sm" data-act="dr-save">꿈 기록 저장</button>
@@ -811,6 +842,7 @@ const DreamView = {
               <button type="button" class="icon-btn danger" data-act="dr-del" aria-label="꿈 기록 지우기">🗑</button>
             </div>
             <div class="di-content">${esc(x.content || '')}</div>
+            ${(x.images && x.images.length) ? `<div class="di-imgs">${ImageUI.galleryHtml(x.images, 'dream:' + x.id)}</div>` : ''}
             ${x.note ? `<div class="di-note">📝 ${esc(x.note)}</div>` : ''}
           </div>`).join('') || '<div class="empty small">아직 적어 둔 꿈이 없습니다. 위에서 오늘 꿈을 적어 보세요.</div>'}
         </div>
@@ -833,8 +865,11 @@ const DreamView = {
       else if (a === 'dr-edit') { const x = (Store.s.dreams || []).find(d => d.id === el.closest('[data-id]').dataset.id); x && this.edit(x); }
       else if (a === 'dr-del') {
         const x = (Store.s.dreams || []).find(d => d.id === el.closest('[data-id]').dataset.id); if (!x) return;
-        if (await UI.confirm(`“${esc(x.title || D.short(x.date) + ' 꿈')}” 기록을 지울까요?`, '지우기'))
+        if (await UI.confirm(`“${esc(x.title || D.short(x.date) + ' 꿈')}” 기록을 지울까요?`, '지우기')) {
+          const imgs = (x.images || []).slice();
           Store.change(s => { s.dreams = s.dreams.filter(d => d.id !== x.id); });
+          if (imgs.length) ImageStore.delMany(imgs); // v1.2.83: 꿈에 붙은 이미지 정리
+        }
       }
     });
   },
@@ -846,17 +881,32 @@ const DreamView = {
     const title = ((titleEl ? titleEl.value : dr.title) || '').trim();
     const content = ((contentEl ? contentEl.value : dr.content) || '').trim();
     const note = ((noteEl ? noteEl.value : dr.note) || '').trim();
-    if (!content && !title) { UI.toast('꿈 내용을 적어 주세요'); contentEl && contentEl.focus(); return; }
+    const images = Array.isArray(dr.images) ? dr.images.slice() : [];
+    if (!content && !title && !images.length) { UI.toast('꿈 내용을 적어 주세요'); contentEl && contentEl.focus(); return; }
     this.draft = this.blankDraft();
     Store.change(s => {
       if (!Array.isArray(s.dreams)) s.dreams = [];
-      s.dreams.push({ id: uid(), date, title, content, note, createdAt: Date.now() });
+      s.dreams.push({ id: uid(), date, title, content, note, images, createdAt: Date.now() });
     });
     UI.toast('꿈 기록을 저장했습니다');
     setTimeout(() => { const n = $('#dreamContent'); if (n) n.focus(); }, 60);
   },
 
+  // v1.2.83: 꿈 기록 고치기 창에 이미지 첨부 — 할 일 고치기 창과 같은 방식(저장할 때 반영 · 취소하면 새 이미지 정리)
   edit(x) {
+    const imgKey = 'dream-edit:' + x.id;
+    const ids = Array.isArray(x.images) ? x.images.slice() : [];
+    const removed = [], added = [];
+    let saved = false;
+    ImageUI.bind(imgKey, ids, {
+      added: (id) => added.push(id),
+      del: (id) => {
+        const i = ids.indexOf(id); if (i >= 0) ids.splice(i, 1);
+        if (added.includes(id)) { added.splice(added.indexOf(id), 1); ImageStore.del(id); }
+        else if (Array.isArray(x.images) && x.images.includes(id)) { if (!removed.includes(id)) removed.push(id); }
+        else ImageStore.del(id);
+      }
+    });
     UI.modal({
       title: '꿈 기록 고치기',
       body: UI.form([
@@ -864,14 +914,27 @@ const DreamView = {
         { key: 'title', label: '제목 · 키워드 (선택)', value: x.title || '', ph: '예: 하늘의 문' },
         { key: 'content', label: '꿈 내용', type: 'textarea', rows: 5, value: x.content || '' },
         { key: 'note', label: '메모 · 묵상 (선택)', value: x.note || '', ph: '나중에 덧붙일 메모 (선택)' }
-      ]),
+      ]) + `<label class="f">이미지</label>${ImageUI.stripHtml(ids, imgKey)}`,
+      onClose: () => {
+        if (!saved && added.length) ImageStore.delMany(added);
+        ImageUI.unbind(imgKey);
+      },
       actions: [
-        { label: '지우기', cls: 'danger', onClick: async () => { if (await UI.confirm('이 꿈 기록을 지울까요?', '지우기')) Store.change(s => { s.dreams = s.dreams.filter(d => d.id !== x.id); }); } },
+        { label: '지우기', cls: 'danger', onClick: async () => {
+            if (await UI.confirm('이 꿈 기록을 지울까요?', '지우기')) {
+              const imgs = [...(x.images || []), ...added].slice();
+              Store.change(s => { s.dreams = s.dreams.filter(d => d.id !== x.id); });
+              if (imgs.length) ImageStore.delMany(imgs);
+              saved = true;
+            }
+        } },
         { label: '취소' },
         { label: '저장', cls: 'dark', onClick: (el) => {
           const f = UI.readForm(el);
-          if (!f.content && !f.title) { UI.toast('꿈 내용을 적어 주세요'); return false; }
-          Store.change(() => { x.date = f.date || x.date || D.today(); x.title = f.title; x.content = f.content; x.note = f.note; });
+          if (!f.content && !f.title && !ids.length) { UI.toast('꿈 내용을 적어 주세요'); return false; }
+          Store.change(() => { x.date = f.date || x.date || D.today(); x.title = f.title; x.content = f.content; x.note = f.note; x.images = ids; });
+          saved = true;
+          if (removed.length) ImageStore.delMany(removed);
         } }
       ]
     });
