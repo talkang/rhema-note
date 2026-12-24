@@ -218,7 +218,7 @@ textarea { width: 100%; resize: vertical; line-height: 1.65; }
 /* v1.2.11: 탭바는 하단 내비게이션 바(safe-area-inset-bottom) 위에만 놓는다. 예전엔 탭바가 화면 맨 아래까지
    종이색으로 닿아(안쪽 padding-bottom 포함) 시스템 내비게이션 바/작업 표시줄이 종이색을 비춰 황토색으로 보였다.
    이제 탭바 아래 띠는 html/body의 검정(#000)이 그대로 보인다.
-   v1.2.29: 오늘·달력·설교·기도·꿈·계획·더보기 7개 탭 — 360px에서도 한 줄에 깔끔히 들어가도록 7열로 나눈다. */
+   v1.2.29: 오늘·달력·설교·기도·꿈·회의·더보기 7개 탭 — 360px에서도 한 줄에 깔끔히 들어가도록 7열로 나눈다. */
 .tabbar { position: fixed; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 40; width: 100%; max-width: 540px; margin: 0 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: var(--tab-h); background: color-mix(in srgb, var(--paper) 94%, transparent); border-top: 1px solid var(--line); backdrop-filter: blur(8px); }
 /* v1.2.19: 하단 탭 아이콘·글씨 — 비활성 탭도 모두 진한 색(var(--ink))으로 통일하고, 선택된 탭(.on)은 주요 버튼 색(#011337 / 다크 #f4e842) + 굵은 글씨 + 굵은 선으로 구분 */
 .tab-btn { border: 0; background: transparent; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: calc(10.5px * var(--font-scale, 1)); line-height: 1.35; letter-spacing: -.02em; white-space: nowrap; color: var(--ink); padding: 5px 0 3px; font-weight: 500; overflow: hidden; }
@@ -938,11 +938,11 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .ans-sheet .f span { font-weight: 400; }
 .ans-sheet input[type=date], .ans-sheet textarea { width: 100%; }
 
-/* ── 계획: 회의록 ── */
-/* v1.2.13: 회의록 탭 — 카드·찾기 입력창·목록 항목·편집 입력창·결의 카드/추가 칸의 테두리 선을 없애 종이 노트처럼 */
+/* ── 회의: 회의록 ── */
+/* v1.2.13: 회의록 탭 — 카드·찾기 입력창·목록 항목·편집 입력창·결정 카드/추가 칸의 테두리 선을 없애 종이 노트처럼 */
 .meeting-page { display: flex; flex-direction: column; gap: 10px; }
 .meeting-page .card { border: 0; }
-/* v1.2.54: 회의록 입력칸(찾기 #mq·날짜·제목·참석·안건·회의 내용·결의 사항) — 평소에도 하이라이트(--sky-soft) 상시 유지 */
+/* v1.2.54: 회의록 입력칸(찾기 #mq·날짜·제목·참석·회의 내용·결정) — 평소에도 하이라이트(--sky-soft) 상시 유지 */
 .meeting-page input[type=text], .meeting-page input[type=date], .meeting-page select, .meeting-page textarea { border: 0; background: var(--sky-soft); box-shadow: none; outline: none; }
 .meeting-page input[type=text]:focus, .meeting-page input[type=date]:focus, .meeting-page select:focus, .meeting-page textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft-active); }
 .meeting-page .sel-btn { border: 0; background: var(--sky-soft); box-shadow: none; outline: none; }
@@ -961,6 +961,7 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .meeting-row .small { margin-top: 2px; }
 .m-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .m-title { width: 100%; font-family: var(--title-font); font-size: calc(18px * var(--font-scale, 1)); font-weight: 700; margin: 8px 0 2px; padding: 6px 2px; border: 0; border-bottom: 2px solid var(--line); border-radius: 0; background: transparent; }
+.m-attendees { width: 100%; min-height: 62px; } /* v1.2.77: 참석자 칸 — 전체 폭 2줄 textarea로 길게 (이름이 길어도 줄바꿈되어 다 보이게) */
 .m-title:focus { box-shadow: none; border-bottom-color: var(--btn-soft-accent); }
 .meeting-editor label.f { margin-top: 10px; }
 .dec-list { display: flex; flex-direction: column; gap: 8px; }
@@ -1013,7 +1014,7 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .di-note { margin-top: 6px; padding: 6px 9px; border-left: 3px solid var(--B); background: color-mix(in srgb, var(--B) 9%, transparent); border-radius: 0 4px 4px 0; font-size: calc(12.5px * var(--font-scale, 1)); color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .dream-page .di-note { border-left: 0; border-radius: 4px; }
 
-/* ── 계획: 만다라트 ── */
+/* ── 회의: 만다라트 ── */
 .mandal-card .section-head .sel-dd { max-width: 120px; min-width: 0; }
 .mandal-card .section-head .sel-dd .sel-btn { padding: 5px 6px; font-size: calc(12px * var(--font-scale, 1)); }
 .mini-title { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 8px; margin: 8px 0 5px; flex-wrap: wrap; }
@@ -1482,11 +1483,11 @@ input.grat-search:focus { background: var(--sky-soft-active); }
   .dream-page .di-title { font-size: calc(15px * var(--font-scale, 1)); }
   .dream-page .di-content { font-size: calc(14px * var(--font-scale, 1)); }
 
-  /* 계획 → 회의록: 회의록 목록 | 편집기 2단 */
+  /* 회의 → 회의록: 회의록 목록 | 편집기 2단 */
   .meeting-page { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 20px; align-items: start; }
   .meeting-page .card { padding: 16px 18px; }
 
-  /* 계획 → 만다라트: 넉넉한 최대 읽기 폭으로 가운데 정렬 */
+  /* 회의 → 만다라트: 넉넉한 최대 읽기 폭으로 가운데 정렬 */
   .mandal-card { padding: 16px 18px; }
   .mandal-card > .mmap-wrap { max-width: 520px; margin-left: auto; margin-right: auto; }
   .mandal-card > .zoom-head, .mandal-card > .zoom-grid, .mandal-card > .ma, .mandal-card > .ma-hint { max-width: 760px; margin-left: auto; margin-right: auto; }

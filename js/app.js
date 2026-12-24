@@ -6,7 +6,7 @@ window.__appErrors = [];
 window.addEventListener('error', (e) => { window.__appErrors.push(String(e.message || e.error)); console.error(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { window.__appErrors.push('rejection: ' + String(e.reason)); });
 
-const APP_VERSION = '1.2.75';
+const APP_VERSION = '1.2.77';
 
 const App = {
   tab: 'today',
@@ -24,7 +24,7 @@ const App = {
     ['sermon', '설교', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.8C10.2 5.4 7.8 4.8 4.8 4.8v12.4c3 0 5.4.6 7.2 2 1.8-1.4 4.2-2 7.2-2V4.8c-3 0-5.4.6-7.2 2Z"/><path d="M12 6.8v12.4"/><path d="M7.4 8.9c1.1 0 2.2.2 3.1.6M13.5 9.5c.9-.4 2-.6 3.1-.6"/></svg>'],
     ['prayer', '기도', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v17"/><path d="M6.5 9h11"/></svg>'], // v1.2.15: 하트+십자가 → 십자가 선 아이콘
     ['dreams', '꿈', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 18.8h9.9a3.7 3.7 0 0 0 .5-7.37 5.2 5.2 0 0 0-9.95-1.55A4.3 4.3 0 0 0 7.4 18.8z"/><path d="M19.2 2.0 20.0 3.7 21.9 3.9 20.5 5.2 20.8 7.1 19.2 6.2 17.6 7.1 17.9 5.2 16.5 3.9 18.4 3.7 Z"/></svg>'],
-    ['ministry', '계획', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5"/></svg>'],
+    ['ministry', '회의', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5"/></svg>'], // v1.2.77: '계획' → '회의' (내부 키 'ministry' 유지)
     ['more', '더보기', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>']
   ],
 
@@ -45,7 +45,7 @@ const App = {
   // v1.2.42: 상단 중앙 오늘 버튼 — 탭 성격에 맞게 이동
   //  - 달력 탭: 달력 탭을 유지한 채 오늘 날짜 선택 + 오늘이 속한 주/월로 이동
   //  - 오늘 탭: 오늘 날짜로 이동(이미 오늘이면 맨 위로 스크롤)
-  //  - 설교·기도·꿈·계획·더보기: 1번째 화면(오늘 탭 · 오늘 날짜)으로 이동
+  //  - 설교·기도·꿈·회의·더보기: 1번째 화면(오늘 탭 · 오늘 날짜)으로 이동
   goToday() {
     // v1.2.49: '오늘' 버튼을 누르면 토라포션에서 수동으로 넘긴 주차를 기본 주차로 되돌린다
     if (typeof Torah !== 'undefined' && Torah.resetView) Torah.resetView();
@@ -56,7 +56,7 @@ const App = {
 
   // v1.2.64: 상단 오늘 버튼 양옆 화살표(‹ ›) — 보이는 날짜를 하루 앞/뒤로
   //  - 오늘 탭: 그 날짜의 오늘 화면으로 · 달력 탭: 선택 날짜를 하루 옮기고 주/월도 따라 이동
-  //  - 날짜가 없는 다른 탭(설교·기도·꿈·계획·더보기): 상단에 보이던 오늘 날짜 기준으로 하루 옮겨 오늘 화면에 보여 준다
+  //  - 날짜가 없는 다른 탭(설교·기도·꿈·회의·더보기): 상단에 보이던 오늘 날짜 기준으로 하루 옮겨 오늘 화면에 보여 준다
   stepDay(delta) {
     if (typeof Torah !== 'undefined' && Torah.resetView) Torah.resetView();
     if (this.tab === 'calendar') { this.go('calendar', D.add(this.calSel || D.today(), delta)); return; }
@@ -236,7 +236,7 @@ const QuickInput = {
     // 중보기도: 새 기도제목 모달의 분류를 '중보'로 미리 골라 둔다
     const qPrev = $('#qiPrevail', m.el);
     if (qPrev) qPrev.addEventListener('click', () => { m.close(); PrayerView.edit(null, { category: PREVAIL_CAT }); });
-    // 회의: 계획 → 회의록의 새 회의록 작성으로 바로
+    // 회의: 회의 탭 → 회의록의 새 회의록 작성으로 바로
     const qMeet = $('#qiMeeting', m.el);
     if (qMeet) qMeet.addEventListener('click', () => {
       m.close();
@@ -303,7 +303,7 @@ const BackExit = {
     this.openConfirm();
   },
   closeTopOverlay() {
-    // 공용 커스텀 드롭다운(분류·수입지출 구분·회의 종류·만다라트 등 — v1.2.51) — 모달 안에 있어도 가장 위에 떠 있는 팝오버
+    // 공용 커스텀 드롭다운(분류·수입지출 구분·만다라트 등 — v1.2.51) — 모달 안에 있어도 가장 위에 떠 있는 팝오버
     const sdd = document.querySelector('.sel-dd.open');
     if (sdd) { if (typeof SelectDrop !== 'undefined') SelectDrop.close(sdd); else sdd.classList.remove('open'); return true; }
     // 우선순위 드롭다운(A·B·C) — 모달 안에 있어도 가장 위에 떠 있는 팝오버
@@ -327,7 +327,7 @@ const BackExit = {
     const back = document.createElement('div');
     back.className = 'modal-back exit-back';
     back.innerHTML = `<div class="exit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
-      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.75'}" alt=""></div>
+      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.77'}" alt=""></div>
       <h3 class="exit-title" id="exitTitle">레마 노트를 종료할까요?</h3>
       <p class="exit-desc" id="exitDesc">적어 둔 기록과 체크는 이 기기에 그대로 저장되어 있어요.<br>다음에 다시 열면 이어서 쓸 수 있어요.</p>
       <div class="exit-actions">

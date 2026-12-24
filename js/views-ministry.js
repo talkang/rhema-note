@@ -1,4 +1,4 @@
-// 레마 노트 (모바일) - 기도 탭 · 꿈 탭 · 계획(회의록 · 만다라트) 탭
+// 레마 노트 (모바일) - 기도 탭 · 꿈 탭 · 회의(회의록 · 만다라트) 탭
 'use strict';
 
 // v1.2.65: '중보' 분류 추가 — 빠른 입력 '중보기도'는 새 기도제목 모달을 이 분류로 열고, 기도 탭 추가 줄에서도 고를 수 있다
@@ -217,7 +217,7 @@ const PrayerView = {
 };
 
 // ── 회의록 ──
-const MEETING_KINDS = ['당회', '제직회', '공동의회', '교역자 회의', '부서 회의', '노회·총회', '기타'];
+// v1.2.77: '계획' 탭 → '회의' 탭 · 회의 종류 드롭다운과 '안건' 입력칸 삭제 · '결의 사항' → '결정' (기존 저장 데이터의 kind·agenda는 그대로 보존)
 
 const MeetingsView = {
   sel: null, q: '',
@@ -233,12 +233,12 @@ const MeetingsView = {
     let list = [...all].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     if (this.q) {
       const q = this.q.toLowerCase();
-      list = list.filter(m => [m.title, m.kind, m.attendees, m.agenda, m.minutes, ...(m.decisions || []).map(d => d.text + ' ' + (d.who || ''))].join(' ').toLowerCase().includes(q));
+      list = list.filter(m => [m.title, m.attendees, m.minutes, ...(m.decisions || []).map(d => d.text + ' ' + (d.who || ''))].join(' ').toLowerCase().includes(q));
     }
     return list.map(x => {
       const left = (x.decisions || []).filter(d => !this.decDone(d)).length;
       return `<button type="button" class="meeting-row ${x.id === this.sel ? 'sel' : ''}" data-act="m-pick" data-id="${x.id}">
-        <span class="grow"><b>${esc(x.title || x.kind)}</b><span class="small muted block">${D.short(x.date)} ${(x.date || '').slice(0, 4)} · ${esc(x.kind)} · 결의 ${(x.decisions || []).length}</span></span>
+        <span class="grow"><b>${esc(x.title || '이름 없는 회의')}</b><span class="small muted block">${D.short(x.date)} ${(x.date || '').slice(0, 4)} · 결정 ${(x.decisions || []).length}</span></span>
         ${left ? `<span class="pill gold">남음 ${left}</span>` : ((x.decisions || []).length ? '<span class="pill">완료</span>' : '')}
       </button>`;
     }).join('') || '<div class="empty small">회의록이 없습니다. 새 회의로 시작하세요.</div>';
@@ -252,11 +252,11 @@ const MeetingsView = {
     root.innerHTML = `
       <div class="meeting-page">
       <section class="section card">
-        <div class="section-head"><h3>회의록</h3><span class="hint">모두 ${all.length}회 · 남은 결의 ${openN}건</span><span class="spacer"></span><button type="button" class="btn sm dark" data-act="m-new">새 회의</button></div>
-        <input type="text" id="mq" placeholder="회의·안건·결의 찾기" value="${esc(this.q)}" autocomplete="off">
+        <div class="section-head"><h3>회의록</h3><span class="hint">모두 ${all.length}회 · 남은 결정 ${openN}건</span><span class="spacer"></span><button type="button" class="btn sm dark" data-act="m-new">새 회의</button></div>
+        <input type="text" id="mq" placeholder="회의·결정 찾기" value="${esc(this.q)}" autocomplete="off">
         <div class="meeting-list" id="mList">${this.listHTML()}</div>
       </section>
-      ${m ? this.editorHTML(m) : '<div class="section card empty-card"><div class="empty small">회의를 고르거나 <b>새 회의</b>를 누르세요.<br>안건과 회의 내용을 적고, <b>결의 사항</b>마다 담당자와 기한을 정해 <b>할 일로</b> 보내면 그날 할 일이 되고, 그 할 일을 끝내면 결의도 끝난 것으로 표시됩니다.</div></div>'}
+      ${m ? this.editorHTML(m) : '<div class="section card empty-card"><div class="empty small">회의를 고르거나 <b>새 회의</b>를 누르세요.<br>회의 내용을 적고, <b>결정</b>마다 담당자와 기한을 정해 <b>할 일로</b> 보내면 그날 할 일이 되고, 그 할 일을 끝내면 결정도 끝난 것으로 표시됩니다.</div></div>'}
       </div>`;
 
     UI.delegate(root, 'click', '[data-act]', async (e, el) => {
@@ -267,7 +267,7 @@ const MeetingsView = {
       }
       else if (a === 'm-pick') { this.sel = el.dataset.id; App.refresh(); setTimeout(() => { const ed = $('.meeting-editor'); ed && ed.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); }
       else if (a === 'm-del') {
-        if (await UI.confirm(`“${esc(m.title || m.kind + ' 회의록')}”을(를) 지울까요?`, '지우기')) { Store.change(st => { st.meetings = st.meetings.filter(x => x !== m); }); this.sel = null; App.refresh(); }
+        if (await UI.confirm(`“${esc(m.title || '이름 없는 회의')}”을(를) 지울까요?`, '지우기')) { Store.change(st => { st.meetings = st.meetings.filter(x => x !== m); }); this.sel = null; App.refresh(); }
       }
       else if (a === 'dec-add') { this.addDecision(root); }
       else if (a === 'dec-done' && dec) {
@@ -283,7 +283,7 @@ const MeetingsView = {
         if (t) { App.go('today', t.date || D.today()); return; }
         let nt;
         Store.change(() => {
-          nt = Store.addTask({ date: dec.due || D.today(), pri: 'B', title: `[${m.kind} 결의] ${dec.text}${dec.who ? ' (' + dec.who + ')' : ''}` });
+          nt = Store.addTask({ date: dec.due || D.today(), pri: 'B', title: `[회의 결정] ${dec.text}${dec.who ? ' (' + dec.who + ')' : ''}` });
           dec.taskId = nt.id;
         });
         UI.toast(`${D.short(dec.due || D.today())} 할 일로 보냈습니다`);
@@ -307,9 +307,9 @@ const MeetingsView = {
     if (mq) mq.addEventListener('input', (e) => { this.q = e.target.value; const box = $('#mList', root); if (box) box.innerHTML = this.listHTML(); });
   },
 
-  // v1.2.65: 새 회의록 만들기 — 계획 → 회의록의 '새 회의' 버튼과 빠른 입력 '회의'가 함께 쓴다
+  // v1.2.65: 새 회의록 만들기 — 회의 탭의 '새 회의' 버튼과 빠른 입력 '회의'가 함께 쓴다 (v1.2.77: 회의 종류·안건 없이)
   newMeeting() {
-    const x = { id: uid(), date: D.today(), kind: '당회', title: '', attendees: '', agenda: '', minutes: '', decisions: [] };
+    const x = { id: uid(), date: D.today(), title: '', attendees: '', minutes: '', decisions: [] };
     this.q = ''; // 찾기어로 가려져 있어도 새 회의가 목록에 보이게
     this.sel = x.id;
     App.ministrySeg = 'meetings';
@@ -326,7 +326,7 @@ const MeetingsView = {
   addDecision(root) {
     const m = Store.s.meetings.find(x => x.id === this.sel); if (!m) return;
     const t = $('#decText', root); const text = t ? t.value.trim() : '';
-    if (!text) { UI.toast('결의 내용을 적어 주세요'); t && t.focus(); return; }
+    if (!text) { UI.toast('결정 내용을 적어 주세요'); t && t.focus(); return; }
     const who = ($('#decWho', root) || {}).value.trim();
     const due = ($('#decDue', root) || {}).value || '';
     Store.change(() => {
@@ -341,27 +341,24 @@ const MeetingsView = {
     return `<section class="section card meeting-editor">
       <div class="m-row">
         <input type="date" data-f="date" value="${esc(m.date || D.today())}" aria-label="회의 날짜">
-        ${UI.selectDrop({ dataF: 'kind', value: m.kind || MEETING_KINDS[0], options: MEETING_KINDS, ariaLabel: '회의 종류' })}
         <span class="spacer"></span>
         <button type="button" class="icon-btn danger" data-act="m-del" title="회의록 지우기">🗑</button>
       </div>
       <input type="text" class="m-title" data-f="title" value="${esc(m.title || '')}" placeholder="회의 이름 (예: 12월 정기 당회)" autocomplete="off">
       <label class="f">참석</label>
-      <input type="text" data-f="attendees" value="${esc(m.attendees || '')}" placeholder="예: 담임목사, 김장로, 이장로 (5명 중 4명)" autocomplete="off">
-      <label class="f">안건</label>
-      <textarea data-f="agenda" rows="3" placeholder="1. 성탄 행사 계획&#10;2. 내년 예산">${esc(m.agenda || '')}</textarea>
+      <textarea class="m-attendees" data-f="attendees" rows="2" placeholder="예: 담임목사, 김장로, 이장로 (5명 중 4명)">${esc(m.attendees || '')}</textarea>
       <label class="f">회의 내용</label>
       <textarea data-f="minutes" rows="4" placeholder="나눈 이야기를 적어 두세요">${esc(m.minutes || '')}</textarea>
 
-      <div class="section-head" style="margin-top:14px"><h3>결의 사항</h3><span class="hint">담당자·기한을 정해 ‘할 일로’</span><span class="spacer"></span><span class="pill ${decs.some(d => !this.decDone(d)) ? 'gold' : ''}">남음 ${decs.filter(d => !this.decDone(d)).length}</span></div>
+      <div class="section-head" style="margin-top:14px"><h3>결정</h3><span class="hint">담당자·기한을 정해 ‘할 일로’</span><span class="spacer"></span><span class="pill ${decs.some(d => !this.decDone(d)) ? 'gold' : ''}">남음 ${decs.filter(d => !this.decDone(d)).length}</span></div>
       <div class="dec-list">
         ${decs.map(d => {
           const done = this.decDone(d); const t = this.linkedTask(d);
           return `<div class="dec-card ${done ? 'done' : ''}" data-did="${d.id}">
             <div class="dec-top">
               <button type="button" class="dec-check ${done ? 'on' : ''}" data-act="dec-done" data-did="${d.id}" aria-label="끝남 표시">${done ? '✓' : ''}</button>
-              <input type="text" class="dec-text" data-df="text" value="${esc(d.text || '')}" placeholder="결의 내용" autocomplete="off">
-              <button type="button" class="icon-btn" data-act="dec-del" data-did="${d.id}" aria-label="결의 지우기">✕</button>
+              <input type="text" class="dec-text" data-df="text" value="${esc(d.text || '')}" placeholder="결정 내용" autocomplete="off">
+              <button type="button" class="icon-btn" data-act="dec-del" data-did="${d.id}" aria-label="결정 지우기">✕</button>
             </div>
             <div class="dec-bottom">
               <input type="text" data-df="who" value="${esc(d.who || '')}" placeholder="담당자" autocomplete="off">
@@ -369,10 +366,10 @@ const MeetingsView = {
               <button type="button" class="btn sm ${t ? '' : 'accent'}" data-act="dec-task" data-did="${d.id}">${t ? (t.status === 'done' ? '✓ 할 일 완료' : '↗ 할 일 보기') : '할 일로'}</button>
             </div>
           </div>`;
-        }).join('') || '<div class="empty small">아직 결의 사항이 없습니다.</div>'}
+        }).join('') || '<div class="empty small">아직 결정이 없습니다.</div>'}
       </div>
       <div class="dec-add">
-        <input type="text" id="decText" placeholder="결의 내용을 적고 Enter" autocomplete="off">
+        <input type="text" id="decText" placeholder="결정 내용을 적고 Enter" autocomplete="off">
         <div class="dec-add-row">
           <input type="text" id="decWho" placeholder="담당자" autocomplete="off">
           <input type="date" id="decDue" aria-label="기한">
@@ -759,13 +756,13 @@ const DreamView = {
   }
 };
 
-// ── 계획 (상단 세그먼트: 회의록 · 만다라트) — 기도·꿈은 하단 독립 탭 ──
+// ── 회의 (상단 세그먼트: 회의록 · 만다라트) — 기도·꿈은 하단 독립 탭 ──
 const MinistryView = {
   segs: [['meetings', '회의록'], ['mandal', '만다라트']], // v1.2.15: 상단 세그먼트 이모티콘 삭제
   render(root) {
     const seg = this.segs.some(s => s[0] === App.ministrySeg) ? App.ministrySeg : 'meetings';
     root.innerHTML = `<div class="page">
-      <div class="seg small min-seg" role="tablist" aria-label="계획">
+      <div class="seg small min-seg" role="tablist" aria-label="회의">
         ${this.segs.map(([k, label]) => `<button type="button" class="seg-btn ${seg === k ? 'on' : ''}" data-act="min-seg" data-s="${k}">${label}</button>`).join('')}
       </div>
       <div id="segBody"></div>
