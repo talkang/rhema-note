@@ -27,7 +27,7 @@ const Store = (() => {
     tasks: [],        // { id, date(YYYY-MM-DD|null), pri(A|B|C), title, status(todo|done|doing|cancelled|forwarded), order, note }
     events: [],       // { id, date, start, end, allDay, title, place, repeat, repeatId, note, dday(디데이로 표시) }
     ddayGoogle: {},   // 구글 캘린더 일정 id → true (이 기기에서 디데이로 표시한 구글 일정 · 읽기 전용 일정은 여기에만 기록)
-    records: {},      // 'YYYY-MM-DD': { text: '', gratitude: '', ledger: [{ id, type('expense'|'income'), desc, amount }], weather: '' } — 오늘 기록(text) · 감사 · 수입·지출(옛 기록에는 ledger가 없을 수 있음) · 날씨(v1.2.12 이모지 → v1.2.23 sun/partly/cloud/rain/snow/thunder/fog 키)
+    records: {},      // 'YYYY-MM-DD': { text: '', gratitude: '', ledger: [{ id, type('expense'|'income'), desc, amount }], weather: '', images: ['img_…'] } — 오늘 기록(text) · 감사 · 수입·지출(옛 기록에는 ledger가 없을 수 있음) · 날씨(v1.2.12 이모지 → v1.2.23 sun/partly/cloud/rain/snow/thunder/fog 키) · 첨부 이미지 ID 배열(v1.2.86 · Blob은 IndexedDB)
     routines: {},     // 'YYYY-MM-DD': { move, bible, prayer, vitamin, diet, sleep(시간, 0=미체크), sleepRange([시작, 종료] 슬롯 · 0=전날 20:00, 32=다음날 12:00, 1슬롯=30분), 직접 추가 항목 key: true }
     prayers: [],      // { id, title, category, created, answered, answer }
     meetings: [],     // { id, date, time, title, attendees, minutes, decisions: [{ id, text, due, done, taskId }] } — v1.2.79: 예전 회의에 남아 있던 agenda(안건) 필드를 load·applyRemote·replaceAll 때 완전히 삭제(기존 kind·who는 그대로 보존) · v1.2.78: 회의 시간(time, 'HH:MM'|'') 추가 · 결정사항 담당자 칸 삭제(예전 결정의 who는 그대로 보존) · v1.2.77: 새 회의는 kind·agenda 없이 저장
@@ -212,6 +212,7 @@ const Store = (() => {
     if (typeof r.text !== 'string') r.text = '';
     if (!Array.isArray(r.ledger)) r.ledger = []; // 옛 백업·옛 기록 호환 (수입·지출 목록 없으면 빈 배열)
     if (typeof r.weather !== 'string') r.weather = ''; // v1.2.12: 날씨 ('' = 직접 고르지 않음 → 자동 표시) · v1.2.23: 키 저장(옛 이모지 값도 Weather.normalize로 호환)
+    if (!Array.isArray(r.images)) r.images = []; // v1.2.86: 오늘 기록 첨부 이미지 — IndexedDB(rhema-note-media) Blob 을 가리키는 짧은 ID 배열만
     return r;
   };
   // v1.2.29: 그날의 설교노트 — 최근에 고친 것 먼저

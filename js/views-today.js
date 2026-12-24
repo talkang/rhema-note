@@ -319,6 +319,14 @@ const TodayView = {
     const events = Store.eventsOn(k);
     const gcnt = events.filter(e => e.google).length;
     const rec = Store.record(k);
+    // v1.2.86: 오늘 기록 이미지 첨부 — 날짜별 ImageUI 키('day:YYYY-MM-DD') 하나만 묶어 두고, 날짜를 옮기면 이전 날짜는 풀고 새 날짜에 다시 묶는다
+    const imgKey = 'day:' + k;
+    if (this.imgKey && this.imgKey !== imgKey) ImageUI.unbind(this.imgKey);
+    this.imgKey = imgKey;
+    ImageUI.bind(imgKey, rec.images, {
+      del: (id) => { const i = rec.images.indexOf(id); if (i >= 0) rec.images.splice(i, 1); ImageStore.del(id); },
+      changed: () => { Store.change(() => { if (!Array.isArray(rec.images)) rec.images = []; }); }
+    });
     const lun = Lunar.label(k);
     const doy = D.dayOfYear(k), diy = D.daysInYear(k);
     const rTotal = RoutineCfg.active().length;
@@ -355,6 +363,7 @@ const TodayView = {
           <div class="daily-field df-main">
             <label class="daily-label" for="dayNote">오늘 기록</label>
             <textarea id="dayNote" rows="3" placeholder="오늘 하루를 자유롭게 적어 보세요…">${esc(rec.text || '')}</textarea>
+            ${ImageUI.stripHtml(rec.images, imgKey)}<!-- v1.2.86: 오늘 기록 이미지 첨부 — 꿈 탭처럼 항상 바로 보이는 썸네일 줄 + 이미지 추가 -->
           </div>
           <div class="daily-field df-grat">
             <label class="daily-label grat" for="grat">감사</label>
@@ -460,7 +469,6 @@ const TodayView = {
       else if (a === 'ld-del') this.removeLedger(k, el.dataset.id);
       else if (a === 't-toggle') { const t = TaskUI.byId(el.closest('.task').dataset.id); t && TaskUI.toggle(t); }
       else if (a === 't-edit') { const t = TaskUI.byId(el.closest('.task').dataset.id); t && TaskUI.edit(t); }
-      else if (a === 't-img') { const t = TaskUI.byId(el.closest('.task').dataset.id); t && ImageUI.openLightbox(t.images, t.images && t.images[0]); } // v1.2.83: 할 일 첨부 이미지 크게 보기
       else if (a === 't-menu') { const t = TaskUI.byId(el.closest('.task').dataset.id); t && TaskUI.menu(t); }
       else if (a === 't-del') { const t = TaskUI.byId(el.closest('.task').dataset.id); t && TaskUI.remove(t); }
       else if (a === 't-add') addTaskFromInput(root, k);
@@ -511,6 +519,7 @@ const TodayView = {
 
   ledgerType: 'expense',
   wxOpen: null,
+  imgKey: null, // v1.2.86: 지금 묶여 있는 오늘 기록 ImageUI 키('day:YYYY-MM-DD')
 
   // 수입·지출 한 건 추가 (구분·금액(선택)·내역) — 잠금 상태에서도 비밀번호 없이 바로 기록할 수 있고, 잠긴 동안에는 저장됐다는 토스트만 보여 준다
   addLedger(root, k) {

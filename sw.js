@@ -1,7 +1,7 @@
 // 레마 노트 (모바일 PWA) — 서비스 워커: 오프라인 캐시
 'use strict';
 
-const VERSION = 'rhema-note-v1.2.84';
+const VERSION = 'rhema-note-v1.2.86';
 // 캐시 이름에 개정 번호를 붙인다 (같은 버전으로 다시 올릴 때 옛 캐시와 확실히 갈라 새로 받게)
 // v1.2.18: 구글 드라이브 자동 동기화(js/sync.js 추가) · 주요 액션 버튼 #011337 · 기도 탭 활성 필터 #011337 — 새 버전이므로 r1
 // v1.2.19: 오늘의 체크 헤더(✓·0/6)를 아이콘 타일 폭(36px)에 맞춰 가운데 정렬 — ✓ 왼쪽 끝이 이모티콘 박스 왼쪽 시작선과 일치
@@ -69,13 +69,14 @@ const VERSION = 'rhema-note-v1.2.84';
 // v1.2.82: 회의 탭 상단 세그먼트 '새 회의' · '이전 회의' — 이전 회의는 검색칸 + 날짜별 한 줄 목록(12/24(목) 제목 남음 N) · 행을 누르면 전체 폭 편집 · 새 회의는 초안에 적고 저장 · 빠른 입력 '회의'는 새 회의 탭으로 연결 — 새 버전이므로 r1
 // v1.2.83: 할 일 · 회의 · 꿈 이미지 자동 압축 첨부 — 긴 변 1280px · WebP(0.78, 220KB 넘으면 0.62)/JPEG(0.80, 흰 바탕) · IndexedDB('rhema-note-media') 분리 저장(글 데이터에는 images:[id] 배열만) · 썸네일 줄 + 삭제 × + 크게 보기 라이트박스 · js/images.js 추가 — 새 버전이므로 r1
 // v1.2.84: 오늘 화면 날짜 카드 디데이 버튼(.dday-badge) 테두리 삭제 — .dday-badge·.today·.past 및 다크 모드 규칙 border: 0 · border-color 제거, 배경색(#f4e842 · var(--sky-soft))·글씨색·모서리(4px)·패딩 그대로 — 새 버전이므로 r1
+// v1.2.86: 오늘 기록 이미지 첨부 추가(오늘 탭 '오늘 기록' 입력칸 아래 · 꿈 탭과 같은 이미지 추가 버튼·썸네일·라이트박스 · records[날짜].images ID 배열 · 날짜별 ImageUI 키 'day:YYYY-MM-DD' 전환) · 할 일 이미지 첨부 UI·표시 제거(할 일 고치기 창 이미지 영역 · 행 t-img 배지) — 새 버전이므로 r1
 const CACHE = VERSION + '-r1';
 const ASSETS = [
-  './', './index.html', './manifest.json?v=1.2.84', './css/style.css?v=1.2.84',
-  './js/data.js?v=1.2.84', './js/util.js?v=1.2.84', './js/lectionary.js?v=1.2.84', './js/torah-data.js?v=1.2.84', './js/torah-bible.js?v=1.2.84', './js/torah.js?v=1.2.84', './js/google-calendar.js?v=1.2.84', './js/store.js?v=1.2.84', './js/sync.js?v=1.2.84', './js/ui.js?v=1.2.84', './js/images.js?v=1.2.84',
-  './js/views-shared.js?v=1.2.84', './js/views-sermon.js?v=1.2.84', './js/views-today.js?v=1.2.84', './js/views-calendar.js?v=1.2.84', './js/views-ministry.js?v=1.2.84', './js/views-more.js?v=1.2.84', './js/app.js?v=1.2.84',
+  './', './index.html', './manifest.json?v=1.2.86', './css/style.css?v=1.2.86',
+  './js/data.js?v=1.2.86', './js/util.js?v=1.2.86', './js/lectionary.js?v=1.2.86', './js/torah-data.js?v=1.2.86', './js/torah-bible.js?v=1.2.86', './js/torah.js?v=1.2.86', './js/google-calendar.js?v=1.2.86', './js/store.js?v=1.2.86', './js/sync.js?v=1.2.86', './js/ui.js?v=1.2.86', './js/images.js?v=1.2.86',
+  './js/views-shared.js?v=1.2.86', './js/views-sermon.js?v=1.2.86', './js/views-today.js?v=1.2.86', './js/views-calendar.js?v=1.2.86', './js/views-ministry.js?v=1.2.86', './js/views-more.js?v=1.2.86', './js/app.js?v=1.2.86',
   './fonts/GowunBatang-Regular.woff2', './fonts/GowunBatang-Bold.woff2', './fonts/GowunDodum.woff2', './fonts/NanumBarunpen.woff2',
-  './icons/icon-192.png?v=1.2.84', './icons/icon-512.png?v=1.2.84', './icons/icon-maskable-192.png?v=1.2.84', './icons/icon-maskable-512.png?v=1.2.84', './icons/apple-touch-icon.png?v=1.2.84'
+  './icons/icon-192.png?v=1.2.86', './icons/icon-512.png?v=1.2.86', './icons/icon-maskable-192.png?v=1.2.86', './icons/icon-maskable-512.png?v=1.2.86', './icons/apple-touch-icon.png?v=1.2.86'
 ];
 
 self.addEventListener('install', (e) => {

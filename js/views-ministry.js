@@ -892,7 +892,7 @@ const DreamView = {
     setTimeout(() => { const n = $('#dreamContent'); if (n) n.focus(); }, 60);
   },
 
-  // v1.2.83: 꿈 기록 고치기 창에 이미지 첨부 — 할 일 고치기 창과 같은 방식(저장할 때 반영 · 취소하면 새 이미지 정리)
+  // v1.2.83: 꿈 기록 고치기 창에 이미지 첨부 — 저장할 때 반영 · 취소하면 새 이미지 정리 (v1.2.86: 할 일 첨부는 없앰)
   edit(x) {
     const imgKey = 'dream-edit:' + x.id;
     const ids = Array.isArray(x.images) ? x.images.slice() : [];

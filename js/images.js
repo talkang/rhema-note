@@ -1,5 +1,6 @@
 // 레마 노트 (모바일) — 이미지 자동 압축 첨부 (IndexedDB 분리 저장 · 썸네일 줄 · 라이트박스)
 // v1.2.83: 할 일 · 회의 · 꿈에 사진·스크린샷·문서·그림을 붙일 수 있다.
+// v1.2.86: 오늘 기록 · 회의 · 꿈에 사진을 붙인다 (할 일 첨부는 없앰 · 오늘 기록은 records[날짜].images).
 //  - 실제 이미지 바이너리(Blob)는 글 데이터(localStorage · Google Drive 동기화 JSON)에 넣지 않고
 //    IndexedDB('rhema-note-media' / object store 'images')에 따로 보관한다.
 //    글 데이터에는 짧은 ID 배열(['img_...', ...])만 남긴다 (동기화 용량 폭증 방지).
@@ -264,7 +265,7 @@ const ImageStore = (() => {
 })();
 
 // ── 이미지 UI (썸네일 가로 줄 · 추가 버튼 · 크게 보기 라이트박스) ──
-// ownerKey 하나가 이미지 ID 배열 하나(예: todo.images · meeting.images · dream.images · 꿈 초안)를 가리킨다.
+// ownerKey 하나가 이미지 ID 배열 하나(예: day:YYYY-MM-DD[records[날짜].images] · meeting.images · dream.images · 꿈 초안)를 가리킨다.
 // 이미지 추가/삭제는 그 배열을 제자리에서 바꾸고 화면의 썸네일 줄을 다시 그린다.
 const ImageUI = (() => {
   const reg = new Map(); // ownerKey -> { ids, hooks, edit }

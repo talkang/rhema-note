@@ -616,7 +616,7 @@ const TaskUI = {
       if (ok) {
         const imgs = (t.images || []).slice();
         Store.change(s => { s.tasks = s.tasks.filter(x => x.id !== t.id); });
-        if (imgs.length) ImageStore.delMany(imgs); // v1.2.83: 할 일에 붙은 이미지 정리
+        if (imgs.length) ImageStore.delMany(imgs); // v1.2.83: 할 일에 붙은 이미지 정리 (v1.2.86: 할 일 첨부는 없앴지만 예전 자료 정리는 유지)
       }
     });
   },
@@ -633,26 +633,13 @@ const TaskUI = {
           if (await UI.confirm(`“${esc(t.title)}” 할 일을 지울까요?`, '삭제')) {
             const imgs = (t.images || []).slice();
             Store.change(s => { s.tasks = s.tasks.filter(x => x.id !== t.id); });
-            if (imgs.length) ImageStore.delMany(imgs); // v1.2.83: 할 일에 붙은 이미지 정리
+            if (imgs.length) ImageStore.delMany(imgs); // v1.2.83: 할 일에 붙은 이미지 정리 (v1.2.86: 할 일 첨부는 없앴지만 예전 자료 정리는 유지)
           }
         } }
     ]);
   },
-  // v1.2.83: 할 일 고치기 창에 이미지 첨부(자동 압축 · IndexedDB) — 저장 전 새 이미지는 취소하면 정리, 기존 이미지 삭제는 저장할 때 반영
+  // v1.2.86: 할 일 이미지 첨부 제거 — 고치기 창은 글 항목만 (이미지는 오늘 기록 · 회의 · 꿈에만)
   edit(t) {
-    const imgKey = 'todo-edit:' + t.id;
-    const ids = Array.isArray(t.images) ? t.images.slice() : [];
-    const removed = [], added = [];
-    let saved = false;
-    ImageUI.bind(imgKey, ids, {
-      added: (id) => added.push(id),
-      del: (id) => {
-        const i = ids.indexOf(id); if (i >= 0) ids.splice(i, 1);
-        if (added.includes(id)) { added.splice(added.indexOf(id), 1); ImageStore.del(id); }
-        else if (Array.isArray(t.images) && t.images.includes(id)) { if (!removed.includes(id)) removed.push(id); }
-        else ImageStore.del(id);
-      }
-    });
     UI.modal({
       title: '할 일 고치기',
       body: UI.form([
@@ -660,22 +647,16 @@ const TaskUI = {
         { key: 'pri', label: '우선순위', type: 'priority', value: t.pri },
         { key: 'date', label: '날짜 (비우면 날짜 없음)', type: 'date', value: t.date || '' },
         { key: 'note', label: '메모', type: 'textarea', rows: 2, value: t.note || '' }
-      ]) + `<label class="f">이미지</label>${ImageUI.stripHtml(ids, imgKey)}`,
-      onClose: () => {
-        if (!saved && added.length) ImageStore.delMany(added); // 저장하지 않고 닫으면 새로 붙인 이미지는 고아가 되지 않게 정리
-        ImageUI.unbind(imgKey);
-      },
+      ]),
       actions: [{ label: '취소' }, {
         label: '저장', cls: 'dark', onClick: (el) => {
           const f = UI.readForm(el);
           if (!f.title) { UI.toast('할 일을 적어 주세요'); return false; }
           Store.change(() => {
             const moved = f.pri !== t.pri || (f.date || null) !== t.date;
-            Object.assign(t, { title: f.title, pri: f.pri, date: f.date || null, note: f.note, images: ids });
+            Object.assign(t, { title: f.title, pri: f.pri, date: f.date || null, note: f.note });
             if (moved && t.date) t.order = Store.nextOrder(t.date, t.pri);
           });
-          saved = true;
-          if (removed.length) ImageStore.delMany(removed);
         }
       }]
     });
@@ -702,7 +683,6 @@ const TaskUI = {
       <button type="button" class="task-box" data-act="t-toggle" aria-label="완료 표시">${st === 'done' ? '✓' : st === 'doing' ? '•' : st === 'cancelled' ? '✕' : ''}</button>
       <span class="code ${t.pri}">${t.pri}${idx}</span>
       <button type="button" class="task-title" data-act="t-edit"><span>${esc(t.title)}</span>${t.note ? `<small>${esc(t.note.split('\n')[0])}</small>` : ''}</button>
-      ${(t.images && t.images.length) ? `<button type="button" class="icon-btn task-img" data-act="t-img" aria-label="첨부 이미지 ${t.images.length}장 크게 보기" title="첨부 이미지 ${t.images.length}장">${PHOTO_SVG}<span>${t.images.length}</span></button>` : ''}
       <button type="button" class="icon-btn task-del" data-act="t-del" aria-label="할 일 삭제" title="삭제">✕</button>
       <button type="button" class="icon-btn" data-act="t-menu" aria-label="할 일 메뉴">⋯</button>
     </div>`;
