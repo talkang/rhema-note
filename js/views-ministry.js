@@ -1,4 +1,4 @@
-// 레마 노트 (모바일) - 기도 탭 · 꿈 탭 · 회의(회의록 · 만다라트) 탭
+// 레마 노트 (모바일) - 기도 탭 · 꿈 탭(꿈 기록 · 만다라트) · 회의(회의록) 탭
 'use strict';
 
 // v1.2.65: '중보' 분류 추가 — 빠른 입력 '중보기도'는 새 기도제목 모달을 이 분류로 열고, 기도 탭 추가 줄에서도 고를 수 있다
@@ -314,7 +314,6 @@ const MeetingsView = {
     const x = { id: uid(), date: D.today(), time: '', title: '', attendees: '', minutes: '', decisions: [] };
     this.q = ''; // 찾기어로 가려져 있어도 새 회의가 목록에 보이게
     this.sel = x.id;
-    App.ministrySeg = 'meetings';
     Store.change(st => st.meetings.push(x));
     if (App.tab !== 'ministry') App.go('ministry');
     setTimeout(() => {
@@ -652,12 +651,28 @@ const DreamView = {
     });
   },
 
+  // v1.2.81: 꿈 탭 상단 세그먼트 — '꿈 기록' · '만다라트' (기본 꿈 기록, 만다라트는 회의 탭에서 옮겨 옴)
   render(root) {
+    const seg = App.dreamSeg === 'mandal' ? 'mandal' : 'record';
+    root.innerHTML = `<div class="page dream-tab-page">
+      <div class="seg small min-seg" role="tablist" aria-label="꿈 기록·만다라트">
+        <button type="button" class="seg-btn ${seg === 'record' ? 'on' : ''}" data-act="dream-seg" data-s="record">꿈 기록</button>
+        <button type="button" class="seg-btn ${seg === 'mandal' ? 'on' : ''}" data-act="dream-seg" data-s="mandal">만다라트</button>
+      </div>
+      <div id="dreamSegBody"></div>
+    </div>`;
+    UI.delegate(root, 'click', '[data-act="dream-seg"]', (e, el) => { App.dreamSeg = el.dataset.s === 'mandal' ? 'mandal' : 'record'; App.refresh(); });
+    const body = $('#dreamSegBody', root);
+    if (seg === 'mandal') MandalView.render(body);
+    else this.renderRecord(body);
+  },
+
+  renderRecord(root) {
     const dr = this.draftNow();
     const list = this.sorted();
     const today = D.today();
 
-    root.innerHTML = `<div class="page dream-page">
+    root.innerHTML = `<div class="dream-page">
       <section class="section card dream-entry">
         <div class="section-head"><h3>꿈 기록</h3><span class="hint">오늘 꾼 꿈을 적어 두세요</span></div>
         <div class="dream-date-row">
@@ -756,20 +771,10 @@ const DreamView = {
   }
 };
 
-// ── 회의 (상단 세그먼트: 회의록 · 만다라트) — 기도·꿈은 하단 독립 탭 ──
+// ── 회의 (회의록 단독) — v1.2.81: 만다라트는 꿈 탭의 '만다라트' 세그먼트로 이동, 기도·꿈은 하단 독립 탭 ──
 const MinistryView = {
-  segs: [['meetings', '회의록'], ['mandal', '만다라트']], // v1.2.15: 상단 세그먼트 이모티콘 삭제
   render(root) {
-    const seg = this.segs.some(s => s[0] === App.ministrySeg) ? App.ministrySeg : 'meetings';
-    root.innerHTML = `<div class="page">
-      <div class="seg small min-seg" role="tablist" aria-label="회의">
-        ${this.segs.map(([k, label]) => `<button type="button" class="seg-btn ${seg === k ? 'on' : ''}" data-act="min-seg" data-s="${k}">${label}</button>`).join('')}
-      </div>
-      <div id="segBody"></div>
-    </div>`;
-    UI.delegate(root, 'click', '[data-act="min-seg"]', (e, el) => { App.ministrySeg = el.dataset.s; App.refresh(); });
-    const body = $('#segBody', root);
-    if (seg === 'meetings') MeetingsView.render(body);
-    else MandalView.render(body);
+    root.innerHTML = `<div class="page"><div id="segBody"></div></div>`;
+    MeetingsView.render($('#segBody', root));
   }
 };

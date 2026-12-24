@@ -950,15 +950,22 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .meeting-page input[type=text]:focus, .meeting-page input[type=date]:focus, .meeting-page input[type=time]:focus, .meeting-page select:focus, .meeting-page textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft-active); }
 .meeting-page .sel-btn { border: 0; background: var(--sky-soft); box-shadow: none; outline: none; }
 .meeting-page .sel-btn:focus, .meeting-page .sel-dd.open .sel-btn { border: 0; box-shadow: none; outline: none; background: var(--sky-soft-active); }
-.meeting-page .meeting-row { border: 0; border-radius: 4px; background: var(--paper); }
+/* v1.2.81: 회의 목록 행 시인성 — 미선택 행도 은은한 종이/회색빛 카드 줄로 보이게(테두리 선 없이 둥근 모서리) */
+.meeting-page .meeting-row { border: 0; border-radius: 6px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .meeting-page .meeting-row.sel { background: var(--sky-soft); }
+.meeting-page .meeting-row:active { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.meeting-page .meeting-row.sel:active { background: var(--sky-soft-active); }
+@media (hover: hover) {
+  .meeting-page .meeting-row:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  .meeting-page .meeting-row.sel:hover { background: var(--sky-soft-active); }
+}
 .meeting-page .m-title { border-bottom: 0; border-radius: 4px; padding: 6px 8px; background: var(--sky-soft); }
 .meeting-page .m-title:focus { border-bottom: 0; box-shadow: none; background: var(--sky-soft-active); }
 .meeting-page .dec-card { border: 0; background: var(--paper); }
 .meeting-page .dec-add { border: 0; background: var(--paper); }
 .meeting-page .dec-text:focus { border-bottom: 0; box-shadow: none; background: var(--sky-soft-active); }
 .meeting-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-.meeting-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--line); background: transparent; border-radius: 4px; padding: 9px 10px; }
+.meeting-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: color-mix(in srgb, var(--ink) 4%, transparent); border-radius: 6px; padding: 11px 12px; transition: background .15s ease; cursor: pointer; }
 .meeting-row.sel { border-color: var(--btn-soft-accent); background: var(--sky-soft); } /* v1.2.24: 선택 회의록 행 — 버튼색 연동 */
 .meeting-row b { font-size: calc(13.5px * var(--font-scale, 1)); }
 .meeting-row .small { margin-top: 2px; }
@@ -991,6 +998,7 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 
 /* ── 꿈 기록 ── */
 /* v1.2.13: 꿈 탭 — 입력창(날짜·제목·내용·메모)과 저장된 꿈 목록 항목의 테두리 선을 없애 종이 노트처럼 */
+.dream-page { display: flex; flex-direction: column; gap: 12px; } /* v1.2.81: 꿈 탭 안쪽 페이지 — 상단 세그먼트와 분리 */
 .dream-page .card { border: 0; }
 /* v1.2.54: 꿈 기록 입력칸(날짜·제목·내용·메모) — 평소에도 하이라이트(--sky-soft) 상시 유지 */
 .dream-page .dream-entry input[type=date], .dream-page .dream-entry input[type=text], .dream-page .dream-entry textarea { border: 0; background: var(--sky-soft); box-shadow: none; outline: none; }
