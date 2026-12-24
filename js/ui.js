@@ -1,6 +1,11 @@
 // 레마 노트 (모바일) - 화면 도우미 (알림·모달·시트·양식)
 'use strict';
 
+// v1.2.80: 수정·추가용 연필 아이콘 — 기존 연필 이모티콘을 좌우대칭(오른쪽 아래로 기운) 선형 연필 SVG로 통일
+const PENCIL_ICON = '<svg class="ic-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3.5a2.1 2.1 0 0 0-3 3L17 19l4 1-1-4Z"/><path d="M9.5 5.5l-4 4"/></svg>';
+// v1.2.80: 하단 '오늘' 탭 연필 — v1.2.15 펜+밑줄 아이콘을 좌우대칭(x' = 24 - x)으로 거울 반전
+const PENCIL_TAB_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h9"/><path d="M7.5 3.5a2.1 2.1 0 0 0-3 3L17 19l4 1-1-4Z"/><path d="M9.5 5.5l-4 4"/></svg>';
+
 // ── 할 일 우선순위 A·B·C 커스텀 드롭다운 (v1.2.36) ──
 // 크롬 기본 검정 <select> 대신 앱 테마(버튼색·다크)에 맞춘 팝오버 메뉴를 연다.
 // 버튼에는 지금 우선순위를 간결히 `B`로 보여 주고, 누르면 `A · 매우중요` / `B · 중요` / `C · 보통`

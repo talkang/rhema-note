@@ -6,7 +6,7 @@ window.__appErrors = [];
 window.addEventListener('error', (e) => { window.__appErrors.push(String(e.message || e.error)); console.error(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { window.__appErrors.push('rejection: ' + String(e.reason)); });
 
-const APP_VERSION = '1.2.79';
+const APP_VERSION = '1.2.80';
 
 const App = {
   tab: 'today',
@@ -18,7 +18,7 @@ const App = {
   showWeekly: false,
   views: { today: TodayView, calendar: CalendarView, sermon: SermonView, prayer: PrayerView, dreams: DreamView, ministry: MinistryView, more: MoreView },
   tabDefs: [
-    ['today', '오늘', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="M14.5 5.5l4 4"/></svg>'], // v1.2.15: 햇살 → 기록 펜(만년필 + 밑줄) 선 아이콘
+    ['today', '오늘', PENCIL_TAB_ICON], // v1.2.15: 햇살 → 기록 펜(만년필 + 밑줄) 선 아이콘 · v1.2.80: 좌우대칭(x' = 24 - x)으로 거울 반전
     ['calendar', '달력', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="5" width="17.6" height="16" rx="3"/><path d="M8 2.8v4M16 2.8v4M3.2 10h17.6"/><path d="M8 14h2M12 14h2M16 14h.5M8 17.5h2M12 17.5h2"/></svg>'],
     // v1.2.29: 설교노트 탭 — 펼친 성경(설교) 선 아이콘
     ['sermon', '설교', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.8C10.2 5.4 7.8 4.8 4.8 4.8v12.4c3 0 5.4.6 7.2 2 1.8-1.4 4.2-2 7.2-2V4.8c-3 0-5.4.6-7.2 2Z"/><path d="M12 6.8v12.4"/><path d="M7.4 8.9c1.1 0 2.2.2 3.1.6M13.5 9.5c.9-.4 2-.6 3.1-.6"/></svg>'],
@@ -327,7 +327,7 @@ const BackExit = {
     const back = document.createElement('div');
     back.className = 'modal-back exit-back';
     back.innerHTML = `<div class="exit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
-      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.79'}" alt=""></div>
+      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.80'}" alt=""></div>
       <h3 class="exit-title" id="exitTitle">레마 노트를 종료할까요?</h3>
       <p class="exit-desc" id="exitDesc">적어 둔 기록과 체크는 이 기기에 그대로 저장되어 있어요.<br>다음에 다시 열면 이어서 쓸 수 있어요.</p>
       <div class="exit-actions">

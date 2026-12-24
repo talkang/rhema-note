@@ -623,7 +623,7 @@ const TaskUI = {
       { label: '• 진행 중으로', onClick: () => Store.change(() => { t.status = 'doing'; }) },
       { label: '🗓 다른 날로 옮기기', onClick: async () => { const d = await UI.prompt('어느 날로 옮길까요?', t.date || D.today(), 'YYYY-MM-DD', { type: 'date' }); if (d) Store.change(() => { t.date = d; t.order = Store.nextOrder(d, t.pri); if (t.status === 'forwarded') t.status = 'todo'; }); } },
       { label: '→ 내일로 미루기', onClick: () => { TaskUI.forward(t, D.add(t.date || D.today(), 1)); } },
-      { label: '✎ 고치기', onClick: () => TaskUI.edit(t) },
+      { label: `${PENCIL_ICON} 고치기`, onClick: () => TaskUI.edit(t) },
       '-',
       { label: '🗑 삭제', cls: 'danger', onClick: async () => { if (await UI.confirm(`“${esc(t.title)}” 할 일을 지울까요?`, '삭제')) Store.change(s => { s.tasks = s.tasks.filter(x => x.id !== t.id); }); } }
     ]);

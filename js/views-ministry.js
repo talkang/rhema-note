@@ -38,7 +38,7 @@ const PrayerView = {
         <div class="pmeta">${meta.join(' · ')}${answered ? '' : ' · <button type="button" class="plink" data-act="p-answer">응답 기록</button>'}</div>
         ${answered ? `<button type="button" class="panswer ${p.answer ? '' : 'empty'}" data-act="p-answer"><b>✓ 응답(${this.md(p.answered)})</b>: ${p.answer ? esc(p.answer) : '응답 내용을 적어 보세요 ›'}</button>` : ''}
       </div>
-      <button type="button" class="icon-btn p-editbtn" data-act="p-edit" aria-label="기도제목 고치기">✎</button>
+      <button type="button" class="icon-btn p-editbtn" data-act="p-edit" aria-label="기도제목 고치기">${PENCIL_ICON}</button>
     </div>`;
   },
 
@@ -469,7 +469,7 @@ const MandalView = {
     const actBar = selInfo ? `<div class="ma">
         <div class="ma-label"><span class="pill ${selInfo.done ? 'gold' : 'soft'}">${this.kindLabel(selInfo.kind)}</span> <b>${selInfo.text ? esc(selInfo.text) : '빈 칸'}</b></div>
         <div class="ma-btns">
-          <button type="button" class="btn sm dark" data-act="md-edit">✏️ 적기</button>
+          <button type="button" class="btn sm dark" data-act="md-edit">${PENCIL_ICON} 적기</button>
           ${selInfo.kind === 'item' ? `<button type="button" class="btn sm accent" data-act="md-done">${selInfo.done ? '↺ 완료 취소' : '✓ 완료'}</button>` : ''}
           ${selInfo.text ? '<button type="button" class="btn sm" data-act="md-today">📌 오늘 할 일로</button>' : ''}
           ${selInfo.text ? '<button type="button" class="btn sm danger" data-act="md-clear">비우기</button>' : ''}
@@ -530,7 +530,7 @@ const MandalView = {
       else if (a === 'md-new') this.createNew();
       else if (a === 'md-menu') {
         UI.sheet(esc(m.name), [
-          { label: '✏️ 이름 바꾸기', onClick: async () => { const n = await UI.prompt('만다라트 이름 바꾸기', m.name); if (n) Store.change(() => { m.name = n; }); } },
+          { label: `${PENCIL_ICON} 이름 바꾸기`, onClick: async () => { const n = await UI.prompt('만다라트 이름 바꾸기', m.name); if (n) Store.change(() => { m.name = n; }); } },
           { label: '🗑 이 만다라트 지우기', cls: 'danger', onClick: async () => { if (await UI.confirm(`“${esc(m.name)}” 만다라트를 지울까요?`, '지우기')) { Store.change(s => { s.mandals = s.mandals.filter(x => x.id !== m.id); }); this.cur = null; this.sel = null; App.refresh(); } } }
         ]);
       }
@@ -586,7 +586,7 @@ const MandalView = {
     if (!this.sel) return;
     const info = this.cell(this.sel.block, this.sel.cell);
     UI.sheet(info.text ? esc(info.text) : this.kindLabel(info.kind) + ' (빈 칸)', [
-      { label: '✏️ 적기', onClick: () => this.editSel() },
+      { label: `${PENCIL_ICON} 적기`, onClick: () => this.editSel() },
       info.kind === 'item' && info.text ? { label: info.done ? '↺ 완료 취소' : '✓ 완료 표시', onClick: () => this.toggleDone(this.sel.block, this.sel.cell) } : null,
       info.text ? { label: '📌 오늘 할 일로 보내기', onClick: () => this.sendToday() } : null,
       info.text ? { label: '🗑 비우기', cls: 'danger', onClick: () => this.clearSel() } : null
@@ -685,7 +685,7 @@ const DreamView = {
               <span class="di-date">${D.short(x.date)}</span>
               ${x.title ? `<b class="di-title">${esc(x.title)}</b>` : ''}
               <span class="spacer"></span>
-              <button type="button" class="icon-btn" data-act="dr-edit" aria-label="꿈 기록 고치기">✎</button>
+              <button type="button" class="icon-btn" data-act="dr-edit" aria-label="꿈 기록 고치기">${PENCIL_ICON}</button>
               <button type="button" class="icon-btn danger" data-act="dr-del" aria-label="꿈 기록 지우기">🗑</button>
             </div>
             <div class="di-content">${esc(x.content || '')}</div>

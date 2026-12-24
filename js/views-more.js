@@ -278,7 +278,7 @@ const MoreView = {
 
       <section class="section card about">
         <div class="section-head"><h3>앱 정보</h3></div>
-        <div class="about-row"><img src="icons/icon-192.png?v=1.2.79" alt=""><div><b>레마 노트</b><div class="small muted">모바일 PWA · v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.79'} · 오프라인 사용 가능</div></div></div>
+        <div class="about-row"><img src="icons/icon-192.png?v=1.2.80" alt=""><div><b>레마 노트</b><div class="small muted">모바일 PWA · v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.80'} · 오프라인 사용 가능</div></div></div>
         <div class="small muted" style="line-height:1.8;margin-top:8px">
           ${nGoogle ? `· 구글 캘린더 일정 ${nGoogle}개 내장<br>` : ''}
           · 토라포션 54개(토라·하프타라·브릿 하다샤, ${esc(torahTrans)} 본문 내장) · 교회력 절기 · 대한민국 공휴일/음력<br>
@@ -303,7 +303,7 @@ const MoreView = {
           <button type="button" class="btn dark sm rc-save" data-act="rtcfg-save" data-key="${esc(it.key)}">저장</button>
           <button type="button" class="btn sm rc-cancel" data-act="rtcfg-cancel" data-key="${esc(it.key)}">취소</button>
         </span>
-        <button type="button" class="rc-edit" data-act="rtcfg-edit" data-key="${esc(it.key)}" aria-label="${esc(it.label)} 이름 수정" title="이름 수정">✎</button>
+        <button type="button" class="rc-edit" data-act="rtcfg-edit" data-key="${esc(it.key)}" aria-label="${esc(it.label)} 이름 수정" title="이름 수정">${PENCIL_ICON}</button>
         ${it.builtin ? '' : `<button type="button" class="rc-del" data-act="rtcfg-del" data-key="${esc(it.key)}" aria-label="${esc(it.label)} 삭제">🗑</button>`}
       </div>`).join('');
     return `<div class="rc-list">${rows}</div>
@@ -317,7 +317,7 @@ const MoreView = {
           <button type="button" class="btn dark sm" data-act="rtcfg-add">추가</button>
         </div>
       </div>
-      <p class="small muted" style="line-height:1.7;margin:8px 0 0">체크를 끄면 오늘의 체크·주간 체크표·돌아보기 통계에서 숨겨집니다. 지난 기록은 그대로 남아 있어 다시 켜면 그대로 보입니다. 각 항목 오른쪽의 <b>✎</b>를 누르면 기본 항목도 이름을 바꿀 수 있습니다. 왼쪽의 <b>⋮⋮</b> 핸들을 잡고 위아래로 끌면 항목 순서를 바꿀 수 있고, 바꾼 순서는 오늘 화면 체크 열·주간 체크표에도 바로 적용됩니다. 이모지는 직접 적거나 위에서 골라도 됩니다. 수면시간은 😴 아이콘이나 시간 배지를 누르면 시간 선택 창이 열립니다.</p>`;
+      <p class="small muted" style="line-height:1.7;margin:8px 0 0">체크를 끄면 오늘의 체크·주간 체크표·돌아보기 통계에서 숨겨집니다. 지난 기록은 그대로 남아 있어 다시 켜면 그대로 보입니다. 각 항목 오른쪽의 <b>${PENCIL_ICON}</b>를 누르면 기본 항목도 이름을 바꿀 수 있습니다. 왼쪽의 <b>⋮⋮</b> 핸들을 잡고 위아래로 끌면 항목 순서를 바꿀 수 있고, 바꾼 순서는 오늘 화면 체크 열·주간 체크표에도 바로 적용됩니다. 이모지는 직접 적거나 위에서 골라도 됩니다. 수면시간은 😴 아이콘이나 시간 배지를 누르면 시간 선택 창이 열립니다.</p>`;
   },
 
   async renameRoutineItem(key, value) {
