@@ -348,18 +348,18 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 /* 디데이 배지 (v1.2.9) — '디데이로 표시'를 켠 일정이 있을 때만 날짜 옆에 나타난다
    v1.2.27: 사용자 요청 — 형광펜 노랑(#f4e842) 바탕 + 진한 글씨(#1c1a14)로 한눈에 띄게 (D-N·D-Day 모두 · 다크 테마도 같은 형광 노랑 + #171c18) */
 .dc-ddays { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin-top: 4px; }
-.dday-badge { display: inline-block; max-width: 100%; min-width: 0; border: 1px solid #e5d825; background: #f4e842; color: #1c1a14; border-radius: 4px; padding: 2px 9px; font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.dday-badge { display: inline-block; max-width: 100%; min-width: 0; border: 0; background: #f4e842; color: #1c1a14; border-radius: 4px; padding: 2px 9px; font-size: calc(12px * var(--font-scale, 1)); font-weight: 700; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; } /* v1.2.84: 디데이 버튼 테두리 삭제(border: 0) — 배경색·글씨색·모서리(4px)·패딩 그대로 */
 .dday-badge b { font-family: var(--title-font); font-weight: 700; font-size: calc(12.5px * var(--font-scale, 1)); letter-spacing: .01em; }
 .dday-badge .t { font-weight: 700; }
-.dday-badge.today { background: #f4e842; border-color: #e5d825; color: #1c1a14; }
-.dday-badge.past { background: var(--sky-soft); border-color: var(--line); color: var(--ink-2); }
+.dday-badge.today { background: #f4e842; color: #1c1a14; } /* v1.2.84: border-color 제거 */
+.dday-badge.past { background: var(--sky-soft); color: var(--ink-2); } /* v1.2.84: border-color 제거 */
 .dday-badge:active { transform: translateY(1px); }
 .dday-more { border: 0; background: color-mix(in srgb, var(--paper) 78%, transparent); color: var(--ink-2); border-radius: 4px; padding: 2px 8px; font-size: calc(11px * var(--font-scale, 1)); font-weight: 700; line-height: 1.4; }
 .dday-sheet-row b { font-family: var(--title-font); color: #8a6200; }
 .ev-dday { font-size: calc(10px * var(--font-scale, 1)); }
-:root[data-dark="1"] .dday-badge { background: #f4e842; border-color: #e5d825; color: #171c18; }
-:root[data-dark="1"] .dday-badge.today { background: #f4e842; border-color: #e5d825; color: #171c18; }
-:root[data-dark="1"] .dday-badge.past { background: var(--sky-soft); border-color: var(--line); color: var(--ink-2); }
+:root[data-dark="1"] .dday-badge { background: #f4e842; color: #171c18; } /* v1.2.84: border-color 제거 */
+:root[data-dark="1"] .dday-badge.today { background: #f4e842; color: #171c18; } /* v1.2.84: border-color 제거 */
+:root[data-dark="1"] .dday-badge.past { background: var(--sky-soft); color: var(--ink-2); } /* v1.2.84: border-color 제거 */
 :root[data-dark="1"] .dday-sheet-row b { color: #f2d886; }
 
 /* 성서일과 카드 */
