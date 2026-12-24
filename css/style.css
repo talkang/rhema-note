@@ -943,8 +943,8 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .meeting-page { display: flex; flex-direction: column; gap: 10px; }
 .meeting-page .card { border: 0; }
 /* v1.2.54: 회의록 입력칸(찾기 #mq·날짜·제목·참석·회의 내용·결정) — 평소에도 하이라이트(--sky-soft) 상시 유지 */
-.meeting-page input[type=text], .meeting-page input[type=date], .meeting-page select, .meeting-page textarea { border: 0; background: var(--sky-soft); box-shadow: none; outline: none; }
-.meeting-page input[type=text]:focus, .meeting-page input[type=date]:focus, .meeting-page select:focus, .meeting-page textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft-active); }
+.meeting-page input[type=text], .meeting-page input[type=date], .meeting-page input[type=time], .meeting-page select, .meeting-page textarea { border: 0; background: var(--sky-soft); box-shadow: none; outline: none; }
+.meeting-page input[type=text]:focus, .meeting-page input[type=date]:focus, .meeting-page input[type=time]:focus, .meeting-page select:focus, .meeting-page textarea:focus { border: 0; box-shadow: none; outline: none; background: var(--sky-soft-active); }
 .meeting-page .sel-btn { border: 0; background: var(--sky-soft); box-shadow: none; outline: none; }
 .meeting-page .sel-btn:focus, .meeting-page .sel-dd.open .sel-btn { border: 0; box-shadow: none; outline: none; background: var(--sky-soft-active); }
 .meeting-page .meeting-row { border: 0; border-radius: 4px; background: var(--paper); }
@@ -960,6 +960,9 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .meeting-row b { font-size: calc(13.5px * var(--font-scale, 1)); }
 .meeting-row .small { margin-top: 2px; }
 .m-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+/* v1.2.78: 회의 날짜·시간 한 줄 — 날짜 칸은 연도까지 다 보이게 최소 140px · 시간 칸은 제 폭만큼 */
+.m-row input[type=date] { flex: 1 1 140px; min-width: 140px; padding: 7px 8px; font-size: calc(12.5px * var(--font-scale, 1)); }
+.m-row input[type=time] { flex: none; padding: 7px 8px; font-size: calc(12.5px * var(--font-scale, 1)); }
 .m-title { width: 100%; font-family: var(--title-font); font-size: calc(18px * var(--font-scale, 1)); font-weight: 700; margin: 8px 0 2px; padding: 6px 2px; border: 0; border-bottom: 2px solid var(--line); border-radius: 0; background: transparent; }
 .m-attendees { width: 100%; min-height: 62px; } /* v1.2.77: 참석자 칸 — 전체 폭 2줄 textarea로 길게 (이름이 길어도 줄바꿈되어 다 보이게) */
 .m-title:focus { box-shadow: none; border-bottom-color: var(--btn-soft-accent); }
@@ -974,14 +977,13 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .dec-text:focus { box-shadow: none; border-bottom: 1px solid var(--btn-soft-accent); }
 .dec-card.done .dec-text { text-decoration: line-through; }
 .dec-bottom { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
-.dec-bottom input[type=text] { flex: 1; min-width: 0; padding: 6px 8px; font-size: calc(12px * var(--font-scale, 1)); border-radius: 4px; }
-.dec-bottom input[type=date] { width: 122px; flex: none; padding: 5px 5px; font-size: calc(11.5px * var(--font-scale, 1)); border-radius: 4px; }
+/* v1.2.78: 담당자 칸 삭제 — 기한 칸이 줄을 채우고 버튼은 오른쪽 끝 */
+.dec-bottom input[type=date] { flex: 1; min-width: 0; width: auto; padding: 6px 8px; font-size: calc(12px * var(--font-scale, 1)); border-radius: 4px; }
 .dec-bottom .btn { flex: none; }
 .dec-add { margin-top: 10px; border: 1px dashed var(--line); border-radius: 4px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .dec-add input[type=text] { width: 100%; }
 .dec-add-row { display: flex; gap: 6px; align-items: center; }
-.dec-add-row input[type=text] { flex: 1; min-width: 0; }
-.dec-add-row input[type=date] { width: 122px; flex: none; padding: 5px 5px; font-size: calc(11.5px * var(--font-scale, 1)); }
+.dec-add-row input[type=date] { flex: 1; min-width: 0; width: auto; padding: 6px 8px; font-size: calc(12px * var(--font-scale, 1)); border-radius: 4px; }
 .dec-add-row .btn { flex: none; }
 
 /* ── 꿈 기록 ── */

@@ -218,6 +218,7 @@ const PrayerView = {
 
 // ── 회의록 ──
 // v1.2.77: '계획' 탭 → '회의' 탭 · 회의 종류 드롭다운과 '안건' 입력칸 삭제 · '결의 사항' → '결정' (기존 저장 데이터의 kind·agenda는 그대로 보존)
+// v1.2.78: '결정' → '결정사항' · 결정사항 담당자 칸 삭제(기존 d.who는 저장 데이터에 그대로 보존) · 회의 시간(m.time) 입력·목록 표시 추가
 
 const MeetingsView = {
   sel: null, q: '',
@@ -233,12 +234,12 @@ const MeetingsView = {
     let list = [...all].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     if (this.q) {
       const q = this.q.toLowerCase();
-      list = list.filter(m => [m.title, m.attendees, m.minutes, ...(m.decisions || []).map(d => d.text + ' ' + (d.who || ''))].join(' ').toLowerCase().includes(q));
+      list = list.filter(m => [m.title, m.attendees, m.minutes, ...(m.decisions || []).map(d => d.text)].join(' ').toLowerCase().includes(q));
     }
     return list.map(x => {
       const left = (x.decisions || []).filter(d => !this.decDone(d)).length;
       return `<button type="button" class="meeting-row ${x.id === this.sel ? 'sel' : ''}" data-act="m-pick" data-id="${x.id}">
-        <span class="grow"><b>${esc(x.title || '이름 없는 회의')}</b><span class="small muted block">${D.short(x.date)} ${(x.date || '').slice(0, 4)} · 결정 ${(x.decisions || []).length}</span></span>
+        <span class="grow"><b>${esc(x.title || '이름 없는 회의')}</b><span class="small muted block">${D.short(x.date)} ${(x.date || '').slice(0, 4)}${x.time ? ' · ' + esc(x.time) : ''} · 결정사항 ${(x.decisions || []).length}</span></span>
         ${left ? `<span class="pill gold">남음 ${left}</span>` : ((x.decisions || []).length ? '<span class="pill">완료</span>' : '')}
       </button>`;
     }).join('') || '<div class="empty small">회의록이 없습니다. 새 회의로 시작하세요.</div>';
@@ -252,11 +253,11 @@ const MeetingsView = {
     root.innerHTML = `
       <div class="meeting-page">
       <section class="section card">
-        <div class="section-head"><h3>회의록</h3><span class="hint">모두 ${all.length}회 · 남은 결정 ${openN}건</span><span class="spacer"></span><button type="button" class="btn sm dark" data-act="m-new">새 회의</button></div>
-        <input type="text" id="mq" placeholder="회의·결정 찾기" value="${esc(this.q)}" autocomplete="off">
+        <div class="section-head"><h3>회의록</h3><span class="hint">모두 ${all.length}회 · 남은 결정사항 ${openN}건</span><span class="spacer"></span><button type="button" class="btn sm dark" data-act="m-new">새 회의</button></div>
+        <input type="text" id="mq" placeholder="회의·결정사항 찾기" value="${esc(this.q)}" autocomplete="off">
         <div class="meeting-list" id="mList">${this.listHTML()}</div>
       </section>
-      ${m ? this.editorHTML(m) : '<div class="section card empty-card"><div class="empty small">회의를 고르거나 <b>새 회의</b>를 누르세요.<br>회의 내용을 적고, <b>결정</b>마다 담당자와 기한을 정해 <b>할 일로</b> 보내면 그날 할 일이 되고, 그 할 일을 끝내면 결정도 끝난 것으로 표시됩니다.</div></div>'}
+      ${m ? this.editorHTML(m) : '<div class="section card empty-card"><div class="empty small">회의를 고르거나 <b>새 회의</b>를 누르세요.<br>회의 내용을 적고, <b>결정사항</b>마다 기한을 정해 <b>할 일로</b> 보내면 그날 할 일이 되고, 그 할 일을 끝내면 결정사항도 끝난 것으로 표시됩니다.</div></div>'}
       </div>`;
 
     UI.delegate(root, 'click', '[data-act]', async (e, el) => {
@@ -283,7 +284,7 @@ const MeetingsView = {
         if (t) { App.go('today', t.date || D.today()); return; }
         let nt;
         Store.change(() => {
-          nt = Store.addTask({ date: dec.due || D.today(), pri: 'B', title: `[회의 결정] ${dec.text}${dec.who ? ' (' + dec.who + ')' : ''}` });
+          nt = Store.addTask({ date: dec.due || D.today(), pri: 'B', title: `[회의 결정사항] ${dec.text}` });
           dec.taskId = nt.id;
         });
         UI.toast(`${D.short(dec.due || D.today())} 할 일로 보냈습니다`);
@@ -309,7 +310,7 @@ const MeetingsView = {
 
   // v1.2.65: 새 회의록 만들기 — 회의 탭의 '새 회의' 버튼과 빠른 입력 '회의'가 함께 쓴다 (v1.2.77: 회의 종류·안건 없이)
   newMeeting() {
-    const x = { id: uid(), date: D.today(), title: '', attendees: '', minutes: '', decisions: [] };
+    const x = { id: uid(), date: D.today(), time: '', title: '', attendees: '', minutes: '', decisions: [] };
     this.q = ''; // 찾기어로 가려져 있어도 새 회의가 목록에 보이게
     this.sel = x.id;
     App.ministrySeg = 'meetings';
@@ -326,12 +327,11 @@ const MeetingsView = {
   addDecision(root) {
     const m = Store.s.meetings.find(x => x.id === this.sel); if (!m) return;
     const t = $('#decText', root); const text = t ? t.value.trim() : '';
-    if (!text) { UI.toast('결정 내용을 적어 주세요'); t && t.focus(); return; }
-    const who = ($('#decWho', root) || {}).value.trim();
+    if (!text) { UI.toast('결정사항 내용을 적어 주세요'); t && t.focus(); return; }
     const due = ($('#decDue', root) || {}).value || '';
     Store.change(() => {
       m.decisions = m.decisions || [];
-      m.decisions.push({ id: uid(), text, who, due, done: false, taskId: null });
+      m.decisions.push({ id: uid(), text, due, done: false, taskId: null });
     });
     setTimeout(() => { const n = $('#decText'); n && n.focus(); }, 30);
   },
@@ -341,6 +341,7 @@ const MeetingsView = {
     return `<section class="section card meeting-editor">
       <div class="m-row">
         <input type="date" data-f="date" value="${esc(m.date || D.today())}" aria-label="회의 날짜">
+        <input type="time" data-f="time" value="${esc(m.time || '')}" aria-label="회의 시간">
         <span class="spacer"></span>
         <button type="button" class="icon-btn danger" data-act="m-del" title="회의록 지우기">🗑</button>
       </div>
@@ -350,28 +351,26 @@ const MeetingsView = {
       <label class="f">회의 내용</label>
       <textarea data-f="minutes" rows="4" placeholder="나눈 이야기를 적어 두세요">${esc(m.minutes || '')}</textarea>
 
-      <div class="section-head" style="margin-top:14px"><h3>결정</h3><span class="hint">담당자·기한을 정해 ‘할 일로’</span><span class="spacer"></span><span class="pill ${decs.some(d => !this.decDone(d)) ? 'gold' : ''}">남음 ${decs.filter(d => !this.decDone(d)).length}</span></div>
+      <div class="section-head" style="margin-top:14px"><h3>결정사항</h3><span class="hint">기한을 정해 ‘할 일로’</span><span class="spacer"></span><span class="pill ${decs.some(d => !this.decDone(d)) ? 'gold' : ''}">남음 ${decs.filter(d => !this.decDone(d)).length}</span></div>
       <div class="dec-list">
         ${decs.map(d => {
           const done = this.decDone(d); const t = this.linkedTask(d);
           return `<div class="dec-card ${done ? 'done' : ''}" data-did="${d.id}">
             <div class="dec-top">
               <button type="button" class="dec-check ${done ? 'on' : ''}" data-act="dec-done" data-did="${d.id}" aria-label="끝남 표시">${done ? '✓' : ''}</button>
-              <input type="text" class="dec-text" data-df="text" value="${esc(d.text || '')}" placeholder="결정 내용" autocomplete="off">
-              <button type="button" class="icon-btn" data-act="dec-del" data-did="${d.id}" aria-label="결정 지우기">✕</button>
+              <input type="text" class="dec-text" data-df="text" value="${esc(d.text || '')}" placeholder="결정사항 내용" autocomplete="off">
+              <button type="button" class="icon-btn" data-act="dec-del" data-did="${d.id}" aria-label="결정사항 지우기">✕</button>
             </div>
             <div class="dec-bottom">
-              <input type="text" data-df="who" value="${esc(d.who || '')}" placeholder="담당자" autocomplete="off">
               <input type="date" data-df="due" value="${esc(d.due || '')}" aria-label="기한">
               <button type="button" class="btn sm ${t ? '' : 'accent'}" data-act="dec-task" data-did="${d.id}">${t ? (t.status === 'done' ? '✓ 할 일 완료' : '↗ 할 일 보기') : '할 일로'}</button>
             </div>
           </div>`;
-        }).join('') || '<div class="empty small">아직 결정이 없습니다.</div>'}
+        }).join('') || '<div class="empty small">아직 결정사항이 없습니다.</div>'}
       </div>
       <div class="dec-add">
-        <input type="text" id="decText" placeholder="결정 내용을 적고 Enter" autocomplete="off">
+        <input type="text" id="decText" placeholder="결정사항 내용을 적고 Enter" autocomplete="off">
         <div class="dec-add-row">
-          <input type="text" id="decWho" placeholder="담당자" autocomplete="off">
           <input type="date" id="decDue" aria-label="기한">
           <button type="button" class="btn sm dark" data-act="dec-add">더하기</button>
         </div>

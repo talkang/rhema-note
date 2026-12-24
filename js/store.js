@@ -30,7 +30,7 @@ const Store = (() => {
     records: {},      // 'YYYY-MM-DD': { text: '', gratitude: '', ledger: [{ id, type('expense'|'income'), desc, amount }], weather: '' } — 오늘 기록(text) · 감사 · 수입·지출(옛 기록에는 ledger가 없을 수 있음) · 날씨(v1.2.12 이모지 → v1.2.23 sun/partly/cloud/rain/snow/thunder/fog 키)
     routines: {},     // 'YYYY-MM-DD': { move, bible, prayer, vitamin, diet, sleep(시간, 0=미체크), sleepRange([시작, 종료] 슬롯 · 0=전날 20:00, 32=다음날 12:00, 1슬롯=30분), 직접 추가 항목 key: true }
     prayers: [],      // { id, title, category, created, answered, answer }
-    meetings: [],     // { id, date, title, attendees, minutes, decisions: [{ id, text, who, due, done, taskId }] } — v1.2.77: 새 회의는 kind·agenda 없이 저장(예전 데이터의 kind·agenda는 그대로 보존)
+    meetings: [],     // { id, date, time, title, attendees, minutes, decisions: [{ id, text, due, done, taskId }] } — v1.2.78: 회의 시간(time, 'HH:MM'|'') 추가 · 결정사항 담당자 칸 삭제(예전 결정의 who는 그대로 보존) · v1.2.77: 새 회의는 kind·agenda 없이 저장(예전 데이터의 kind·agenda는 그대로 보존)
     mandals: [],      // { id, name, center, subs: [{ title, items: [{ text, done }] }] } — v1.2.73: 기본 샘플 없음(빈 목록으로 시작)
     dreams: [],       // { id, date, title, content, note, createdAt } — 꿈 기록
     sermons: [],      // v1.2.29: { id, date, passage, preacher, title, content, application, updatedAt } — 설교노트
