@@ -1,4 +1,4 @@
-// 레마 노트 (모바일) - 기도 탭 · 꿈 탭(꿈 기록 · 만다라트) · 회의(회의록) 탭
+// 레마 노트 (모바일) - 기도 탭 · 꿈 탭(꿈 기록 · 만다라트) · 회의(새 회의 · 이전 회의) 탭
 'use strict';
 
 // v1.2.65: '중보' 분류 추가 — 빠른 입력 '중보기도'는 새 기도제목 모달을 이 분류로 열고, 기도 탭 추가 줄에서도 고를 수 있다
@@ -220,9 +220,12 @@ const PrayerView = {
 // v1.2.77: '계획' 탭 → '회의' 탭 · 회의 종류 드롭다운과 '안건' 입력칸 삭제 · '결의 사항' → '결정' (기존 저장 데이터의 kind는 그대로 보존)
 // v1.2.78: '결정' → '결정사항' · 결정사항 담당자 칸 삭제(기존 d.who는 저장 데이터에 그대로 보존) · 회의 시간(m.time) 입력·목록 표시 추가
 // v1.2.79: 예전 저장 데이터·백업·동기화 자료에 남아 있던 agenda(안건) 필드는 Store.load · applyRemote · replaceAll에서 완전히 삭제(kind·who는 그대로 보존)
+// v1.2.82: 회의 탭 상단 세그먼트 '새 회의' · '이전 회의' — 이전 회의는 검색칸 + 날짜별 한 줄 목록(12/24(목) 제목 남음 N),
+//   행을 누르면 전체 폭 편집(← 목록으로) · 새 회의는 초안(draft)에 적고 [저장]해야만 Store.s.meetings에 들어간다(빈 회의가 쌓이지 않음)
+//   · 빠른 입력 '회의'는 새 회의 탭으로 바로.
 
 const MeetingsView = {
-  sel: null, q: '',
+  sel: null, q: '', draft: null,
   decDone(d) {
     if (d.done) return true;
     const t = d.taskId && Store.s.tasks.find(x => x.id === d.taskId);
@@ -230,120 +233,223 @@ const MeetingsView = {
   },
   linkedTask(d) { return d.taskId ? Store.s.tasks.find(x => x.id === d.taskId) : null; },
 
-  listHTML() {
-    const all = Store.s.meetings || [];
-    let list = [...all].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    if (this.q) {
-      const q = this.q.toLowerCase();
-      list = list.filter(m => [m.title, m.attendees, m.minutes, ...(m.decisions || []).map(d => d.text)].join(' ').toLowerCase().includes(q));
-    }
-    return list.map(x => {
-      const left = (x.decisions || []).filter(d => !this.decDone(d)).length;
-      return `<button type="button" class="meeting-row ${x.id === this.sel ? 'sel' : ''}" data-act="m-pick" data-id="${x.id}">
-        <span class="grow"><b>${esc(x.title || '이름 없는 회의')}</b><span class="small muted block">${D.short(x.date)} ${(x.date || '').slice(0, 4)}${x.time ? ' · ' + esc(x.time) : ''} · 결정사항 ${(x.decisions || []).length}</span></span>
-        ${left ? `<span class="pill gold">남음 ${left}</span>` : ((x.decisions || []).length ? '<span class="pill">완료</span>' : '')}
-      </button>`;
-    }).join('') || '<div class="empty small">회의록이 없습니다. 새 회의로 시작하세요.</div>';
+  blankDraft() { return { id: uid(), date: D.today(), time: '', title: '', attendees: '', minutes: '', decisions: [] }; },
+  draftNow() {
+    if (!this.draft) this.draft = this.blankDraft();
+    if (!this.draft.date) this.draft.date = D.today();
+    return this.draft;
+  },
+  // 아무것도 안 적은 빈 초안이면 날짜를 오늘로 맞춘다 (날이 바뀌었을 때 대비)
+  ensureDraft() {
+    if (!this.draft) { this.draft = this.blankDraft(); return this.draft; }
+    const d = this.draft;
+    const empty = !d.title && !d.attendees && !d.minutes && !(d.decisions || []).length;
+    if (empty) d.date = D.today();
+    if (!d.date) d.date = D.today();
+    return d;
+  },
+  isDraft(m) { return !!m && m === this.draft; },
+  find(id) { return (Store.s.meetings || []).find(x => x.id === id) || null; },
+  draftHasContent(d) {
+    return [d.title, d.attendees, d.minutes].some(v => String(v || '').trim()) || (d.decisions || []).some(x => String(x.text || '').trim());
   },
 
-  render(root) {
-    const s = Store.s; const all = s.meetings || [];
-    const m = all.find(x => x.id === this.sel);
-    const openN = all.reduce((a, x) => a + (x.decisions || []).filter(d => !this.decDone(d)).length, 0);
+  // 최신순: 날짜 내림차순 · 같은 날은 시간 내림차순 · 그래도 같으면 나중에 만든 것부터
+  sorted() {
+    return (Store.s.meetings || []).map((x, i) => ({ x, i })).sort((a, b) =>
+      (b.x.date || '').localeCompare(a.x.date || '') ||
+      (b.x.time || '').localeCompare(a.x.time || '') ||
+      (b.i - a.i)).map(o => o.x);
+  },
+  filtered() {
+    const list = this.sorted();
+    const q = String(this.q || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!q) return list;
+    return list.filter(m => [m.title, m.attendees, m.minutes, m.date ? D.short(m.date) : '', ...(m.decisions || []).map(d => d.text)].join(' ').toLowerCase().includes(q));
+  },
+  // v1.2.82: 일자별 한 줄 회의 행 — 날짜(12/24(목)) · 제목(한 줄 말줄임) · 남은 결정사항 배지
+  rowHTML(x) {
+    const decs = x.decisions || [];
+    const left = decs.filter(d => !this.decDone(d)).length;
+    const title = x.title || '이름 없는 회의';
+    const tip = `${x.date ? D.label(x.date) : '날짜 없음'}${x.time ? ' ' + x.time : ''} · ${title}`;
+    return `<button type="button" class="meeting-row ${x.id === this.sel ? 'sel' : ''}" data-act="m-pick" data-id="${esc(x.id)}" title="${esc(tip)}" aria-label="${esc(tip)}">
+      <span class="m-date">${x.date ? esc(D.short(x.date)) : '—'}</span>
+      <b class="m-name">${esc(title)}</b>
+      ${left ? `<span class="pill gold">남음 ${left}</span>` : (decs.length ? '<span class="pill">완료</span>' : '')}
+    </button>`;
+  },
+  listHTML() {
+    const all = Store.s.meetings || [];
+    const list = this.filtered();
+    if (list.length) return list.map(x => this.rowHTML(x)).join('');
+    return `<div class="empty small">${all.length ? '조건에 맞는 회의가 없습니다.' : '아직 회의록이 없습니다. 위의 새 회의 탭에서 새 회의를 적어 보세요.'}</div>`;
+  },
 
-    root.innerHTML = `
-      <div class="meeting-page">
-      <section class="section card">
-        <div class="section-head"><h3>회의록</h3><span class="hint">모두 ${all.length}회 · 남은 결정사항 ${openN}건</span><span class="spacer"></span><button type="button" class="btn sm dark" data-act="m-new">새 회의</button></div>
-        <input type="text" id="mq" placeholder="회의·결정사항 찾기" value="${esc(this.q)}" autocomplete="off">
+  // ── 이전 회의: 검색칸 + 한 줄 목록 · 행을 누르면 편집(모바일 전체 폭 / 넓은 화면은 오른쪽 칸) ──
+  renderPrev(root) {
+    const m = this.sel ? this.find(this.sel) : null;
+    if (this.sel && !m) this.sel = null;
+    const all = Store.s.meetings || [];
+    const openN = all.reduce((a, x) => a + (x.decisions || []).filter(d => !this.decDone(d)).length, 0);
+    root.innerHTML = `<div class="meeting-page ${m ? 'is-open' : ''}">
+      <section class="section card meeting-list-card">
+        <div class="section-head"><h3>이전 회의</h3><span class="hint">모두 ${all.length}회 · 남은 결정사항 ${openN}건</span></div>
+        <input type="text" id="mq" placeholder="회의·결정사항 찾기" value="${esc(this.q)}" autocomplete="off" aria-label="회의·결정사항 찾기">
         <div class="meeting-list" id="mList">${this.listHTML()}</div>
       </section>
-      ${m ? this.editorHTML(m) : '<div class="section card empty-card"><div class="empty small">회의를 고르거나 <b>새 회의</b>를 누르세요.<br>회의 내용을 적고, <b>결정사항</b>마다 기한을 정해 <b>할 일로</b> 보내면 그날 할 일이 되고, 그 할 일을 끝내면 결정사항도 끝난 것으로 표시됩니다.</div></div>'}
-      </div>`;
+      ${m ? this.editorHTML(m, { isNew: false }) : '<div class="section card empty-card meeting-empty"><div class="empty small">회의를 고르면 이곳에서 내용을 보고 고칠 수 있습니다.<br>새 회의를 쓰려면 위의 <b>새 회의</b> 탭을 누르세요.</div></div>'}
+    </div>`;
 
     UI.delegate(root, 'click', '[data-act]', async (e, el) => {
       const a = el.dataset.act;
-      const dec = m && el.dataset.did ? (m.decisions || []).find(d => d.id === el.dataset.did) : null;
-      if (a === 'm-new') {
-        this.newMeeting();
-      }
-      else if (a === 'm-pick') { this.sel = el.dataset.id; App.refresh(); setTimeout(() => { const ed = $('.meeting-editor'); ed && ed.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); }
-      else if (a === 'm-del') {
-        if (await UI.confirm(`“${esc(m.title || '이름 없는 회의')}”을(를) 지울까요?`, '지우기')) { Store.change(st => { st.meetings = st.meetings.filter(x => x !== m); }); this.sel = null; App.refresh(); }
-      }
-      else if (a === 'dec-add') { this.addDecision(root); }
-      else if (a === 'dec-done' && dec) {
-        Store.change(() => {
-          const now = !this.decDone(dec);
-          dec.done = now;
-          const t = this.linkedTask(dec);
-          if (t) t.status = now ? 'done' : 'todo';
-        });
-      }
-      else if (a === 'dec-task' && dec) {
-        const t = this.linkedTask(dec);
-        if (t) { App.go('today', t.date || D.today()); return; }
-        let nt;
-        Store.change(() => {
-          nt = Store.addTask({ date: dec.due || D.today(), pri: 'B', title: `[회의 결정사항] ${dec.text}` });
-          dec.taskId = nt.id;
-        });
-        UI.toast(`${D.short(dec.due || D.today())} 할 일로 보냈습니다`);
-      }
-      else if (a === 'dec-del' && dec) Store.change(() => { m.decisions = (m.decisions || []).filter(d => d !== dec); });
+      if (a === 'm-pick') { this.sel = el.dataset.id; App.refresh(true); return; }
+      if (a === 'm-back') { this.sel = null; App.refresh(true); return; }
+      await this.handleEditorAct(a, el, root, m, false);
     });
-
-    // 글자 입력은 화면을 다시 그리지 않고 바로 저장
-    if (m) {
-      root.addEventListener('input', (e) => {
-        const f = e.target.dataset.f;
-        if (f) { m[f] = e.target.value; Store.save(); return; }
-        const df = e.target.dataset.df;
-        if (df) { const d = (m.decisions || []).find(x => x.id === e.target.closest('[data-did]').dataset.did); if (d) { d[df] = e.target.value; Store.save(); } }
-      });
-      const dt = $('#decText', root);
-      dt && dt.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.addDecision(root); } });
-    }
+    if (m) this.bindEditor(root, m, false);
     // 찾기: 화면을 다시 그리지 않고 목록만 바꿔 한글 입력이 끊기지 않게
     const mq = $('#mq', root);
     if (mq) mq.addEventListener('input', (e) => { this.q = e.target.value; const box = $('#mList', root); if (box) box.innerHTML = this.listHTML(); });
   },
 
-  // v1.2.65: 새 회의록 만들기 — 회의 탭의 '새 회의' 버튼과 빠른 입력 '회의'가 함께 쓴다 (v1.2.77: 회의 종류·안건 없이)
-  newMeeting() {
-    const x = { id: uid(), date: D.today(), time: '', title: '', attendees: '', minutes: '', decisions: [] };
-    this.q = ''; // 찾기어로 가려져 있어도 새 회의가 목록에 보이게
-    this.sel = x.id;
-    Store.change(st => st.meetings.push(x));
-    if (App.tab !== 'ministry') App.go('ministry');
-    setTimeout(() => {
-      const ed = $('.meeting-editor');
-      if (ed && ed.scrollIntoView) ed.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      const t = $('.meeting-editor .m-title');
-      if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
-    }, 80);
+  // ── 새 회의: 초안에 적고 [저장]해야 실제 회의록이 된다 (빈 회의가 실수로 쌓이지 않도록) ──
+  renderNew(root) {
+    const d = this.ensureDraft();
+    root.innerHTML = `<div class="meeting-page meeting-new-page">${this.editorHTML(d, { isNew: true })}</div>`;
+    UI.delegate(root, 'click', '[data-act]', async (e, el) => {
+      await this.handleEditorAct(el.dataset.act, el, root, d, true);
+    });
+    this.bindEditor(root, d, true);
   },
 
-  addDecision(root) {
-    const m = Store.s.meetings.find(x => x.id === this.sel); if (!m) return;
+  async handleEditorAct(a, el, root, m, isDraft) {
+    const cardEl = el.closest('[data-did]');
+    let dec = (cardEl && m && m.decisions) ? (m.decisions || []).find(d => d.id === cardEl.dataset.did) : null;
+    if (a === 'm-save' && isDraft) { this.saveDraft(true); return; }
+    if (a === 'm-del' && m) {
+      if (isDraft) {
+        if (!this.draftHasContent(m)) return;
+        if (await UI.confirm('적고 있던 새 회의 내용을 비울까요?', '비우기')) { this.draft = this.blankDraft(); App.refresh(true); }
+        return;
+      }
+      if (await UI.confirm(`“${esc(m.title || '이름 없는 회의')}”을(를) 지울까요?`, '지우기')) {
+        Store.change(st => { st.meetings = st.meetings.filter(x => x !== m); });
+        this.sel = null; App.refresh(true);
+      }
+      return;
+    }
+    if (a === 'dec-add') { this.addDecision(root, m, isDraft); return; }
+    if (a === 'dec-done' && dec) {
+      const flip = () => { const now = !this.decDone(dec); dec.done = now; const t = this.linkedTask(dec); if (t) t.status = now ? 'done' : 'todo'; };
+      if (isDraft) { flip(); App.refresh(); } else Store.change(flip);
+      return;
+    }
+    if (a === 'dec-del' && dec) {
+      if (isDraft) { m.decisions = (m.decisions || []).filter(d => d !== dec); App.refresh(); }
+      else Store.change(() => { m.decisions = (m.decisions || []).filter(d => d !== dec); });
+      return;
+    }
+    if (a === 'dec-task' && dec) {
+      const t = this.linkedTask(dec);
+      if (t) { App.go('today', t.date || D.today()); return; }
+      if (isDraft) {
+        // 초안이면 먼저 저장한 뒤 '이전 회의'의 그 회의 편집에서 이어 간다
+        const target = this.saveDraft(false, { quiet: true });
+        if (!target) return;
+        m = target; isDraft = false;
+        dec = (target.decisions || []).find(d => d.id === dec.id) || null;
+        if (!dec) return;
+      }
+      let nt;
+      Store.change(() => {
+        nt = Store.addTask({ date: dec.due || D.today(), pri: 'B', title: `[회의 결정사항] ${dec.text}` });
+        dec.taskId = nt.id;
+      });
+      UI.toast(`${D.short(dec.due || D.today())} 할 일로 보냈습니다`);
+    }
+  },
+
+  // 글자 입력은 화면을 다시 그리지 않고 바로 저장 (새 회의 초안은 저장소를 건드리지 않고 초안에만 담는다)
+  bindEditor(root, m, isDraft) {
+    root.addEventListener('input', (e) => {
+      const f = e.target.dataset.f;
+      if (f) { m[f] = e.target.value; if (!isDraft) Store.save(); return; }
+      const df = e.target.dataset.df;
+      if (df) {
+        const host = e.target.closest('[data-did]'); if (!host) return;
+        const d = (m.decisions || []).find(x => x.id === host.dataset.did);
+        if (d) { d[df] = e.target.value; if (!isDraft) Store.save(); }
+      }
+    });
+    const dt = $('#decText', root);
+    dt && dt.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.addDecision(root, m, isDraft); } });
+  },
+
+  addDecision(root, m, isDraft) {
+    if (!m) return;
     const t = $('#decText', root); const text = t ? t.value.trim() : '';
     if (!text) { UI.toast('결정사항 내용을 적어 주세요'); t && t.focus(); return; }
     const due = ($('#decDue', root) || {}).value || '';
-    Store.change(() => {
-      m.decisions = m.decisions || [];
-      m.decisions.push({ id: uid(), text, due, done: false, taskId: null });
-    });
+    const add = () => { m.decisions = m.decisions || []; m.decisions.push({ id: uid(), text, due, done: false, taskId: null }); };
+    if (isDraft) { add(); App.refresh(); }
+    else Store.change(add);
     setTimeout(() => { const n = $('#decText'); n && n.focus(); }, 30);
   },
 
-  editorHTML(m) {
+  // 새 회의 초안을 실제 회의록으로 저장 — goPrev면 '이전 회의' 목록으로, 아니면 그 회의 편집을 연 채로
+  saveDraft(goPrev = true, opts = {}) {
+    const d = this.draftNow();
+    const decisions = (d.decisions || []).filter(x => String(x.text || '').trim()).map(x => ({
+      id: x.id || uid(), text: String(x.text || '').trim(), due: x.due || '', done: !!x.done, taskId: x.taskId || null
+    }));
+    const hasContent = [d.title, d.attendees, d.minutes].some(v => String(v || '').trim()) || decisions.length > 0;
+    if (!hasContent) {
+      UI.toast('회의 내용을 적어 주세요');
+      const t = $('.meeting-editor .m-title'); if (t) t.focus();
+      return null;
+    }
+    const m = {
+      id: d.id || uid(), date: d.date || D.today(), time: d.time || '',
+      title: String(d.title || '').trim(), attendees: String(d.attendees || '').trim(), minutes: String(d.minutes || '').trim(),
+      decisions, createdAt: Date.now()
+    };
+    this.draft = null;
+    this.q = '';
+    this.sel = goPrev ? null : m.id;
+    App.meetingSeg = 'prev';
+    Store.change(st => { if (!Array.isArray(st.meetings)) st.meetings = []; st.meetings.push(m); });
+    const v = $('#view'); if (v) v.scrollTop = 0;
+    if (!opts.quiet) UI.toast('새 회의를 저장했습니다');
+    return m;
+  },
+
+  // v1.2.82: 빠른 입력 '회의' — 회의 탭의 '새 회의'로 바로 (초안을 새로 시작)
+  openNew() {
+    App.meetingSeg = 'new';
+    this.sel = null;
+    this.draft = this.blankDraft();
+    if (App.tab !== 'ministry') App.go('ministry');
+    else App.refresh(true);
+    setTimeout(() => this.focusTitle(), 90);
+  },
+  focusTitle() {
+    const t = $('.meeting-editor .m-title');
+    if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+  },
+
+  editorHTML(m, opts) {
+    const isNew = !!(opts && opts.isNew);
     const decs = m.decisions || [];
-    return `<section class="section card meeting-editor">
+    return `<section class="section card meeting-editor ${isNew ? 'new-meeting' : ''}">
+      ${isNew
+        ? `<div class="section-head"><h3>새 회의</h3><span class="hint">적고 저장하면 이전 회의에 남습니다</span><span class="spacer"></span><button type="button" class="btn sm dark" data-act="m-save">저장</button></div>`
+        : `<div class="m-editor-head"><button type="button" class="btn sm m-back" data-act="m-back">← 목록으로</button></div>`}
       <div class="m-row">
         <input type="date" data-f="date" value="${esc(m.date || D.today())}" aria-label="회의 날짜">
         <input type="time" data-f="time" value="${esc(m.time || '')}" aria-label="회의 시간">
         <span class="spacer"></span>
-        <button type="button" class="icon-btn danger" data-act="m-del" title="회의록 지우기">🗑</button>
+        <button type="button" class="icon-btn danger" data-act="m-del" title="${isNew ? '적고 있던 내용 비우기' : '회의록 지우기'}" aria-label="${isNew ? '새 회의 내용 비우기' : '회의록 지우기'}">🗑</button>
       </div>
       <input type="text" class="m-title" data-f="title" value="${esc(m.title || '')}" placeholder="회의 이름 (예: 12월 정기 당회)" autocomplete="off">
       <label class="f">참석</label>
@@ -375,6 +481,7 @@ const MeetingsView = {
           <button type="button" class="btn sm dark" data-act="dec-add">더하기</button>
         </div>
       </div>
+      ${isNew ? '<div class="m-save-row"><button type="button" class="btn dark" data-act="m-save">회의 저장</button></div>' : ''}
     </section>`;
   }
 };
@@ -771,10 +878,28 @@ const DreamView = {
   }
 };
 
-// ── 회의 (회의록 단독) — v1.2.81: 만다라트는 꿈 탭의 '만다라트' 세그먼트로 이동, 기도·꿈은 하단 독립 탭 ──
+// ── 회의 탭 — v1.2.82: 상단 세그먼트 '새 회의' · '이전 회의' (기본 이전 회의 · 새 회의는 초안 작성 후 저장) ──
 const MinistryView = {
   render(root) {
-    root.innerHTML = `<div class="page"><div id="segBody"></div></div>`;
-    MeetingsView.render($('#segBody', root));
+    const seg = App.meetingSeg === 'new' ? 'new' : 'prev';
+    root.innerHTML = `<div class="page meeting-tab-page ${seg === 'new' ? 'is-new' : 'is-prev'}">
+      <div class="seg small min-seg" role="tablist" aria-label="새 회의·이전 회의">
+        <button type="button" class="seg-btn ${seg === 'new' ? 'on' : ''}" data-act="meet-seg" data-s="new" role="tab" aria-selected="${seg === 'new'}">새 회의</button>
+        <button type="button" class="seg-btn ${seg === 'prev' ? 'on' : ''}" data-act="meet-seg" data-s="prev" role="tab" aria-selected="${seg === 'prev'}">이전 회의</button>
+      </div>
+      <div id="meetSegBody"></div>
+    </div>`;
+    UI.delegate(root, 'click', '[data-act="meet-seg"]', (e, el) => this.setSeg(el.dataset.s));
+    const body = $('#meetSegBody', root);
+    if (seg === 'new') MeetingsView.renderNew(body);
+    else MeetingsView.renderPrev(body);
+  },
+  setSeg(s) {
+    const seg = s === 'new' ? 'new' : 'prev';
+    App.meetingSeg = seg;
+    if (seg === 'new') MeetingsView.ensureDraft();
+    else MeetingsView.sel = null;
+    App.refresh(true);
+    if (seg === 'new') setTimeout(() => MeetingsView.focusTitle(), 70);
   }
 };

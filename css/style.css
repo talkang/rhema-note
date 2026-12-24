@@ -969,6 +969,20 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .meeting-row.sel { border-color: var(--btn-soft-accent); background: var(--sky-soft); } /* v1.2.24: 선택 회의록 행 — 버튼색 연동 */
 .meeting-row b { font-size: calc(13.5px * var(--font-scale, 1)); }
 .meeting-row .small { margin-top: 2px; }
+
+/* v1.2.82: 회의 탭 — 상단 세그먼트 '새 회의' · '이전 회의' · 이전 회의는 한 줄 목록(날짜·제목·남음 N), 행을 누르면 전체 폭 편집 */
+.meeting-page.is-open .meeting-list-card { display: none; }
+.meeting-page .meeting-row { white-space: nowrap; min-height: 44px; }
+.meeting-row .m-date { flex: none; font-size: calc(12px * var(--font-scale, 1)); font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.meeting-row .m-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meeting-row .pill { flex: none; }
+.m-editor-head { display: flex; align-items: center; margin-bottom: 6px; }
+.m-back { padding: 6px 12px; }
+.m-save-row { display: flex; justify-content: flex-end; margin-top: 12px; padding-right: 58px; } /* v1.2.82: 떠 있는 ＋ 버튼 자리만큼 비워 둔다 */
+.m-save-row .btn { padding: 9px 18px; font-size: calc(14px * var(--font-scale, 1)); }
+.meeting-page .meeting-empty .empty { padding: 18px 8px; }
+/* v1.2.82: 새 회의 화면 맨 아래 '회의 저장' 버튼이 떠 있는 ＋ 버튼에 가리지 않게 아래 여백 */
+.meeting-page.meeting-new-page { padding-bottom: 66px; }
 .m-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 /* v1.2.78: 회의 날짜·시간 한 줄 — 날짜 칸은 연도까지 다 보이게 최소 140px · 시간 칸은 제 폭만큼 */
 .m-row input[type=date] { flex: 1 1 140px; min-width: 140px; padding: 7px 8px; font-size: calc(12.5px * var(--font-scale, 1)); }
@@ -1499,6 +1513,14 @@ input.grat-search:focus { background: var(--sky-soft-active); }
   /* 회의 → 회의록: 회의록 목록 | 편집기 2단 */
   .meeting-page { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 20px; align-items: start; }
   .meeting-page .card { padding: 16px 18px; }
+
+  /* v1.2.82: 새 회의 탭은 편집기 하나만 — 가운데 정렬, 넓은 화면에서도 읽기 편한 폭으로 */
+  .meeting-page.meeting-new-page { display: flex; flex-direction: column; align-items: stretch; max-width: 780px; margin: 0 auto; width: 100%; padding-bottom: 0; }
+  /* v1.2.82: 넓은 화면에서는 회의를 골라도 왼쪽 목록을 그대로 두고 오른쪽 편집기를 함께 보여 준다 */
+  .meeting-page.is-open .meeting-list-card { display: block; }
+  /* v1.2.82: 새 회의 탭은 세그먼트도 가운데 780px 폭에 맞춰 정렬, 저장 줄은 ＋ 버튼과 겹치지 않게 */
+  .meeting-tab-page.is-new > .min-seg { width: 100%; max-width: 780px; margin-left: auto; margin-right: auto; }
+  .meeting-page.meeting-new-page .m-save-row { padding-right: 0; }
 
   /* 회의 → 만다라트: 넉넉한 최대 읽기 폭으로 가운데 정렬 */
   .mandal-card { padding: 16px 18px; }
