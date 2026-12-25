@@ -481,8 +481,8 @@ const MeetingsView = {
       this.saveDraftStorage(); // v1.2.89: 결정사항이 더해진 초안을 바로 보존
       App.refresh();
     } else {
+      this.clearDecDraft(m.id); // 결정사항으로 옮겼으니 임시 입력칸 글은 지운다 (Store.change가 화면을 다시 그리기 전에)
       Store.change(add);
-      this.clearDecDraft(m.id); // 결정사항으로 옮겼으니 임시 입력칸 글은 지운다
     }
     setTimeout(() => { const n = $('#decText'); n && n.focus(); }, 30);
   },
