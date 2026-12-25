@@ -6,7 +6,7 @@ window.__appErrors = [];
 window.addEventListener('error', (e) => { window.__appErrors.push(String(e.message || e.error)); console.error(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { window.__appErrors.push('rejection: ' + String(e.reason)); });
 
-const APP_VERSION = '1.2.88';
+const APP_VERSION = '1.2.89';
 
 const App = {
   tab: 'today',
@@ -326,7 +326,7 @@ const BackExit = {
     const back = document.createElement('div');
     back.className = 'modal-back exit-back';
     back.innerHTML = `<div class="exit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
-      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.88'}" alt=""></div>
+      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.89'}" alt=""></div>
       <h3 class="exit-title" id="exitTitle">레마 노트를 종료할까요?</h3>
       <p class="exit-desc" id="exitDesc">적어 둔 기록과 체크는 이 기기에 그대로 저장되어 있어요.<br>다음에 다시 열면 이어서 쓸 수 있어요.</p>
       <div class="exit-actions">
@@ -464,6 +464,10 @@ const BackExit = {
   setInterval(syncDayRollover, 60000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncDayRollover(); });
   window.addEventListener('focus', syncDayRollover);
+  // v1.2.89: 자동 저장 — 화면을 떠나거나 앱이 닫히기 직전에 아직 기록하지 못한 변경(400ms 저장 대기)을 바로 기록한다
+  const flushStore = () => { try { Store.flush(); } catch (e) { } };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushStore(); });
+  window.addEventListener('pagehide', flushStore);
 
   // 서비스 워커 (오프라인 캐시) — sw.js는 HTTP 캐시를 거치지 않고 늘 새로 확인한다
   // 새 버전이 준비되어도 화면을 자동으로 새로고침하지 않는다 (메인 화면에 들어온 뒤 스플래시가 다시 뜨는 것 방지) — 다음에 열 때 적용

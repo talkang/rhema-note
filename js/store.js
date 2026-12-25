@@ -184,6 +184,7 @@ const Store = (() => {
 
   function save(immediate, opts) {
     clearTimeout(saveTimer);
+    saveTimer = null;
     const quiet = !!(opts && opts.quiet); // 첫 설치·옛 자료 이전 저장은 동기화 변경으로 치지 않는다
     const run = () => {
       try { localStorage.setItem(KEY, JSON.stringify(state)); setStatus('저장됨 ' + new Date().toTimeString().slice(0, 5)); }
@@ -192,8 +193,10 @@ const Store = (() => {
     };
     if (immediate) return run();
     setStatus('저장 중…');
-    saveTimer = setTimeout(run, 400);
+    saveTimer = setTimeout(() => { saveTimer = null; run(); }, 400);
   }
+  // v1.2.89: 400ms 저장 대기 중인 변경을 기다리지 않고 바로 기록한다 (창 닫힘 · 화면 숨김 · 앱 종료 직전)
+  function flush() { if (!saveTimer) return; clearTimeout(saveTimer); saveTimer = null; save(true); }
   function setStatus(t) { const el = $('#saveStatus'); if (el) el.textContent = t; }
 
   function change(fn) { fn(state); save(); listeners.forEach(l => l()); }
@@ -299,7 +302,7 @@ const Store = (() => {
 
   return {
     get s() { return state; }, KEY, SYNC_KEY,
-    load, save, change, onChange,
+    load, save, change, onChange, flush,
     tasksOn, eventsOn, sermonsOn, dreamsOn, record, routine, routinePeek, nextOrder, addTask, newMandal, seed,
     replaceAll(obj) { state = merge(blank(), obj); normalizeSermons(state); stripMeetingAgenda(state); migrateRoutineNames(state); if (state.settings.font !== 'system' && state.settings.font !== 'pencil') state.settings.font = 'serif'; /* v1.2.21: 'pencil' 허용 */ if (typeof BTN_COLORS === 'undefined' || !BTN_COLORS[state.settings.btnColor]) state.settings.btnColor = 'navy'; if (typeof state.settings.showBuiltinGoogle !== 'boolean') state.settings.showBuiltinGoogle = true; normalizeFontScale(state); /* v1.2.31: 글씨 크기 (백업에 없으면 보통 100) */ save(true); listeners.forEach(l => l()); },
     migrateRoutineNames,

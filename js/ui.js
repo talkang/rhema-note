@@ -271,7 +271,8 @@ const UI = (() => {
     el.addEventListener(ev, (e) => { const t = e.target.closest(sel); if (t && el.contains(t)) fn(e, t); });
   }
   // v1.2.67: center 옵션 — 아래에서 올라오는 시트 대신 화면 정중앙(가로·세로 가운데) 둥근 팝업 카드로 띄운다(빠른 입력 전용).
-  function modal({ title = '', body = '', wide = false, center = false, actions = null, onOpen, onClose }) {
+  // v1.2.89: backdropClose 옵션 — false면 바깥 배경(딤)을 눌러도 닫히지 않는다(설교 편집 창처럼 적던 내용을 지키는 창). 기본값 true.
+  function modal({ title = '', body = '', wide = false, center = false, backdropClose = true, actions = null, onOpen, onClose }) {
     const back = document.createElement('div'); back.className = 'modal-back' + (center ? ' center-modal' : '');
     const mcls = ['modal', wide ? 'wide' : '', center ? 'center-modal' : ''].filter(Boolean).join(' ');
     back.innerHTML = `<div class="${mcls}" role="dialog" aria-modal="true"><div class="modal-head"><h3>${title}</h3><button class="mclose" type="button" aria-label="닫기">✕</button></div><div class="mbody">${body}</div><div class="actions"></div></div>`;
@@ -291,7 +292,7 @@ const UI = (() => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { const p = el.querySelector('.actions .btn.dark, .actions .btn.accent'); p && p.click(); }
     };
     document.addEventListener('keydown', key);
-    back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
+    if (backdropClose) back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
     $('#modalRoot').appendChild(back);
     SelectDrop.enhance(el);
     onOpen && onOpen(el, close);

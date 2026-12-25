@@ -88,13 +88,44 @@ const Sermon = {
     });
   },
 
+  // ── v1.2.89: 설교 자동 저장 ──
+  // 새 설교는 입력하는 즉시 초안(localStorage)으로 남는다 — 닫기 · × · 다른 탭 · 바깥 터치 · 새로고침 뒤에도 이어 쓴다.
+  // 기존 설교는 입력하는 즉시 그 설교에 반영하고 저장한다 — 저장 버튼을 누르지 않아도 남는다.
+  draftKey() { return Store.KEY + '-sermon-draft'; },
+  readDraft() {
+    try {
+      const d = JSON.parse(localStorage.getItem(this.draftKey()) || 'null');
+      if (!d || typeof d !== 'object') return null;
+      return { date: d.date || '', preacher: d.preacher || '', passage: d.passage || '', title: d.title || '', content: d.content || '', application: d.application || '' };
+    } catch (e) { return null; }
+  },
+  draftHasContent(d) { return !!d && [d.preacher, d.passage, d.title, d.content, d.application].some(v => String(v || '').trim()); },
+  writeDraft(d) {
+    try {
+      if (!this.draftHasContent(d)) { localStorage.removeItem(this.draftKey()); return; }
+      localStorage.setItem(this.draftKey(), JSON.stringify({
+        date: d.date || '', preacher: d.preacher || '', passage: d.passage || '', title: d.title || '', content: d.content || '', application: d.application || '', savedAt: Date.now()
+      }));
+    } catch (e) { }
+  },
+  clearDraft() { try { localStorage.removeItem(this.draftKey()); } catch (e) { } },
+
   // 설교 입력/수정 폼 — 일자·본문·설교자·제목(선택)·설교 내용(길게)·적용/깨달은 점(별도 박스)
   openEditor(s, defDate) {
     const isNew = !s;
-    const cur = s || { date: defDate || App.date || D.today(), passage: '', preacher: '', title: '', content: '', application: '' };
+    const draft = isNew ? this.readDraft() : null;
+    const hasDraft = isNew && this.draftHasContent(draft);
+    const baseDate = defDate || App.date || D.today();
+    const cur = s || {
+      date: (hasDraft && draft.date) || baseDate,
+      passage: hasDraft ? draft.passage : '', preacher: hasDraft ? draft.preacher : '',
+      title: hasDraft ? draft.title : '', content: hasDraft ? draft.content : '', application: hasDraft ? draft.application : ''
+    };
+    let flushFn = null, visFn = null;
     UI.modal({
       title: isNew ? '새 설교노트' : '설교노트 고치기',
-      body: `<div class="sermon-form">
+      backdropClose: false, // v1.2.89: 적다가 바깥(딤)을 실수로 터치해도 창이 닫히지 않는다
+      body: `${isNew ? `<div class="draft-bar" id="sfDraftBar"${hasDraft ? '' : ' hidden'}><span class="draft-note">임시 저장됨 · 이어 쓰는 중</span><span class="spacer"></span><button type="button" class="draft-reset" id="sfDraftReset">초기화</button></div>` : ''}<div class="sermon-form">
         <div class="sf-grid2">
           <div><label class="f" for="sfDate">일자</label><input type="date" id="sfDate" name="date" value="${esc(cur.date || D.today())}"></div>
           <div><label class="f" for="sfPreacher">설교자</label><input type="text" id="sfPreacher" name="preacher" value="${esc(sermonText(cur, 'preacher'))}" placeholder="예: 담임목사" autocomplete="off"></div>
@@ -117,7 +148,7 @@ const Sermon = {
             Store.change(st => { st.sermons = (st.sermons || []).filter(x => x.id !== s.id); });
             UI.toast('설교노트를 지웠습니다');
         } }]),
-        { label: '취소' },
+        { label: '닫기' }, // v1.2.89: '취소' → '닫기' — 닫아도 적은 내용은 자동 저장돼 있다
         { label: '저장', cls: 'dark', onClick: (el) => {
             const f = UI.readForm(el);
             const content = (f.content || '').trim();
@@ -129,19 +160,61 @@ const Sermon = {
               if (isNew) st.sermons.push({ id: uid(), ...rec });
               else { const t = st.sermons.find(x => x && x.id === s.id); if (t) Object.assign(t, rec); }
             });
+            if (isNew) this.clearDraft(); // 정식 등록했으니 새 설교 초안은 지운다
             UI.toast(isNew ? '설교노트를 저장했습니다' : '설교노트를 고쳤습니다');
         } }
       ],
-      onOpen: (el) => {
+      onOpen: (el, close) => {
         // 긴 설교도 한눈에 보이도록 입력하는 만큼 textarea 높이를 늘려 준다 (최소 높이는 CSS)
         el.querySelectorAll('textarea').forEach(ta => {
           const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 80) + 'px'; };
           ta.addEventListener('input', grow);
           grow();
         });
+        const form = el.querySelector('.sermon-form');
+        const bar = el.querySelector('#sfDraftBar');
+        const grab = () => {
+          const v = (id) => { const i = el.querySelector('#' + id); return i ? i.value : ''; };
+          return { date: v('sfDate'), preacher: v('sfPreacher'), passage: v('sfPassage'), title: v('sfTitle'), content: v('sfContent'), application: v('sfApplication') };
+        };
+        const onEdit = () => {
+          const val = grab();
+          if (isNew) {
+            this.writeDraft(val);
+            if (bar) bar.hidden = !this.draftHasContent(val);
+          } else {
+            s.date = val.date || s.date || D.today();
+            s.preacher = val.preacher; s.passage = val.passage; s.title = val.title;
+            s.content = val.content; s.application = val.application;
+            s.updatedAt = Date.now();
+            Store.save(); // v1.2.89: 400ms 디바운스 저장 — 닫기·화면 숨김 때 바로 flush
+          }
+        };
+        if (form) { form.addEventListener('input', onEdit); form.addEventListener('change', onEdit); }
+        const reset = el.querySelector('#sfDraftReset');
+        if (reset) reset.addEventListener('click', async () => {
+          const ok = await UI.confirm('임시 저장한 새 설교노트 내용을 지울까요?', '초기화');
+          if (!ok) return;
+          this.clearDraft();
+          const set = (id, v) => { const i = el.querySelector('#' + id); if (i) i.value = v; };
+          set('sfDate', baseDate); set('sfPreacher', ''); set('sfPassage', ''); set('sfTitle', ''); set('sfContent', ''); set('sfApplication', '');
+          el.querySelectorAll('textarea').forEach(ta => { ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 80) + 'px'; });
+          if (bar) bar.hidden = true;
+        });
+        // 화면을 떠나거나 앱이 닫히기 직전에 대기 중인 저장을 바로 기록한다
+        flushFn = () => { if (!isNew) Store.flush(); };
+        visFn = () => { if (document.visibilityState === 'hidden') flushFn(); };
+        window.addEventListener('pagehide', flushFn);
+        document.addEventListener('visibilitychange', visFn);
+      },
+      onClose: () => {
+        if (flushFn) window.removeEventListener('pagehide', flushFn);
+        if (visFn) document.removeEventListener('visibilitychange', visFn);
+        if (!isNew) { Store.flush(); if (typeof App !== 'undefined' && App.refresh) App.refresh(); }
       }
     });
   }
+
 };
 
 const SermonView = {

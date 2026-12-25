@@ -233,19 +233,65 @@ const MeetingsView = {
   },
   linkedTask(d) { return d.taskId ? Store.s.tasks.find(x => x.id === d.taskId) : null; },
 
-  blankDraft() { return { id: uid(), date: D.today(), time: '', title: '', attendees: '', minutes: '', decisions: [], images: [] }; }, // v1.2.83: 이미지 첨부
+  blankDraft() { return { id: uid(), date: D.today(), time: '', title: '', attendees: '', minutes: '', decisions: [], images: [], decText: '', decDue: '' }; }, // v1.2.83: 이미지 첨부 · v1.2.89: 결정사항 임시 입력칸(decText·decDue)
+
+  // ── v1.2.89: 새 회의 초안 자동 저장 (localStorage) ──
+  // 적는 즉시 초안을 기기에 남겨 탭을 옮기거나 새로고침·앱을 꺼도 이어 쓴다. [저장]을 누르면 정식 회의록이 되고 초안은 지운다.
+  draftKey() { return Store.KEY + '-meeting-draft'; },
+  decDraftKey(id) { return Store.KEY + '-meeting-dec-draft:' + id; },
+  readSavedDraft() {
+    try {
+      const d = JSON.parse(localStorage.getItem(this.draftKey()) || 'null');
+      if (!d || typeof d !== 'object') return null;
+      return {
+        id: d.id || uid(), date: d.date || '', time: d.time || '', title: d.title || '', attendees: d.attendees || '', minutes: d.minutes || '',
+        decisions: Array.isArray(d.decisions) ? d.decisions.filter(x => x && typeof x === 'object').map(x => ({ id: x.id || uid(), text: x.text || '', due: x.due || '', done: !!x.done, taskId: x.taskId || null })) : [],
+        images: Array.isArray(d.images) ? d.images.slice() : [],
+        decText: d.decText || '', decDue: d.decDue || ''
+      };
+    } catch (e) { return null; }
+  },
+  saveDraftStorage() {
+    const d = this.draft;
+    try {
+      if (!d || !this.draftHasContent(d)) { localStorage.removeItem(this.draftKey()); return; }
+      localStorage.setItem(this.draftKey(), JSON.stringify({
+        id: d.id || '', date: d.date || '', time: d.time || '', title: d.title || '', attendees: d.attendees || '', minutes: d.minutes || '',
+        decisions: (d.decisions || []).map(x => ({ id: x.id, text: x.text || '', due: x.due || '', done: !!x.done, taskId: x.taskId || null })),
+        images: (d.images || []).slice(), decText: d.decText || '', decDue: d.decDue || '', savedAt: Date.now()
+      }));
+    } catch (e) { }
+  },
+  clearDraftStorage() { try { localStorage.removeItem(this.draftKey()); } catch (e) { } },
+  // 저장된 회의의 결정사항 임시 입력칸(#decText·#decDue)도 기기에 남겨 새로고침 뒤 그대로 이어 쓴다
+  readDecDraft(id) {
+    try { const d = JSON.parse(localStorage.getItem(this.decDraftKey(id)) || 'null'); return { text: (d && d.text) || '', due: (d && d.due) || '' }; } catch (e) { return { text: '', due: '' }; }
+  },
+  saveDecDraft(id, text, due) {
+    if (!id) return;
+    try {
+      if (String(text || '').trim() || due) localStorage.setItem(this.decDraftKey(id), JSON.stringify({ text: text || '', due: due || '' }));
+      else localStorage.removeItem(this.decDraftKey(id));
+    } catch (e) { }
+  },
+  clearDecDraft(id) { if (!id) return; try { localStorage.removeItem(this.decDraftKey(id)); } catch (e) { } },
+
   draftNow() {
-    if (!this.draft) this.draft = this.blankDraft();
+    if (!this.draft) this.draft = this.readSavedDraft() || this.blankDraft();
     if (!this.draft.date) this.draft.date = D.today();
     if (!Array.isArray(this.draft.images)) this.draft.images = []; // v1.2.83: 이미지 첨부
+    if (typeof this.draft.decText !== 'string') this.draft.decText = ''; // v1.2.89
+    if (typeof this.draft.decDue !== 'string') this.draft.decDue = '';
     return this.draft;
   },
   // 아무것도 안 적은 빈 초안이면 날짜를 오늘로 맞춘다 (날이 바뀌었을 때 대비)
   ensureDraft() {
-    if (!this.draft) { this.draft = this.blankDraft(); return this.draft; }
+    if (!this.draft) this.draft = this.readSavedDraft() || this.blankDraft();
     const d = this.draft;
     if (!Array.isArray(d.images)) d.images = [];
-    const empty = !d.title && !d.attendees && !d.minutes && !(d.decisions || []).length && !d.images.length;
+    if (typeof d.decText !== 'string') d.decText = '';
+    if (typeof d.decDue !== 'string') d.decDue = '';
+    const empty = !d.title && !d.attendees && !d.minutes && !String(d.decText || '').trim() && !(d.decisions || []).length && !d.images.length;
     if (empty) d.date = D.today();
     if (!d.date) d.date = D.today();
     return d;
@@ -253,7 +299,7 @@ const MeetingsView = {
   isDraft(m) { return !!m && m === this.draft; },
   find(id) { return (Store.s.meetings || []).find(x => x.id === id) || null; },
   draftHasContent(d) {
-    return [d.title, d.attendees, d.minutes].some(v => String(v || '').trim()) || (d.decisions || []).some(x => String(x.text || '').trim()) || (d.images || []).length > 0;
+    return !!d && ([d.title, d.attendees, d.minutes, d.decText].some(v => String(v || '').trim()) || (d.decisions || []).some(x => String(x.text || '').trim()) || (d.images || []).length > 0);
   },
 
   // 최신순: 날짜 내림차순 · 같은 날은 시간 내림차순 · 그래도 같으면 나중에 만든 것부터
@@ -336,15 +382,18 @@ const MeetingsView = {
         if (await UI.confirm('적고 있던 새 회의 내용을 비울까요?', '비우기')) {
           if (m.images && m.images.length) ImageStore.delMany(m.images); // v1.2.83: 초안에 붙인 이미지 정리
           ImageUI.unbind('meeting:' + m.id);
-          this.draft = this.blankDraft(); App.refresh(true);
+          this.draft = this.blankDraft();
+          this.clearDraftStorage(); // v1.2.89: 비우기를 눌렀을 때만 저장된 초안을 지운다
+          App.refresh(true);
         }
         return;
       }
       if (await UI.confirm(`“${esc(m.title || '이름 없는 회의')}”을(를) 지울까요?`, '지우기')) {
         const imgs = (m.images || []).slice();
         Store.change(st => { st.meetings = st.meetings.filter(x => x !== m); });
-        if (imgs.length) ImageStore.delMany(imgs); // v1.2.83: 회의에 붙은 이미지 정리
+        if (imgs.length) ImageStore.delMany(imgs); // v1.2.83: 회의에 붙인 이미지 정리
         ImageUI.unbind('meeting:' + m.id);
+        this.clearDecDraft(m.id);
         this.sel = null; App.refresh(true);
       }
       return;
@@ -352,11 +401,11 @@ const MeetingsView = {
     if (a === 'dec-add') { this.addDecision(root, m, isDraft); return; }
     if (a === 'dec-done' && dec) {
       const flip = () => { const now = !this.decDone(dec); dec.done = now; const t = this.linkedTask(dec); if (t) t.status = now ? 'done' : 'todo'; };
-      if (isDraft) { flip(); App.refresh(); } else Store.change(flip);
+      if (isDraft) { flip(); this.saveDraftStorage(); App.refresh(); } else Store.change(flip);
       return;
     }
     if (a === 'dec-del' && dec) {
-      if (isDraft) { m.decisions = (m.decisions || []).filter(d => d !== dec); App.refresh(); }
+      if (isDraft) { m.decisions = (m.decisions || []).filter(d => d !== dec); this.saveDraftStorage(); App.refresh(); }
       else Store.change(() => { m.decisions = (m.decisions || []).filter(d => d !== dec); });
       return;
     }
@@ -380,25 +429,43 @@ const MeetingsView = {
     }
   },
 
-  // 글자 입력은 화면을 다시 그리지 않고 바로 저장 (새 회의 초안은 저장소를 건드리지 않고 초안에만 담는다)
+  // 글자 입력은 화면을 다시 그리지 않고 바로 저장
+  //  - 새 회의 초안(isDraft): 적는 즉시 localStorage 초안에 보존 — 탭 이동 · 새로고침 · 앱 종료 뒤에도 남는다 (v1.2.89)
+  //  - 저장된 회의: 입력·변경 즉시 Store.save() (400ms 디바운스 · 창 닫힘·화면 숨김 때 flush)
   bindEditor(root, m, isDraft) {
-    // v1.2.83: 회의 편집 이미지 첨부 — 저장된 회의는 바로 저장(Store.save), 새 회의 초안은 메모리에만 담는다
+    // v1.2.83: 회의 편집 이미지 첨부 — 저장된 회의는 바로 저장(Store.save), 새 회의 초안은 초안에 보존
     if (!Array.isArray(m.images)) m.images = [];
     ImageUI.bind('meeting:' + m.id, m.images, {
       del: (id) => { const i = m.images.indexOf(id); if (i >= 0) m.images.splice(i, 1); ImageStore.del(id); },
-      changed: () => { if (!isDraft) Store.save(); }
+      changed: () => { if (isDraft) this.saveDraftStorage(); else Store.save(); }
     });
-    root.addEventListener('input', (e) => {
-      const f = e.target.dataset.f;
-      if (f) { m[f] = e.target.value; if (!isDraft) Store.save(); return; }
-      const df = e.target.dataset.df;
-      if (df) {
-        const host = e.target.closest('[data-did]'); if (!host) return;
-        const d = (m.decisions || []).find(x => x.id === host.dataset.did);
-        if (d) { d[df] = e.target.value; if (!isDraft) Store.save(); }
+    const noteEl = $('#mDraftNote', root);
+    const decTextEl = $('#decText', root), decDueEl = $('#decDue', root);
+    const onEdit = (e) => {
+      const t = e.target;
+      const f = t.dataset ? t.dataset.f : '';
+      if (f) {
+        m[f] = t.value;
+        if (isDraft) { this.saveDraftStorage(); if (noteEl) noteEl.hidden = !this.draftHasContent(m); }
+        else Store.save();
+        return;
       }
-    });
-    const dt = $('#decText', root);
+      const df = t.dataset ? t.dataset.df : '';
+      if (df) {
+        const host = t.closest('[data-did]'); if (!host) return;
+        const d = (m.decisions || []).find(x => x.id === host.dataset.did);
+        if (d) { d[df] = t.value; if (isDraft) this.saveDraftStorage(); else Store.save(); }
+        return;
+      }
+      if (t.id === 'decText' || t.id === 'decDue') {
+        const text = decTextEl ? decTextEl.value : '', due = decDueEl ? decDueEl.value : '';
+        if (isDraft) { m.decText = text; m.decDue = due; this.saveDraftStorage(); if (noteEl) noteEl.hidden = !this.draftHasContent(m); }
+        else this.saveDecDraft(m.id, text, due);
+      }
+    };
+    root.addEventListener('input', onEdit);
+    root.addEventListener('change', onEdit);
+    const dt = decTextEl;
     dt && dt.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.addDecision(root, m, isDraft); } });
   },
 
@@ -408,14 +475,27 @@ const MeetingsView = {
     if (!text) { UI.toast('결정사항 내용을 적어 주세요'); t && t.focus(); return; }
     const due = ($('#decDue', root) || {}).value || '';
     const add = () => { m.decisions = m.decisions || []; m.decisions.push({ id: uid(), text, due, done: false, taskId: null }); };
-    if (isDraft) { add(); App.refresh(); }
-    else Store.change(add);
+    if (isDraft) {
+      add();
+      m.decText = ''; m.decDue = '';
+      this.saveDraftStorage(); // v1.2.89: 결정사항이 더해진 초안을 바로 보존
+      App.refresh();
+    } else {
+      Store.change(add);
+      this.clearDecDraft(m.id); // 결정사항으로 옮겼으니 임시 입력칸 글은 지운다
+    }
     setTimeout(() => { const n = $('#decText'); n && n.focus(); }, 30);
   },
 
   // 새 회의 초안을 실제 회의록으로 저장 — goPrev면 '이전 회의' 목록으로, 아니면 그 회의 편집을 연 채로
   saveDraft(goPrev = true, opts = {}) {
     const d = this.draftNow();
+    // v1.2.89: 결정사항 입력칸에 적어 두고 [더하기]·Enter를 누르지 않은 글도 저장할 때 함께 담는다
+    if (String(d.decText || '').trim()) {
+      d.decisions = d.decisions || [];
+      d.decisions.push({ id: uid(), text: String(d.decText).trim(), due: d.decDue || '', done: false, taskId: null });
+      d.decText = ''; d.decDue = '';
+    }
     const decisions = (d.decisions || []).filter(x => String(x.text || '').trim()).map(x => ({
       id: x.id || uid(), text: String(x.text || '').trim(), due: x.due || '', done: !!x.done, taskId: x.taskId || null
     }));
@@ -432,6 +512,7 @@ const MeetingsView = {
       decisions, images, createdAt: Date.now()
     };
     this.draft = null;
+    this.clearDraftStorage(); // v1.2.89: 정식 회의록이 됐으니 기기에 남은 초안을 지운다
     this.q = '';
     this.sel = goPrev ? null : m.id;
     App.meetingSeg = 'prev';
@@ -441,12 +522,12 @@ const MeetingsView = {
     return m;
   },
 
-  // v1.2.82: 빠른 입력 '회의' — 회의 탭의 '새 회의'로 바로 (초안을 새로 시작)
+  // v1.2.82: 빠른 입력 '회의' — 회의 탭의 '새 회의'로 바로
+  // v1.2.89: 작성 중이던 초안이 있으면 덮어쓰지 않고 그대로 이어 쓴다 (비우기는 초안 편집창의 휴지통 버튼으로만)
   openNew() {
-    if (this.draft && this.draft.images && this.draft.images.length) ImageStore.delMany(this.draft.images); // v1.2.83: 버리게 되는 초안 이미지 정리
+    this.ensureDraft();
     App.meetingSeg = 'new';
     this.sel = null;
-    this.draft = this.blankDraft();
     if (App.tab !== 'ministry') App.go('ministry');
     else App.refresh(true);
     setTimeout(() => this.focusTitle(), 90);
@@ -460,9 +541,11 @@ const MeetingsView = {
     const isNew = !!(opts && opts.isNew);
     if (!Array.isArray(m.images)) m.images = [];
     const decs = m.decisions || [];
+    const decTmp = isNew ? { text: m.decText || '', due: m.decDue || '' } : this.readDecDraft(m.id); // v1.2.89: 결정사항 임시 입력칸 보존
     return `<section class="section card meeting-editor ${isNew ? 'new-meeting' : ''}">
       ${isNew
-        ? `<div class="section-head"><h3>새 회의</h3><span class="hint">적고 저장하면 이전 회의에 남습니다</span><span class="spacer"></span><button type="button" class="btn sm dark" data-act="m-save">저장</button></div>`
+        ? `<div class="section-head"><h3>새 회의</h3><span class="hint">적고 저장하면 이전 회의에 남습니다</span><span class="spacer"></span><button type="button" class="btn sm dark" data-act="m-save">저장</button></div>
+          <div class="draft-note" id="mDraftNote"${this.draftHasContent(m) ? '' : ' hidden'}>자동 임시 저장 중</div>`
         : `<div class="m-editor-head"><button type="button" class="btn sm m-back" data-act="m-back">← 목록으로</button></div>`}
       <div class="m-row">
         <input type="date" data-f="date" value="${esc(m.date || D.today())}" aria-label="회의 날짜">
@@ -496,9 +579,9 @@ const MeetingsView = {
         }).join('') || '<div class="empty small">아직 결정사항이 없습니다.</div>'}
       </div>
       <div class="dec-add">
-        <input type="text" id="decText" placeholder="결정사항 내용을 적고 Enter" autocomplete="off">
+        <input type="text" id="decText" value="${esc(decTmp.text)}" placeholder="결정사항 내용을 적고 Enter" autocomplete="off">
         <div class="dec-add-row">
-          <input type="date" id="decDue" aria-label="기한">
+          <input type="date" id="decDue" value="${esc(decTmp.due)}" aria-label="기한">
           <button type="button" class="btn sm dark" data-act="dec-add">더하기</button>
         </div>
       </div>

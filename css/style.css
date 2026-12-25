@@ -1631,3 +1631,11 @@ input.grat-search:focus { background: var(--sky-soft-active); }
 .drs-img { flex: none; font-size: calc(10.5px * var(--font-scale, 1)); font-weight: 700; color: var(--btn-soft-accent); background: var(--sky-soft); border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
 .drs-mark { background: color-mix(in srgb, var(--btn-soft-accent) 26%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; font-weight: 700; }
 .drs-empty { padding: 16px 6px 10px; }
+
+/* v1.2.89: 설교·회의 자동 저장 안내 — 테두리·장식 이모티콘 없이 은은한 작은 글씨 */
+.draft-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.draft-bar[hidden], .draft-note[hidden] { display: none; }
+.draft-note { color: var(--ink-3); font-size: calc(11.5px * var(--font-scale, 1)); }
+.meeting-editor .draft-note { margin: -2px 0 8px; }
+.draft-reset { border: 0; background: transparent; color: var(--btn-soft-accent); font-size: calc(11.5px * var(--font-scale, 1)); font-weight: 700; padding: 2px 4px; border-radius: 3px; text-decoration: underline; text-underline-offset: 2px; }
+.draft-reset:active { background: var(--sky-soft); }
