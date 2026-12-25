@@ -359,19 +359,23 @@ const SleepPicker = {
     if (start < 0) { start = 0; end = slots; }
     return [start, end];
   },
+  // v1.2.87: 기록이 없는 날짜(cur === 0)는 빈(리셋) 상태로 연다 — 전날 기록·기본 7.0시간이 미리 채워지지 않는다.
   initRange(k) {
     const cur = Routine.hours(k);
-    const stored = cur > 0 ? Routine.range(k) : null;
-    if (stored) return { cur, s: stored[0], e: stored[1] };
+    if (!(cur > 0)) return { cur: 0, s: 0, e: 0, empty: true };
+    const stored = Routine.range(k);
+    if (stored) return { cur, s: stored[0], e: stored[1], empty: false };
     const [s, e] = this.deriveRange(cur);
-    return { cur, s, e };
+    return { cur, s, e, empty: false };
   },
   open(k) {
     const init = this.initRange(k);
     const cur = init.cur;
+    let empty = !!init.empty; // v1.2.87: 기록 없는 날짜 — 선택 전 빈 상태
     let s = init.s, e = init.e;
-    const dur = () => Math.round((e - s)) * 0.5;
-    const saveLabel = () => `✓ ${Routine.fmt(dur())}시간으로 저장`;
+    const dur = () => empty ? 0 : Math.round((e - s)) * 0.5;
+    const saveLabel = () => empty ? '✓ 시간을 고르세요' : `✓ ${Routine.fmt(dur())}시간으로 저장`;
+    const defaultRange = [6, 20]; // v1.2.87: 빈 상태에서 처음 고를 때 기준 — 23:00~06:00 · 7.0시간 (deriveRange(0)과 같은 기본 구간)
     const chips = [6, 7, 8];
     const ticks = this.TICKS.map(([slot, label], i) => {
       const side = i === 0 ? ' first' : i === this.TICKS.length - 1 ? ' last' : '';
@@ -404,6 +408,7 @@ const SleepPicker = {
       actions: [{ label: '닫기' }, {
         label: saveLabel(), cls: 'dark',
         onClick: () => {
+          if (empty) return false; // v1.2.87: 아무것도 고르지 않은 빈 상태에서는 저장하지 않는다
           const h = dur();
           Routine.setSleep(k, h, [s, e]);
           UI.toast(`${Routine.fmt(h)}시간으로 저장했습니다`);
@@ -421,7 +426,23 @@ const SleepPicker = {
     const durEl = el.querySelector('#spDur');
     const ctrlVal = el.querySelector('#spCtrlVal');
     const saveBtn = el.querySelector('.actions .btn.dark');
+    const pick = el.querySelector('.sleep-pick');
     const paint = () => {
+      if (pick) pick.classList.toggle('is-empty', empty);
+      if (empty) {
+        // v1.2.87: 빈(리셋) 상태 — 막대 채움 0% · 시간 없음 · 저장 버튼 비활성
+        fill.style.left = '0%';
+        fill.style.width = '0%';
+        hStart.style.left = '0%';
+        hEnd.style.left = '0%';
+        rangeEl.textContent = '선택된 시간 없음';
+        durEl.textContent = '0시간';
+        if (ctrlVal) ctrlVal.textContent = '0h';
+        if (saveBtn) { saveBtn.textContent = saveLabel(); saveBtn.disabled = true; }
+        track.setAttribute('aria-valuetext', '선택된 시간 없음 — 시간대를 끌어 고르세요');
+        el.querySelectorAll('.sp-chip').forEach(c => c.classList.remove('on'));
+        return;
+      }
       const left = s / this.SLOTS * 100, width = (e - s) / this.SLOTS * 100;
       fill.style.left = left + '%';
       fill.style.width = width + '%';
@@ -430,7 +451,7 @@ const SleepPicker = {
       rangeEl.textContent = `${this.startLabel(s)} ~ ${this.endLabel(e)}`;
       durEl.textContent = `${Routine.fmt(dur())}시간`;
       if (ctrlVal) ctrlVal.textContent = `${Routine.fmt(dur())}h`;
-      if (saveBtn) saveBtn.textContent = saveLabel();
+      if (saveBtn) { saveBtn.textContent = saveLabel(); saveBtn.disabled = false; }
       track.setAttribute('aria-valuetext', this.rangeText(s, e));
       el.querySelectorAll('.sp-chip').forEach(c => c.classList.toggle('on', Math.abs(+c.dataset.spChip - dur()) < 0.01));
     };
@@ -452,16 +473,20 @@ const SleepPicker = {
       const info = posInfo(ev);
       const handleEl = ev.target && ev.target.closest ? ev.target.closest('[data-h]') : null;
       let mode = 'new';
-      if (handleEl) mode = handleEl.dataset.h;
-      else {
-        // 양끝 핸들 근처(±0.8칸)를 잡으면 그쪽 끝만 조정
-        const dS = Math.abs(info.posSlots - s), dE = Math.abs(info.posSlots - e);
-        if (Math.min(dS, dE) <= 0.8) mode = dS <= dE ? 'start' : 'end';
+      let inside = false;
+      if (!empty) {
+        if (handleEl) mode = handleEl.dataset.h;
+        else {
+          // 양끝 핸들 근처(±0.8칸)를 잡으면 그쪽 끝만 조정
+          const dS = Math.abs(info.posSlots - s), dE = Math.abs(info.posSlots - e);
+          if (Math.min(dS, dE) <= 0.8) mode = dS <= dE ? 'start' : 'end';
+        }
+        inside = info.posSlots >= s && info.posSlots <= e;
       }
       drag = {
         mode, anchor: info.b, origS: s, origE: e, before: [s, e],
         slot: info.slot, startX: ev.clientX, moved: false,
-        inside: info.posSlots >= s && info.posSlots <= e
+        inside, wasEmpty: empty
       };
       try { track.setPointerCapture(ev.pointerId); } catch (err) { /* noop */ }
       track.classList.add('dragging');
@@ -478,6 +503,7 @@ const SleepPicker = {
         if (b > a) { s = a; e = Math.min(this.SLOTS, b); }
         else if (b < a) { s = Math.max(0, b); e = a; }
         else { s = Math.min(this.SLOTS - 1, a); e = Math.min(this.SLOTS, a + 1); }
+        empty = false; // v1.2.87: 빈 상태에서 끌기 시작하면 선택이 생긴다
       }
     };
     track.addEventListener('pointermove', (ev) => {
@@ -497,8 +523,8 @@ const SleepPicker = {
       track.classList.remove('dragging');
       try { track.releasePointerCapture(ev.pointerId); } catch (err) { /* noop */ }
       if (d.mode === 'new' && !d.moved) {
-        if (d.inside) { s = d.before[0]; e = d.before[1]; } // 이미 고른 구간 안을 살짝 눌렀을 때는 그대로
-        else { s = Math.min(this.SLOTS - 1, d.slot); e = Math.min(this.SLOTS, s + 1); }
+        if (!d.wasEmpty && d.inside) { s = d.before[0]; e = d.before[1]; } // 이미 고른 구간 안을 살짝 눌렀을 때는 그대로
+        else { empty = false; s = Math.min(this.SLOTS - 1, d.slot); e = Math.min(this.SLOTS, s + 1); }
       }
       paint();
     };
@@ -509,6 +535,7 @@ const SleepPicker = {
       if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
       ev.preventDefault();
       const d = ev.key === 'ArrowRight' ? 1 : -1;
+      if (empty) { s = defaultRange[0]; e = defaultRange[1]; empty = false; } // 빈 상태: 7.0시간에서 시작
       if (ev.shiftKey) s = Math.max(0, Math.min(e - 1, s + d));
       else e = Math.max(s + 1, Math.min(this.SLOTS, e + d));
       paint();
@@ -516,6 +543,7 @@ const SleepPicker = {
     // − / ＋ : 종료 시각 30분 미세 조절 (최소 0.5시간 · 최대 다음 날 12:00)
     el.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => {
       const d = +b.dataset.sp;
+      if (empty) { s = defaultRange[0]; e = defaultRange[1]; empty = false; } // 빈 상태: 23:00~06:00(7.0h)에서 시작해 ±30분
       if (d < 0) { if (e - s > 1) e -= 1; }
       else if (e < this.SLOTS) e += 1;
       paint();
@@ -523,6 +551,7 @@ const SleepPicker = {
     // 빠른 선택 칩: 지금 종료(기상) 시각은 그대로 두고 전체 시간만 맞춘다 (종료 시각이 먼저라면 시작을 앞으로 당김)
     el.querySelectorAll('.sp-chip').forEach(b => b.addEventListener('click', () => {
       const slots = Math.round((+b.dataset.spChip) * 2);
+      if (empty) { s = defaultRange[0]; e = defaultRange[1]; empty = false; } // 빈 상태: 기상 06:00 기준
       let end = e;
       let start = end - slots;
       if (start < 0) { start = 0; end = Math.min(this.SLOTS, slots); }

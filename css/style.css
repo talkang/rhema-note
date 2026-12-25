@@ -625,6 +625,10 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .sp-bar { position: relative; height: 30px; border-radius: 4px; background: var(--line); overflow: visible; touch-action: none; }
 .sp-bar::before { content: ''; position: absolute; inset: 0; border-radius: 4px; pointer-events: none; background-image: repeating-linear-gradient(90deg, transparent 0, transparent calc(12.5% - 1px), color-mix(in srgb, var(--ink) 16%, transparent) calc(12.5% - 1px), color-mix(in srgb, var(--ink) 16%, transparent) 12.5%); }
 .sp-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--btn-soft-accent); border-radius: 4px; pointer-events: none; box-shadow: 0 0 0 1px var(--btn-soft-accent); }
+/* v1.2.87: 수면 기록 없는 날짜 — 빈(리셋) 상태에서는 막대 채움·핸들 없음, 저장 버튼 비활성 */
+.sleep-pick.is-empty .sp-fill { box-shadow: none; }
+.sleep-pick.is-empty .sp-handle { pointer-events: none; }
+.modal.sleep-modal .actions .btn:disabled { opacity: .42; }
 /* v1.2.44: 양끝 원형 핸들은 눈에 보이지 않게(opacity 0) — 같은 자리의 투명한 히트 영역으로 끝 조절 드래그는 그대로 유지 */
 .sp-handle { position: absolute; top: 50%; width: 28px; height: 38px; transform: translate(-50%, -50%); background: transparent; border: 0; box-shadow: none; opacity: 0; cursor: ew-resize; z-index: 2; }
 .sp-tl.dragging { cursor: grabbing; }
@@ -648,6 +652,7 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .sp-clear { width: 100%; margin-top: 6px; padding: 7px 8px; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--A) 12%, transparent); color: var(--A); font-size: calc(12.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.25; }
 .sp-clear:active { background: color-mix(in srgb, var(--A) 20%, transparent); }
 .sp-clear:disabled { opacity: .42; }
+/* v1.2.87: 수면 기록 날짜별 리셋 — 기록 없는 날짜는 선택 전 빈 상태(0시간 · 저장 비활성) */
 
 /* 주간 루틴 체크표 */
 .weekly-box { margin-top: 10px; border-top: 1.5px dashed var(--line); padding-top: 10px; }
