@@ -1,7 +1,7 @@
 // 레마 노트 (모바일 PWA) — 서비스 워커: 오프라인 캐시
 'use strict';
 
-const VERSION = 'rhema-note-v1.2.87';
+const VERSION = 'rhema-note-v1.2.88';
 // 캐시 이름에 개정 번호를 붙인다 (같은 버전으로 다시 올릴 때 옛 캐시와 확실히 갈라 새로 받게)
 // v1.2.18: 구글 드라이브 자동 동기화(js/sync.js 추가) · 주요 액션 버튼 #011337 · 기도 탭 활성 필터 #011337 — 새 버전이므로 r1
 // v1.2.19: 오늘의 체크 헤더(✓·0/6)를 아이콘 타일 폭(36px)에 맞춰 가운데 정렬 — ✓ 왼쪽 끝이 이모티콘 박스 왼쪽 시작선과 일치
@@ -71,13 +71,14 @@ const VERSION = 'rhema-note-v1.2.87';
 // v1.2.84: 오늘 화면 날짜 카드 디데이 버튼(.dday-badge) 테두리 삭제 — .dday-badge·.today·.past 및 다크 모드 규칙 border: 0 · border-color 제거, 배경색(#f4e842 · var(--sky-soft))·글씨색·모서리(4px)·패딩 그대로 — 새 버전이므로 r1
 // v1.2.86: 오늘 기록 이미지 첨부 추가(오늘 탭 '오늘 기록' 입력칸 아래 · 꿈 탭과 같은 이미지 추가 버튼·썸네일·라이트박스 · records[날짜].images ID 배열 · 날짜별 ImageUI 키 'day:YYYY-MM-DD' 전환) · 할 일 이미지 첨부 UI·표시 제거(할 일 고치기 창 이미지 영역 · 행 t-img 배지) — 새 버전이므로 r1
 // v1.2.87: 수면 기록 날짜별 리셋 — 기록 없는 날짜(cur 0)에서 SleepPicker를 빈 상태(막대 0% · '선택된 시간 없음 · 0시간' · 저장 버튼 비활성)로 열고, 타임라인 끌기·빠른 선택 칩(6·7·8h)·−/＋ 누르면 즉시 선택·막대 채움 · 기록 있는 날짜는 그대로 — 새 버전이므로 r1
+// v1.2.88: '오늘 기록' → '오늘의 기록' 문구 전수 통일 · 오늘 탭 '일일 기록' 헤더 '검색' 버튼 → '오늘의 기록 찾기' 가운데 팝업(검색칸 #dayRecQ · 범위 칩 전체/오늘의 기록/감사 · 날짜별 한 줄 목록 최신순 · 검색어 <mark> 강조 · 사진 N 배지 · 수입·지출 ledger 는 검색·미리보기에서 제외 · 행 누르면 그 날짜 오늘 화면으로) — 새 버전이므로 r1
 const CACHE = VERSION + '-r1';
 const ASSETS = [
-  './', './index.html', './manifest.json?v=1.2.87', './css/style.css?v=1.2.87',
-  './js/data.js?v=1.2.87', './js/util.js?v=1.2.87', './js/lectionary.js?v=1.2.87', './js/torah-data.js?v=1.2.87', './js/torah-bible.js?v=1.2.87', './js/torah.js?v=1.2.87', './js/google-calendar.js?v=1.2.87', './js/store.js?v=1.2.87', './js/sync.js?v=1.2.87', './js/ui.js?v=1.2.87', './js/images.js?v=1.2.87',
-  './js/views-shared.js?v=1.2.87', './js/views-sermon.js?v=1.2.87', './js/views-today.js?v=1.2.87', './js/views-calendar.js?v=1.2.87', './js/views-ministry.js?v=1.2.87', './js/views-more.js?v=1.2.87', './js/app.js?v=1.2.87',
+  './', './index.html', './manifest.json?v=1.2.88', './css/style.css?v=1.2.88',
+  './js/data.js?v=1.2.88', './js/util.js?v=1.2.88', './js/lectionary.js?v=1.2.88', './js/torah-data.js?v=1.2.88', './js/torah-bible.js?v=1.2.88', './js/torah.js?v=1.2.88', './js/google-calendar.js?v=1.2.88', './js/store.js?v=1.2.88', './js/sync.js?v=1.2.88', './js/ui.js?v=1.2.88', './js/images.js?v=1.2.88',
+  './js/views-shared.js?v=1.2.88', './js/views-sermon.js?v=1.2.88', './js/views-today.js?v=1.2.88', './js/views-calendar.js?v=1.2.88', './js/views-ministry.js?v=1.2.88', './js/views-more.js?v=1.2.88', './js/app.js?v=1.2.88',
   './fonts/GowunBatang-Regular.woff2', './fonts/GowunBatang-Bold.woff2', './fonts/GowunDodum.woff2', './fonts/NanumBarunpen.woff2',
-  './icons/icon-192.png?v=1.2.87', './icons/icon-512.png?v=1.2.87', './icons/icon-maskable-192.png?v=1.2.87', './icons/icon-maskable-512.png?v=1.2.87', './icons/apple-touch-icon.png?v=1.2.87'
+  './icons/icon-192.png?v=1.2.88', './icons/icon-512.png?v=1.2.88', './icons/icon-maskable-192.png?v=1.2.88', './icons/icon-maskable-512.png?v=1.2.88', './icons/apple-touch-icon.png?v=1.2.88'
 ];
 
 self.addEventListener('install', (e) => {

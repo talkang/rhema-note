@@ -1612,3 +1612,22 @@ input.grat-search:focus { background: var(--sky-soft-active); }
 .img-lb-img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 4px; display: block; }
 .img-lb-x { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; font-size: 17px; line-height: 1; display: grid; place-items: center; }
 .img-lb-cap { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); text-align: center; color: rgba(255, 255, 255, .85); font-size: calc(11.5px * var(--font-scale, 1)); pointer-events: none; }
+
+/* ── v1.2.88: 오늘의 기록 찾기 — 오늘 탭 '일일 기록' 헤더 오른쪽 '검색' 버튼 + 가운데 팝업(검색칸 · 범위 칩 · 날짜별 한 줄 목록) ── */
+.today-top .section-head .day-search-btn { flex: none; padding: 4px 9px; font-size: calc(11px * var(--font-scale, 1)); background: var(--sky-soft); color: var(--btn-soft-accent); font-weight: 700; }
+.today-top .section-head .day-search-btn:active { background: var(--sky-soft-active); }
+.drs-tools { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 8px; }
+.modal .mbody input.drs-search { width: 100%; font-size: calc(13px * var(--font-scale, 1)); padding: 9px 10px; background: var(--sky-soft); border: 0; box-shadow: none; outline: none; }
+.modal .mbody input.drs-search:focus { background: var(--sky-soft-active); }
+.drs-seg { flex-wrap: wrap; }
+.drs-seg .seg-btn { padding: 6px 10px; font-size: calc(12.5px * var(--font-scale, 1)); flex: 1 1 auto; }
+.drs-count { font-size: calc(11.5px * var(--font-scale, 1)); color: var(--ink-3); margin: 0 2px; }
+.drs-list { display: flex; flex-direction: column; gap: 6px; padding-bottom: 2px; }
+.drs-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 6px; background: color-mix(in srgb, var(--ink) 4%, transparent); text-align: left; color: var(--ink); cursor: pointer; transition: background .15s ease; }
+.drs-row:active { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+@media (hover: hover) { .drs-row:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); } }
+.drs-date { flex: none; font-size: calc(11.5px * var(--font-scale, 1)); font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.drs-text { flex: 1; min-width: 0; font-size: calc(12.5px * var(--font-scale, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drs-img { flex: none; font-size: calc(10.5px * var(--font-scale, 1)); font-weight: 700; color: var(--btn-soft-accent); background: var(--sky-soft); border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
+.drs-mark { background: color-mix(in srgb, var(--btn-soft-accent) 26%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; font-weight: 700; }
+.drs-empty { padding: 16px 6px 10px; }

@@ -303,6 +303,166 @@ function routineRowsHTML(k) {
   }).join('');
 }
 
+// ── 오늘의 기록 찾기 (v1.2.88) ──
+// 오늘 탭 '일일 기록' 헤더 오른쪽의 `검색` 버튼으로 여는 가운데 팝업(UI.modal center).
+// 회의 탭 '이전 회의'와 같은 감각 — 검색칸(#dayRecQ · --sky-soft) + 범위 칩(전체 · 오늘의 기록 · 감사) + 날짜별 한 줄 목록(최신순).
+// 행을 누르면 창을 닫고 그 날짜의 오늘 화면(App.go('today', k))으로 바로 간다.
+// 수입·지출(rec.ledger)은 비밀번호 잠금(LedgerLock) 보호 항목이라 검색 대상·미리보기에 절대 넣지 않는다.
+const DayRecordSearch = (() => {
+  const SCOPES = [
+    { v: 'all', label: '전체' },
+    { v: 'text', label: '오늘의 기록' },
+    { v: 'grat', label: '감사' }
+  ];
+  let q = '', scope = 'all';
+
+  const normQ = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function queryRe(qq) {
+    const parts = qq.split(' ').filter(Boolean).map(escRe);
+    return parts.length ? new RegExp(parts.join('\\s+'), 'gi') : null;
+  }
+  // 검색어(대소문자 무시 · 여러 칸 띄어쓰기 허용)에 맞는 부분을 <mark>로 — 반드시 esc() 후 감싼다(XSS 방지)
+  function highlight(text, qq) {
+    if (!qq) return esc(text);
+    const re = queryRe(qq); if (!re) return esc(text);
+    let out = '', last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      if (!m[0].length) { re.lastIndex++; continue; }
+      out += esc(text.slice(last, m.index)) + '<mark class="drs-mark">' + esc(m[0]) + '</mark>';
+      last = m.index + m[0].length;
+    }
+    return out + esc(text.slice(last));
+  }
+  function includesQ(text, qq) {
+    return String(text || '').toLowerCase().replace(/\s+/g, ' ').includes(qq);
+  }
+  function firstLine(s) {
+    const lines = String(s || '').replace(/\r\n?/g, '\n').split('\n').map(x => x.trim()).filter(Boolean);
+    return lines[0] || '';
+  }
+  // 검색어가 일치한 줄을 중심으로 — 줄이 길면 일치 부분 앞뒤만 남기고 …로 줄인다
+  function snippet(src, qq) {
+    const lines = String(src || '').replace(/\r\n?/g, '\n').split('\n');
+    for (const raw of lines) {
+      const line = raw.trim(); if (!line) continue;
+      if (!includesQ(line, qq)) continue;
+      if (line.length <= 64) return line;
+      const re = queryRe(qq); const m = re ? re.exec(line) : null;
+      if (!m) return line;
+      const st = Math.max(0, m.index - 18), en = Math.min(line.length, m.index + m[0].length + 40);
+      return (st > 0 ? '…' : '') + line.slice(st, en).trim() + (en < line.length ? '…' : '');
+    }
+    return firstLine(src);
+  }
+  function entries() {
+    const recs = Store.s.records || {};
+    return Object.keys(recs)
+      .filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && recs[k])
+      .sort((a, b) => b.localeCompare(a))
+      .map(k => { const r = recs[k]; return { k, text: String(r.text || ''), grat: String(r.gratitude || ''), imgs: Array.isArray(r.images) ? r.images.length : 0 }; })
+      .filter(e => e.text.trim() || e.grat.trim() || e.imgs > 0); // ledger만 있는 날은 넣지 않는다
+  }
+  function visible() {
+    const qq = normQ(q);
+    return entries().filter(e => {
+      const hasText = !!e.text.trim(), hasGrat = !!e.grat.trim(), hasImg = e.imgs > 0;
+      if (!qq) {
+        if (scope === 'text') return hasText || hasImg;
+        if (scope === 'grat') return hasGrat;
+        return hasText || hasGrat || hasImg;
+      }
+      if (scope === 'text') return includesQ(e.text, qq);
+      if (scope === 'grat') return includesQ(e.grat, qq);
+      return includesQ(e.text, qq) || includesQ(e.grat, qq);
+    });
+  }
+  function rowHTML(e, qq) {
+    const date = `${D.short(e.k)} ${e.k.slice(0, 4)}`; // 12/25(금) 2026
+    let srcField = '', src = '';
+    if (qq) {
+      if (scope === 'grat') { srcField = 'grat'; src = e.grat; }
+      else if (scope === 'text') { srcField = 'text'; src = e.text; }
+      else if (includesQ(e.text, qq)) { srcField = 'text'; src = e.text; }
+      else if (includesQ(e.grat, qq)) { srcField = 'grat'; src = e.grat; }
+      else { srcField = e.text.trim() ? 'text' : 'grat'; src = srcField === 'text' ? e.text : e.grat; }
+    } else if (e.text.trim()) { srcField = 'text'; src = e.text; }
+    else if (e.grat.trim()) { srcField = 'grat'; src = e.grat; }
+    const photoOnly = !srcField;
+    const plain = photoOnly ? `사진 ${e.imgs}장` : snippet(src, qq);
+    const html = photoOnly ? esc(plain) : highlight(plain, qq);
+    const badge = (!photoOnly && e.imgs > 0) ? `<span class="drs-img">사진 ${e.imgs}</span>` : '';
+    const tip = `${D.label(e.k)} · ${srcField === 'grat' ? '감사' : srcField === 'text' ? '오늘의 기록' : '사진'} — 눌러서 이 날짜로 이동`;
+    return `<button type="button" class="drs-row" data-act="drs-open" data-k="${e.k}" title="${esc(tip)}" aria-label="${esc(tip)}">
+      <span class="drs-date">${esc(date)}</span>
+      <span class="drs-text">${html}</span>${badge}
+    </button>`;
+  }
+  function listHTML() {
+    const qq = normQ(q);
+    const list = visible();
+    if (list.length) return list.map(e => rowHTML(e, qq)).join('');
+    return `<div class="empty small drs-empty">${qq ? '조건에 맞는 기록이 없습니다.' : '아직 적어 둔 오늘의 기록이나 감사가 없습니다.'}</div>`;
+  }
+  function countText() {
+    const n = visible().length;
+    return normQ(q) ? `검색 결과 ${n}일` : `총 ${n}일`;
+  }
+  function paint(el) {
+    const list = el.querySelector('#drsList'), cnt = el.querySelector('#drsCount');
+    if (list) list.innerHTML = listHTML();
+    if (cnt) cnt.textContent = countText();
+  }
+
+  function bodyHTML() {
+    return `<div class="drs-tools">
+        <input type="search" id="dayRecQ" class="drs-search" value="${esc(q)}" placeholder="오늘의 기록·감사 찾기" aria-label="오늘의 기록·감사 찾기" autocomplete="off" enterkeyhint="search">
+        <div class="seg small drs-seg" role="group" aria-label="검색 범위 선택">
+          ${SCOPES.map(s => `<button type="button" class="seg-btn${scope === s.v ? ' on' : ''}" data-act="drs-scope" data-v="${s.v}" aria-pressed="${scope === s.v ? 'true' : 'false'}">${s.label}</button>`).join('')}
+        </div>
+        <div class="drs-count" id="drsCount" aria-live="polite">${esc(countText())}</div>
+      </div>
+      <div class="drs-list" id="drsList">${listHTML()}</div>`;
+  }
+
+  function open() {
+    q = ''; scope = 'all';
+    return UI.modal({
+      title: '오늘의 기록 찾기',
+      center: true,
+      body: bodyHTML(),
+      actions: [{ label: '닫기' }],
+      onOpen(el, close) {
+        const inp = el.querySelector('#dayRecQ');
+        // 모바일(터치)에서는 검색칸 자동 포커스로 키보드가 갑자기 올라오지 않게 한다 — 데스크톱은 UI.modal 기본 포커스 유지
+        if (inp && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+          setTimeout(() => { try { inp.blur(); } catch { } }, 90);
+        }
+        if (inp) inp.addEventListener('input', () => { q = inp.value; paint(el); });
+        el.addEventListener('click', (e) => {
+          const b = e.target.closest ? e.target.closest('[data-act]') : null;
+          if (!b || !el.contains(b)) return;
+          const a = b.dataset.act;
+          if (a === 'drs-scope') {
+            scope = b.dataset.v || 'all';
+            el.querySelectorAll('.drs-seg .seg-btn').forEach(x => {
+              const on = x.dataset.v === scope;
+              x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+            paint(el);
+          } else if (a === 'drs-open') {
+            const kk = b.dataset.k; if (!kk) return;
+            close();
+            App.go('today', kk);
+            const v = $('#view'); if (v) v.scrollTop = 0;
+          }
+        });
+      }
+    });
+  }
+  return { open };
+})();
+
 const TodayView = {
   render(root, k) {
     this.closeWeatherPicker();
@@ -359,9 +519,9 @@ const TodayView = {
       <div class="today-col-main">
       <div class="today-top">
         <section class="card daily-card">
-          <div class="section-head"><h3>일일 기록</h3></div>
+          <div class="section-head"><h3>일일 기록</h3><span class="spacer"></span><button type="button" class="btn sm day-search-btn" data-act="day-search" aria-label="오늘의 기록 찾기" aria-haspopup="dialog" title="오늘의 기록 찾기">검색</button></div>
           <div class="daily-field df-main">
-            <label class="daily-label" for="dayNote">오늘 기록</label>
+            <label class="daily-label" for="dayNote">오늘의 기록</label>
             <textarea id="dayNote" rows="3" placeholder="오늘 하루를 자유롭게 적어 보세요…">${esc(rec.text || '')}</textarea>
             ${ImageUI.stripHtml(rec.images, imgKey)}<!-- v1.2.86: 오늘 기록 이미지 첨부 — 꿈 탭처럼 항상 바로 보이는 썸네일 줄 + 이미지 추가 -->
           </div>
@@ -451,7 +611,8 @@ const TodayView = {
   bind(root, k) {
     UI.delegate(root, 'click', '[data-act]', async (e, el) => {
       const a = el.dataset.act;
-      if (a === 'mc-day') App.go('today', el.dataset.k); // v1.2.66: 미니 달력 날짜 → 그 날짜의 오늘 화면
+      if (a === 'day-search') DayRecordSearch.open(); // v1.2.88: 일일 기록 헤더 '검색' → 오늘의 기록 찾기 창
+      else if (a === 'mc-day') App.go('today', el.dataset.k); // v1.2.66: 미니 달력 날짜 → 그 날짜의 오늘 화면
       else if (a === 'mc-year') YearCal.open(App.date); // v1.2.66: 미니 달력 윗줄(12월 2026) → 연간 캘린더
       else if (a === 'ev-add') openEventAdd(el.dataset.k || k); // v1.2.28: 날짜를 누르면 그 날짜로 일정 추가
       else if (a === 'wx-pick') this.openWeatherPicker(root, k);

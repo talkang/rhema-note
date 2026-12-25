@@ -157,7 +157,7 @@ const MoreView = {
         </div>
         <div class="daily-stat-label">이 달 일일 기록</div>
         <div class="rstat">
-          <div class="rs-row"><span class="rs-name"><i style="--c:var(--accent)">📝</i>오늘 기록</span>
+          <div class="rs-row"><span class="rs-name"><i style="--c:var(--accent)">📝</i>오늘의 기록</span>
             <span class="rs-bar"><i style="width:${monthDays ? ms.textDays / monthDays * 100 : 0}%"></i></span>
             <b>${ms.textDays}/${monthDays}일</b><small>${monthDays ? Math.round(ms.textDays / monthDays * 100) : 0}%</small></div>
           <button type="button" class="rs-row rs-link" data-act="grat-jump" aria-label="감사 모아보기로 이동 — 이 달 감사 ${ms.gratDays}일 기록"><span class="rs-name"><i style="--c:var(--B)">🙏</i>감사</span>
@@ -172,7 +172,7 @@ const MoreView = {
           <div class="stat"><b class="amt">${wonFmt(ms.income)}원</b><span>이 달 수입</span><small>${ms.inN}건</small></div>
           <div class="stat"><b class="amt">${wonFmt(ms.expense)}원</b><span>이 달 지출</span><small>${ms.outN}건 · 차액 ${ms.income - ms.expense >= 0 ? '+' : '−'}${wonFmt(Math.abs(ms.income - ms.expense))}원</small></div>
         </div>` : `<button type="button" class="stat-locked" data-act="lock-unlock">내역·전체 보기 (비밀번호 입력)</button>`}` : '<div class="empty small">이 달의 통계는 아직 없습니다.</div>'}
-        <div class="small muted" style="margin-top:10px;line-height:1.7">이번 주 루틴 달성: ${wks.per.length ? wks.per.map(x => `${esc(x.it.label)} ${x.n}/7`).join(' · ') : '표시할 체크 항목 없음'}<br>${RoutineCfg.isOn('sleep') ? `이번 주 수면: ${wks.sleepAvg ? '평균 ' + Routine.fmt(wks.sleepAvg) + '시간 (' + wks.sleepDays + '일 기록)' : '기록 없음'}<br>` : ''}이번 주 일일 기록: 오늘 기록 ${wks.textDays}/7일 · 감사 ${wks.gratDays}/7일${wks.sermonN ? ` · 설교노트 ${wks.sermonN}편` : ''}<br>이번 주 수입·지출: ${lk ? `수입 ${wonFmt(wks.income)}원 (${wks.inN}건) · 지출 ${wonFmt(wks.expense)}원 (${wks.outN}건)` : '잠금 상태'}</div>
+        <div class="small muted" style="margin-top:10px;line-height:1.7">이번 주 루틴 달성: ${wks.per.length ? wks.per.map(x => `${esc(x.it.label)} ${x.n}/7`).join(' · ') : '표시할 체크 항목 없음'}<br>${RoutineCfg.isOn('sleep') ? `이번 주 수면: ${wks.sleepAvg ? '평균 ' + Routine.fmt(wks.sleepAvg) + '시간 (' + wks.sleepDays + '일 기록)' : '기록 없음'}<br>` : ''}이번 주 일일 기록: 오늘의 기록 ${wks.textDays}/7일 · 감사 ${wks.gratDays}/7일${wks.sermonN ? ` · 설교노트 ${wks.sermonN}편` : ''}<br>이번 주 수입·지출: ${lk ? `수입 ${wonFmt(wks.income)}원 (${wks.inN}건) · 지출 ${wonFmt(wks.expense)}원 (${wks.outN}건)` : '잠금 상태'}</div>
       </section>
 
       ${this.gratitudeHTML(gratEntries)}
@@ -252,7 +252,7 @@ const MoreView = {
           <button type="button" class="btn" data-act="import-ics">.ics 일정 가져오기</button>
           <button type="button" class="btn" data-act="export-ics">.ics 일정 내보내기</button>
         </div>
-        <p class="small muted" style="line-height:1.7;margin:10px 0 0">JSON에는 할 일·일정·설교노트·기도(응답 날짜·응답 기록 포함)·회의록·만다라트·꿈 기록·매일 체크·일일 기록(오늘 기록·감사·수입·지출·날씨)이 모두 담깁니다. <b>.ics</b>는 구글 캘린더에서 내보낸 일정 파일을 가져오거나, 내가 적은 일정을 다른 캘린더 앱으로 내보냅니다.</p>
+        <p class="small muted" style="line-height:1.7;margin:10px 0 0">JSON에는 할 일·일정·설교노트·기도(응답 날짜·응답 기록 포함)·회의록·만다라트·꿈 기록·매일 체크·일일 기록(오늘의 기록·감사·수입·지출·날씨)이 모두 담깁니다. <b>.ics</b>는 구글 캘린더에서 내보낸 일정 파일을 가져오거나, 내가 적은 일정을 다른 캘린더 앱으로 내보냅니다.</p>
       </section>
 
       <section class="section card lock-card">
@@ -278,7 +278,7 @@ const MoreView = {
 
       <section class="section card about">
         <div class="section-head"><h3>앱 정보</h3></div>
-        <div class="about-row"><img src="icons/icon-192.png?v=1.2.87" alt=""><div><b>레마 노트</b><div class="small muted">모바일 PWA · v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.87'} · 오프라인 사용 가능</div></div></div>
+        <div class="about-row"><img src="icons/icon-192.png?v=1.2.88" alt=""><div><b>레마 노트</b><div class="small muted">모바일 PWA · v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.88'} · 오프라인 사용 가능</div></div></div>
         <div class="small muted" style="line-height:1.8;margin-top:8px">
           ${nGoogle ? `· 구글 캘린더 일정 ${nGoogle}개 내장<br>` : ''}
           · 토라포션 54개(토라·하프타라·브릿 하다샤, ${esc(torahTrans)} 본문 내장) · 교회력 절기 · 대한민국 공휴일/음력<br>
