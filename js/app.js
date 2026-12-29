@@ -6,7 +6,7 @@ window.__appErrors = [];
 window.addEventListener('error', (e) => { window.__appErrors.push(String(e.message || e.error)); console.error(e.error || e.message); });
 window.addEventListener('unhandledrejection', (e) => { window.__appErrors.push('rejection: ' + String(e.reason)); });
 
-const APP_VERSION = '1.2.89';
+const APP_VERSION = '1.2.93';
 
 const App = {
   tab: 'today',
@@ -16,6 +16,7 @@ const App = {
   calSel: D.today(),
   dreamSeg: 'record', // v1.2.81: 꿈 탭 세그먼트 — 'record'(꿈 기록) · 'mandal'(만다라트)
   meetingSeg: 'prev', // v1.2.82: 회의 탭 세그먼트 — 'new'(새 회의) · 'prev'(이전 회의) · 기본 'prev'
+  sermonSeg: 'prev', // v1.2.93: 설교 탭 세그먼트 — 'new'(새 설교 · 페이지 본문에서 바로 적기) · 'prev'(이전 설교 검색·목록) · 기본 'prev'
   showWeekly: false,
   views: { today: TodayView, calendar: CalendarView, sermon: SermonView, prayer: PrayerView, dreams: DreamView, ministry: MinistryView, more: MoreView },
   tabDefs: [
@@ -326,7 +327,7 @@ const BackExit = {
     const back = document.createElement('div');
     back.className = 'modal-back exit-back';
     back.innerHTML = `<div class="exit-dialog" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
-      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.89'}" alt=""></div>
+      <div class="exit-icon" aria-hidden="true"><img src="icons/icon-192.png?v=${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.93'}" alt=""></div>
       <h3 class="exit-title" id="exitTitle">레마 노트를 종료할까요?</h3>
       <p class="exit-desc" id="exitDesc">적어 둔 기록과 체크는 이 기기에 그대로 저장되어 있어요.<br>다음에 다시 열면 이어서 쓸 수 있어요.</p>
       <div class="exit-actions">
@@ -437,6 +438,8 @@ const BackExit = {
     const b = e.target.closest('[data-tab]'); if (!b) return;
     // v1.2.82: 회의 탭은 늘 '이전 회의' 목록부터 (새 회의 초안은 메모리에 남아 있다)
     if (b.dataset.tab === 'ministry') { App.meetingSeg = 'prev'; MeetingsView.sel = null; }
+    // v1.2.93: 설교 탭은 늘 '이전 설교' 목록부터 (새 설교 초안은 localStorage에 남아 있다)
+    if (b.dataset.tab === 'sermon') App.sermonSeg = 'prev';
     App.go(b.dataset.tab);
   });
   $('#fab').addEventListener('click', () => QuickInput.open());

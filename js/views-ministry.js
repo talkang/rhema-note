@@ -224,6 +224,12 @@ const PrayerView = {
 //   행을 누르면 전체 폭 편집(← 목록으로) · 새 회의는 초안(draft)에 적고 [저장]해야만 Store.s.meetings에 들어간다(빈 회의가 쌓이지 않음)
 //   · 빠른 입력 '회의'는 새 회의 탭으로 바로.
 
+// v1.2.93: 회의 카드 미리보기 — 줄바꿈·연속 공백을 한 칸으로 정리하고 n자 넘으면 말줄임
+function meetingPreview(text, n) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  return t.length > n ? t.slice(0, n).trimEnd() + '…' : t;
+}
+
 const MeetingsView = {
   sel: null, q: '', draft: null,
   decDone(d) {
@@ -315,17 +321,28 @@ const MeetingsView = {
     if (!q) return list;
     return list.filter(m => [m.title, m.attendees, m.minutes, m.date ? D.short(m.date) : '', ...(m.decisions || []).map(d => d.text)].join(' ').toLowerCase().includes(q));
   },
-  // v1.2.82: 일자별 한 줄 회의 행 — 날짜(12/24(목)) · 제목(한 줄 말줄임) · 남은 결정사항 배지
+  // v1.2.93: 이전 회의 카드 — 설교노트 카드처럼 내용이 한눈에 보이는 여러 줄 카드
+  //  1줄: 날짜·시간 · 오른쪽에 사진 첨부 아이콘과 남음 N/완료 배지
+  //  2줄: 회의 제목(굵게) / 3줄: 회의 내용 미리보기(150자 내외 · 3줄까지) / 4줄: 결정사항 미리보기 1줄(은은한 강조)
   rowHTML(x) {
     const decs = x.decisions || [];
     const left = decs.filter(d => !this.decDone(d)).length;
     const title = x.title || '이름 없는 회의';
     const tip = `${x.date ? D.label(x.date) : '날짜 없음'}${x.time ? ' ' + x.time : ''} · ${title}`;
+    const prev = meetingPreview(x.minutes, 150);
+    const decPick = decs.find(d => !this.decDone(d)) || decs[0] || null;
+    const decPrev = decPick ? meetingPreview(decPick.text, 80) : '';
     return `<button type="button" class="meeting-row ${x.id === this.sel ? 'sel' : ''}" data-act="m-pick" data-id="${esc(x.id)}" title="${esc(tip)}" aria-label="${esc(tip)}">
-      <span class="m-date">${x.date ? esc(D.short(x.date)) : '—'}</span>
+      <span class="m-top">
+        <span class="m-date">${x.date ? esc(D.short(x.date)) : '—'}</span>
+        ${x.time ? `<span class="m-time">${esc(x.time)}</span>` : ''}
+        <span class="spacer"></span>
+        ${(x.images && x.images.length) ? `<span class="m-img-ic" aria-hidden="true" title="사진 ${x.images.length}장">${PHOTO_SVG}</span>` : ''}
+        ${left ? `<span class="pill gold">남음 ${left}</span>` : (decs.length ? '<span class="pill">완료</span>' : '')}
+      </span>
       <b class="m-name">${esc(title)}</b>
-      ${(x.images && x.images.length) ? `<span class="m-img-ic" aria-hidden="true" title="사진 ${x.images.length}장">${PHOTO_SVG}</span>` : ''}
-      ${left ? `<span class="pill gold">남음 ${left}</span>` : (decs.length ? '<span class="pill">완료</span>' : '')}
+      ${prev ? `<span class="m-prev">${esc(prev)}</span>` : ''}
+      ${decPrev ? `<span class="m-dec"><b>결정사항</b>${esc(decPrev)}</span>` : ''}
     </button>`;
   },
   listHTML() {

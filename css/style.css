@@ -970,17 +970,26 @@ button.dc-num:focus-visible { outline: 2px solid var(--btn-soft-accent); outline
 .meeting-page .dec-add { border: 0; background: var(--paper); }
 .meeting-page .dec-text:focus { border-bottom: 0; box-shadow: none; background: var(--sky-soft-active); }
 .meeting-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-.meeting-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: color-mix(in srgb, var(--ink) 4%, transparent); border-radius: 6px; padding: 11px 12px; transition: background .15s ease; cursor: pointer; }
+.meeting-row { display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 100%; text-align: left; border: 0; background: color-mix(in srgb, var(--ink) 4%, transparent); border-radius: 6px; padding: 10px 12px; transition: background .15s ease; cursor: pointer; }
 .meeting-row.sel { border-color: var(--btn-soft-accent); background: var(--sky-soft); } /* v1.2.24: 선택 회의록 행 — 버튼색 연동 */
 .meeting-row b { font-size: calc(13.5px * var(--font-scale, 1)); }
 .meeting-row .small { margin-top: 2px; }
 
-/* v1.2.82: 회의 탭 — 상단 세그먼트 '새 회의' · '이전 회의' · 이전 회의는 한 줄 목록(날짜·제목·남음 N), 행을 누르면 전체 폭 편집 */
+/* v1.2.82: 회의 탭 — 상단 세그먼트 '새 회의' · '이전 회의' · 행을 누르면 전체 폭 편집 */
+/* v1.2.93: 이전 회의 카드 — 설교노트 카드처럼 날짜·제목·회의 내용·결정사항이 한눈에 보이는 여러 줄 카드 */
 .meeting-page.is-open .meeting-list-card { display: none; }
-.meeting-page .meeting-row { white-space: nowrap; min-height: 44px; }
-.meeting-row .m-date { flex: none; font-size: calc(12px * var(--font-scale, 1)); font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.meeting-row .m-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.meeting-row .pill { flex: none; }
+.meeting-page .meeting-row { white-space: normal; min-height: 44px; gap: 3px; padding: 10px 12px; }
+.meeting-row .m-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
+.meeting-row .m-date { flex: none; font-size: calc(11.5px * var(--font-scale, 1)); font-weight: 700; color: var(--btn-soft-accent); background: var(--sky-soft); border-radius: 4px; padding: 2px 7px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.meeting-row.sel .m-date { background: var(--paper); }
+.meeting-row .m-time { flex: none; font-size: calc(11.5px * var(--font-scale, 1)); font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.meeting-row .m-top .spacer { flex: 1; }
+.meeting-row .m-top .pill, .meeting-row .m-top .m-img-ic { flex: none; }
+.meeting-row .m-name { display: block; font-family: var(--title-font); font-size: calc(14.5px * var(--font-scale, 1)); font-weight: 700; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+.meeting-row .m-prev { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: calc(12.5px * var(--font-scale, 1)); color: var(--ink-2); line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.meeting-row .m-dec { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; padding: 5px 8px; border-left: 3px solid var(--btn-soft-accent); background: var(--sky-soft); border-radius: 0 4px 4px 0; font-size: calc(12px * var(--font-scale, 1)); color: var(--ink-2); line-height: 1.5; }
+.meeting-row.sel .m-dec { background: var(--paper); }
+.meeting-row .m-dec b { color: var(--ink); font-size: calc(11px * var(--font-scale, 1)); margin-right: 4px; }
 .m-editor-head { display: flex; align-items: center; margin-bottom: 6px; }
 .m-back { padding: 6px 12px; }
 .m-save-row { display: flex; justify-content: flex-end; margin-top: 12px; padding-right: 58px; } /* v1.2.82: 떠 있는 ＋ 버튼 자리만큼 비워 둔다 */
@@ -1242,13 +1251,22 @@ input.grat-search:focus { background: var(--sky-soft-active); }
 .sf-grid2 .f { margin-top: 6px; }
 .sf-grid2 input { width: 100%; }
 .sermon-form input[type=text], .sermon-form input[type=date], .sermon-form textarea { width: 100%; }
-#sfContent { min-height: 190px; font-size: calc(14px * var(--font-scale, 1)); }
-#sfApplication { min-height: 92px; font-size: calc(13.5px * var(--font-scale, 1)); }
+.sermon-form textarea[data-sf="content"] { min-height: 190px; font-size: calc(14px * var(--font-scale, 1)); }
+.sermon-form textarea[data-sf="application"] { min-height: 92px; font-size: calc(13.5px * var(--font-scale, 1)); }
 /* v1.2.31: 설교노트 쓰기 팝업의 적용·깨달은 점 강조 박스 — 고정 금색(--B·#8a6200)에서 고른 버튼색 테마(--sky-soft·--btn-soft-accent)로 연동 */
 .sf-apply-box { margin-top: 12px; background: color-mix(in srgb, var(--sky-soft) 30%, var(--paper)); border-left: 3px solid var(--btn-soft-accent); border-radius: 0 4px 4px 0; padding: 8px 10px 10px; }
 .sf-apply-box .f { margin-top: 0; color: var(--btn-soft-accent); }
 .sf-apply-box textarea { background: var(--paper); }
 .sf-apply-box textarea:focus { background: var(--sky-soft); }
+/* v1.2.93: 설교 탭 상단 세그먼트 — '새 설교' 인라인 입력 카드는 꿈·회의 탭 입력칸처럼 평소에도 하이라이트(--sky-soft) */
+.sermon-new-card input[type=text], .sermon-new-card input[type=date], .sermon-new-card textarea { background: var(--sky-soft); }
+.sermon-new-card input[type=text]:focus, .sermon-new-card input[type=date]:focus, .sermon-new-card textarea:focus { background: var(--sky-soft-active); }
+.sermon-new-card .sf-apply-box textarea { background: var(--paper); }
+.sermon-new-card .sf-apply-box textarea:focus { background: var(--sky-soft); }
+.sermon-new-card input::placeholder, .sermon-new-card textarea::placeholder { color: color-mix(in srgb, var(--ink-2) 82%, var(--sky-soft)); opacity: 1; }
+.sermon-save-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-right: 58px; flex-wrap: wrap; } /* 떠 있는 ＋ 버튼 자리만큼 비워 둔다 */
+.sermon-save-row .btn { flex: none; }
+.sermon-page.sermon-new-page { padding-bottom: 66px; }
 
 .sermon-item { display: flex; flex-direction: column; gap: 3px; width: 100%; min-width: 0; text-align: left; border: 0; background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 4px; padding: 8px 10px; color: var(--ink); }
 .sermon-item:active { background: var(--sky-soft); }
@@ -1504,6 +1522,11 @@ input.grat-search:focus { background: var(--sky-soft-active); }
   .sermon-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
   .sermon-list > .empty { grid-column: 1 / -1; }
   .sermon-search { max-width: 560px; }
+  /* v1.2.93: 새 설교 탭 인라인 폼 — 회의 새 회의처럼 가운데 정렬한 읽기 좋은 폭 */
+  .sermon-new-page > .min-seg { width: 100%; max-width: 820px; margin-left: auto; margin-right: auto; }
+  .sermon-new-card { max-width: 820px; margin: 0 auto; width: 100%; padding: 16px 18px; }
+  .sermon-page.sermon-new-page { padding-bottom: 18px; }
+  .sermon-new-card .sermon-save-row { padding-right: 0; }
 
   /* 기도: 기도제목 카드 하나로 전체 폭 (v1.2.51: '오늘 기도할 제목' 삭제) */
   .prayer-page { display: block; }

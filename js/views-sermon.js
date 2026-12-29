@@ -110,6 +110,28 @@ const Sermon = {
   },
   clearDraft() { try { localStorage.removeItem(this.draftKey()); } catch (e) { } },
 
+  // v1.2.93: 설교 입력 폼 HTML — 편집 모달(pre='sf')과 '새 설교' 인라인 탭(pre='sn')이 함께 쓴다.
+  // 일자·설교자·본문·제목(선택)·설교 내용(길게)·적용/깨달은 점(별도 박스) · 설교자 칸은 '설교자 이름' 안내만 둔다
+  formHTML(cur, pre) {
+    pre = pre || 'sf';
+    return `<div class="sermon-form">
+        <div class="sf-grid2">
+          <div><label class="f" for="${pre}Date">일자</label><input type="date" id="${pre}Date" name="date" data-sf="date" value="${esc(cur.date || D.today())}"></div>
+          <div><label class="f" for="${pre}Preacher">설교자</label><input type="text" id="${pre}Preacher" name="preacher" data-sf="preacher" value="${esc(sermonText(cur, 'preacher'))}" placeholder="설교자 이름" autocomplete="off"></div>
+        </div>
+        <label class="f" for="${pre}Passage">본문</label>
+        <input type="text" id="${pre}Passage" name="passage" data-sf="passage" value="${esc(sermonText(cur, 'passage'))}" placeholder="예: 로마서 8:28" autocomplete="off">
+        <label class="f" for="${pre}Title">제목 <span class="muted">(선택)</span></label>
+        <input type="text" id="${pre}Title" name="title" data-sf="title" value="${esc(sermonText(cur, 'title'))}" placeholder="설교 제목" autocomplete="off">
+        <label class="f" for="${pre}Content">설교 내용</label>
+        <textarea id="${pre}Content" name="content" data-sf="content" rows="8" placeholder="설교 내용을 길게 적어 두세요…">${esc(sermonText(cur, 'content'))}</textarea>
+        <div class="sf-apply-box">
+          <label class="f sf-apply-label" for="${pre}Application">적용 · 깨달은 점</label>
+          <textarea id="${pre}Application" name="application" data-sf="application" rows="4" placeholder="나에게 적용할 점, 깨달은 점을 적어 두세요…">${esc(sermonText(cur, 'application'))}</textarea>
+        </div>
+      </div>`;
+  },
+
   // 설교 입력/수정 폼 — 일자·본문·설교자·제목(선택)·설교 내용(길게)·적용/깨달은 점(별도 박스)
   openEditor(s, defDate) {
     const isNew = !s;
@@ -125,22 +147,7 @@ const Sermon = {
     UI.modal({
       title: isNew ? '새 설교노트' : '설교노트 고치기',
       backdropClose: false, // v1.2.89: 적다가 바깥(딤)을 실수로 터치해도 창이 닫히지 않는다
-      body: `${isNew ? `<div class="draft-bar" id="sfDraftBar"${hasDraft ? '' : ' hidden'}><span class="draft-note">임시 저장됨 · 이어 쓰는 중</span><span class="spacer"></span><button type="button" class="draft-reset" id="sfDraftReset">초기화</button></div>` : ''}<div class="sermon-form">
-        <div class="sf-grid2">
-          <div><label class="f" for="sfDate">일자</label><input type="date" id="sfDate" name="date" value="${esc(cur.date || D.today())}"></div>
-          <div><label class="f" for="sfPreacher">설교자</label><input type="text" id="sfPreacher" name="preacher" value="${esc(sermonText(cur, 'preacher'))}" placeholder="예: 담임목사" autocomplete="off"></div>
-        </div>
-        <label class="f" for="sfPassage">본문</label>
-        <input type="text" id="sfPassage" name="passage" value="${esc(sermonText(cur, 'passage'))}" placeholder="예: 로마서 8:28" autocomplete="off">
-        <label class="f" for="sfTitle">제목 <span class="muted">(선택)</span></label>
-        <input type="text" id="sfTitle" name="title" value="${esc(sermonText(cur, 'title'))}" placeholder="설교 제목" autocomplete="off">
-        <label class="f" for="sfContent">설교 내용</label>
-        <textarea id="sfContent" name="content" rows="8" placeholder="설교 내용을 길게 적어 두세요…">${esc(sermonText(cur, 'content'))}</textarea>
-        <div class="sf-apply-box">
-          <label class="f sf-apply-label" for="sfApplication">적용 · 깨달은 점</label>
-          <textarea id="sfApplication" name="application" rows="4" placeholder="나에게 적용할 점, 깨달은 점을 적어 두세요…">${esc(sermonText(cur, 'application'))}</textarea>
-        </div>
-      </div>`,
+      body: `${isNew ? `<div class="draft-bar" id="sfDraftBar"${hasDraft ? '' : ' hidden'}><span class="draft-note">임시 저장됨 · 이어 쓰는 중</span><span class="spacer"></span><button type="button" class="draft-reset" id="sfDraftReset">초기화</button></div>` : ''}${this.formHTML(cur, 'sf')}`,
       actions: [
         ...(isNew ? [] : [{ label: '지우기', cls: 'danger', onClick: async () => {
             const ok = await UI.confirm(`이 설교노트를 지울까요?<br><b>${esc(sermonText(s, 'title') || sermonText(s, 'passage') || sermonDateLabel(s.date) || '설교노트')}</b>`, '삭제');
@@ -272,7 +279,7 @@ const SermonView = {
     if (!list.length) {
       const q = (this.q || '').trim();
       if (total && q) return `<div class="empty small">‘${esc(this.scopeName())}’에서 검색 결과가 없습니다.</div>`;
-      return `<div class="empty small">${total ? '검색 결과가 없습니다.' : '설교노트가 없습니다. 새 설교노트로 첫 설교를 적어 보세요.'}</div>`;
+      return `<div class="empty small">${total ? '검색 결과가 없습니다.' : '설교노트가 없습니다. 위의 새 설교 탭에서 첫 설교를 적어 보세요.'}</div>`;
     }
     return list.map(sv => this.cardHTML(sv)).join('');
   },
@@ -291,16 +298,124 @@ const SermonView = {
     if (qEl) qEl.setAttribute('placeholder', this.placeholder());
   },
 
+  // v1.2.93: 설교 탭 상단 세그먼트 — '새 설교'(페이지 본문에서 바로 적기) · '이전 설교'(검색 · 최신순 목록). 기본은 '이전 설교'
   render(root) {
+    const seg = App.sermonSeg === 'new' ? 'new' : 'prev';
+    root.innerHTML = `<div class="page sermon-page ${seg === 'new' ? 'sermon-new-page' : 'sermon-prev-page'}">
+      <div class="seg small min-seg" role="tablist" aria-label="새 설교·이전 설교">
+        <button type="button" class="seg-btn ${seg === 'new' ? 'on' : ''}" data-act="sermon-seg" data-s="new" role="tab" aria-selected="${seg === 'new'}">새 설교</button>
+        <button type="button" class="seg-btn ${seg === 'prev' ? 'on' : ''}" data-act="sermon-seg" data-s="prev" role="tab" aria-selected="${seg === 'prev'}">이전 설교</button>
+      </div>
+      <div id="sermonSegBody"></div>
+    </div>`;
+    UI.delegate(root, 'click', '[data-act="sermon-seg"]', (e, el) => this.setSeg(el.dataset.s));
+    const body = $('#sermonSegBody', root);
+    if (seg === 'new') this.renderNew(body);
+    else this.renderPrev(body);
+  },
+
+  setSeg(s) {
+    const seg = s === 'new' ? 'new' : 'prev';
+    if ((App.sermonSeg === 'new' ? 'new' : 'prev') === seg) return;
+    App.sermonSeg = seg;
+    App.refresh(true);
+  },
+
+  // ── '새 설교' 탭: 모달 대신 페이지 본문 카드에서 바로 적는다 ──
+  // v1.2.89의 임시 저장(localStorage · Sermon.draftKey())을 모달 새 설교와 그대로 함께 쓴다.
+  newValues(root) {
+    const v = (k) => { const i = root.querySelector(`[data-sf="${k}"]`); return i ? i.value : ''; };
+    return { date: v('date'), preacher: v('preacher'), passage: v('passage'), title: v('title'), content: v('content'), application: v('application') };
+  },
+
+  renderNew(root) {
+    const draft = Sermon.readDraft();
+    const hasDraft = Sermon.draftHasContent(draft);
+    const cur = {
+      date: (hasDraft && draft.date) || D.today(),
+      preacher: hasDraft ? draft.preacher : '', passage: hasDraft ? draft.passage : '',
+      title: hasDraft ? draft.title : '', content: hasDraft ? draft.content : '', application: hasDraft ? draft.application : ''
+    };
+    root.innerHTML = `<section class="section card sermon-new-card">
+        <div class="section-head">
+          <h3>새 설교</h3>
+          <span class="hint">적는 즉시 이 기기에 임시 저장</span>
+        </div>
+        <div class="draft-bar" id="snDraftBar"${hasDraft ? '' : ' hidden'}><span class="draft-note">임시 저장됨 · 이어 쓰는 중</span><span class="spacer"></span><button type="button" class="draft-reset" data-act="sn-draft-reset">초기화</button></div>
+        ${Sermon.formHTML(cur, 'sn')}
+        <div class="sermon-save-row">
+          <span class="small muted">Ctrl/⌘+Enter 로도 저장</span><span class="spacer"></span>
+          <button type="button" class="btn sm" data-act="sn-clear">비우기</button>
+          <button type="button" class="btn sm dark" data-act="sn-save">저장</button>
+        </div>
+      </section>`;
+    UI.delegate(root, 'click', '[data-act]', async (e, el) => {
+      const a = el.dataset.act;
+      if (a === 'sn-save') this.saveNew(root);
+      else if (a === 'sn-clear' || a === 'sn-draft-reset') {
+        const val = this.newValues(root);
+        if (!Sermon.draftHasContent(val)) return;
+        const msg = a === 'sn-draft-reset' ? '임시 저장한 새 설교노트 내용을 지울까요?' : '적고 있던 새 설교 내용을 비울까요?';
+        const ok = await UI.confirm(msg, a === 'sn-draft-reset' ? '초기화' : '비우기');
+        if (!ok) return;
+        this.resetNew(root);
+      }
+    });
+    this.bindNew(root);
+  },
+
+  bindNew(root) {
+    const form = $('.sermon-form', root);
+    const bar = $('#snDraftBar', root);
+    const grow = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 80) + 'px'; };
+    const onEdit = (e) => {
+      const val = this.newValues(root);
+      Sermon.writeDraft(val);
+      if (bar) bar.hidden = !Sermon.draftHasContent(val);
+      if (e && e.target && e.target.tagName === 'TEXTAREA') grow(e.target);
+    };
+    if (form) {
+      form.addEventListener('input', onEdit);
+      form.addEventListener('change', onEdit);
+    }
+    root.querySelectorAll('.sermon-form textarea').forEach(ta => {
+      ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.saveNew(root); } });
+      grow(ta);
+    });
+  },
+
+  resetNew(root) {
+    Sermon.clearDraft();
+    const set = (k, v) => { const i = root.querySelector(`[data-sf="${k}"]`); if (i) i.value = v; };
+    set('date', D.today()); set('preacher', ''); set('passage', ''); set('title', ''); set('content', ''); set('application', '');
+    root.querySelectorAll('.sermon-form textarea').forEach(ta => { ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 80) + 'px'; });
+    const bar = $('#snDraftBar', root); if (bar) bar.hidden = true;
+  },
+
+  saveNew(root) {
+    const v = this.newValues(root);
+    const rec = {
+      date: (v.date || '').trim(), passage: (v.passage || '').trim(), preacher: (v.preacher || '').trim(),
+      title: (v.title || '').trim(), content: (v.content || '').trim(), application: (v.application || '').trim(), updatedAt: Date.now()
+    };
+    if (!rec.date) { UI.toast('날짜를 정해 주세요'); return; }
+    if (!rec.content && !rec.passage && !rec.application && !rec.title) { UI.toast('설교 내용을 적어 주세요'); return; }
+    Sermon.clearDraft(); // 정식 등록했으니 새 설교 초안은 지운다
+    this.q = ''; // 방금 저장한 설교가 맨 위에 바로 보이게 검색어를 비운다
+    App.sermonSeg = 'prev'; // 저장하면 '이전 설교' 탭으로 전환
+    Store.change(st => { if (!Array.isArray(st.sermons)) st.sermons = []; st.sermons.push({ id: uid(), ...rec }); });
+    const vw = $('#view'); if (vw) vw.scrollTop = 0;
+    UI.toast('설교노트를 저장했습니다');
+  },
+
+  // ── '이전 설교' 탭: 검색 범위 칩 · 검색칸 · 건수 · 지우기 · 최신순 카드 목록 ──
+  renderPrev(root) {
     const total = (Store.s.sermons || []).length;
     const sc = this.scopeDefs.some(([k]) => k === this.scope) ? this.scope : 'all';
-    root.innerHTML = `<div class="page sermon-page">
-      <section class="section card sermon-head-card">
+    root.innerHTML = `<section class="section card sermon-head-card">
         <div class="section-head">
-          <h3>설교노트</h3>
+          <h3>이전 설교</h3>
           <span class="hint">모두 ${total}편</span>
-          <span class="spacer"></span>
-          <button type="button" class="btn sm dark" data-act="sermon-add">새 설교노트</button>
         </div>
         <div class="sermon-tools">
           <div class="sermon-tools-row">
@@ -315,9 +430,8 @@ const SermonView = {
           </div>
         </div>
         <div class="sermon-list" id="sermonList">${this.listHTML()}</div>
-        <p class="small muted sermon-tip">일자를 적으면 달력 월간·주간과 오늘 화면에도 함께 나타납니다. 카드를 누르면 설교 전체 내용과 적용·깨달은 점을 읽고 고치거나 지울 수 있습니다.</p>
-      </section>
-    </div>`;
+        <p class="small muted sermon-tip">일자를 적으면 달력 월간·주간에도 함께 나타납니다. 카드를 누르면 설교 전체 내용과 적용·깨달은 점을 읽고 고치거나 지울 수 있습니다.</p>
+      </section>`;
     this.bind(root);
     this.applyFilter(root);
   },
@@ -325,8 +439,7 @@ const SermonView = {
   bind(root) {
     UI.delegate(root, 'click', '[data-act]', async (e, el) => {
       const a = el.dataset.act;
-      if (a === 'sermon-add') { this.q = ''; Sermon.openEditor(null, el.dataset.k || App.date || D.today()); }
-      else if (a === 'sermon-open') Sermon.openView(el.dataset.id);
+      if (a === 'sermon-open') Sermon.openView(el.dataset.id);
       else if (a === 'sermon-scope') {
         const k = el.dataset.s;
         if (!this.scopeDefs.some(([x]) => x === k) || k === this.scope) return;
