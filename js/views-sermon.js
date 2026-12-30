@@ -123,7 +123,7 @@ const Sermon = {
         <input type="text" id="${pre}Passage" name="passage" data-sf="passage" value="${esc(sermonText(cur, 'passage'))}" placeholder="예: 로마서 8:28" autocomplete="off">
         <label class="f" for="${pre}Title">제목 <span class="muted">(선택)</span></label>
         <input type="text" id="${pre}Title" name="title" data-sf="title" value="${esc(sermonText(cur, 'title'))}" placeholder="설교 제목" autocomplete="off">
-        <label class="f" for="${pre}Content">설교 내용</label>
+        <div class="sf-label-row"><label class="f" for="${pre}Content">설교 내용</label><button type="button" class="sf-bible-btn" data-sf-bible aria-label="성경 본문 불러오기">성경 본문</button></div>
         <textarea id="${pre}Content" name="content" data-sf="content" rows="8" placeholder="설교 내용을 길게 적어 두세요…">${esc(sermonText(cur, 'content'))}</textarea>
         <div class="sf-apply-box">
           <label class="f sf-apply-label" for="${pre}Application">적용 · 깨달은 점</label>
@@ -266,6 +266,16 @@ const Sermon = {
   },
 
   // 설교 입력/수정 폼 — 일자·본문·설교자·제목(선택)·설교 내용(길게)·적용/깨달은 점(별도 박스)
+  // v1.2.96: 설교 폼 '설교 내용' 라벨 줄 오른쪽의 '성경 본문' 버튼 — 인라인 새 설교와 편집 모달 공용
+  bindBibleBtns(scope) {
+    if (!scope || !scope.querySelectorAll) return;
+    scope.querySelectorAll('.sf-bible-btn').forEach(b => {
+      if (b._bibleBound) return;
+      b._bibleBound = true;
+      b.addEventListener('click', (e) => { e.preventDefault(); SermonBible.open(b); });
+    });
+  },
+
   openEditor(s, defDate) {
     const isNew = !s;
     const draft = isNew ? this.readDraft() : null;
@@ -307,6 +317,7 @@ const Sermon = {
       onOpen: (el, close) => {
         // 긴 설교도 한눈에 보이도록 입력하는 만큼 textarea 높이를 늘려 주고, 현재 입력 줄이 항상 보이게 따라간다 (v1.2.95)
         el.querySelectorAll('textarea').forEach(ta => { this.bindTA(ta); this.growTA(ta); });
+        this.bindBibleBtns(el); // v1.2.96: '성경 본문' 불러오기 버튼
         const form = el.querySelector('.sermon-form');
         const bar = el.querySelector('#sfDraftBar');
         const grab = () => {
@@ -524,6 +535,7 @@ const SermonView = {
       Sermon.bindTA(ta); // v1.2.95: 자동 높이 + 현재 입력 줄 자동 추적 (모달 설교 편집 창과 같은 공용 도우미)
       Sermon.growTA(ta);
     });
+    Sermon.bindBibleBtns(root); // v1.2.96: '성경 본문' 불러오기 버튼
   },
 
   resetNew(root) {
@@ -600,6 +612,412 @@ const SermonView = {
     qEl && qEl.addEventListener('input', () => {
       this.q = qEl.value;
       this.applyFilter(root);
+    });
+  }
+};
+
+// ── v1.2.96: 설교 '성경 본문' 불러오기 ──
+// 설교를 쓰다가 장절이 필요할 때, 토라포션에 연결된 성경 본문(내장 표준새번역/개역한글 · 더보기에서 불러온 내 성경 TXT)을
+// 장절 직접 입력이나 이번 주 토라포션(토라 · 하프타라 · 브릿 하다샤)으로 찾아 미리 보고,
+// '설교 내용' textarea의 현재 커서 위치(selectionStart~selectionEnd)에 장절 제목·절 번호와 함께 깔끔한 줄바꿈으로 넣는다.
+const SermonBible = {
+  includeTitle: true, // '장절 제목 포함' — 기본 ON
+  includeNums: true,  // '절 번호 포함' — 기본 ON
+  state: null,        // { mode: 'empty' | 'bad' | 'ok', refs, res, chip }
+  ctx: null,          // { ta, passage, start, end }
+  _el: null, _wk: null,
+
+  // 책 이름 찾기 — TORAH_DATA.books의 약어·전체 이름 + 자주 쓰는 다른 표기(띄어쓰기는 빼고 비교)
+  books() {
+    if (this._books) return this._books;
+    const m = {};
+    const add = (name, bid) => { const k = String(name || '').replace(/\s+/g, '').toLowerCase(); if (k && !m[k]) m[k] = bid; };
+    ((typeof TORAH_DATA !== 'undefined' && TORAH_DATA.books) || []).forEach(b => { add(b[0], b[0]); add(b[1], b[0]); add(b[2], b[0]); });
+    const extra = {
+      '창세': '01', '출애굽': '02', '탈출': '02', '레위': '03', '민수': '04', '신명': '05',
+      '삿': '07', '사사': '07', '스': '15', '에': '17', '에스': '17', '시': '19', '시편': '19',
+      '전도': '21', '아가서': '22', '이사야서': '23', '예레': '24', '예레미야서': '24',
+      '애가': '25', '에스겔서': '26', '단': '27', '다니엘서': '27', '호': '28', '요엘서': '29',
+      '암': '30', '아모스서': '30', '옵': '31', '오바댜서': '31', '욘': '32', '요나서': '32',
+      '미': '33', '미가서': '33', '나': '34', '나훔서': '34', '합': '35', '하박국서': '35',
+      '습': '36', '스바냐서': '36', '학': '37', '학개서': '37', '슥': '38', '스가랴서': '38',
+      '말': '39', '말라기서': '39', '마태': '40', '마가': '41', '마가복음': '41', '누가': '42',
+      '요한': '43', '요한복음': '43', '행전': '44', '로마': '45', '롬': '45', '고린도': '46',
+      '갈라디아': '48', '에베소': '49', '빌립보': '50', '골로새': '51',
+      '데살로니가전': '52', '데살로니가후': '53', '디모데전': '54', '디모데후': '55', '디도': '56',
+      '빌레몬': '57', '히브리': '58', '야고보': '59', '베드로전': '60', '베드로후': '61',
+      '요한1서': '62', '1요한': '62', '요한2서': '63', '2요한': '63', '요한3서': '64', '3요한': '64',
+      '유다': '65', '계시록': '66', '묵시록': '66', '요한계시': '66'
+    };
+    Object.keys(extra).forEach(k => add(k, extra[k]));
+    this._books = m;
+    return m;
+  },
+
+  norm(s) {
+    return String(s || '').replace(/[\u00a0\u2000-\u200b]/g, ' ').replace(/[–—−~～]/g, '-').replace(/：/g, ':').trim();
+  },
+
+  // '히 4:12-13 · 창 1:1-5 · 요 3:16, 18' → [{bid,c1,v1,c2,v2}, …] (알아보지 못하면 null)
+  parse(input) {
+    const raw = this.norm(input);
+    if (!raw) return [];
+    const out = [];
+    const map = this.books();
+    const parts = raw.split(/[;\n]+/).map(x => x.trim()).filter(Boolean);
+    for (let part of parts) {
+      part = part.replace(/요한\s*([123])\s*서/g, (m0, d) => ['', '요일', '요이', '요삼'][+d])
+                 .replace(/고린도\s*([12])\s*서/g, (m0, d) => d === '1' ? '고전' : '고후');
+      const m = /^(\d?\s*[가-힣A-Za-z]+(?:\s*[가-힣A-Za-z]+)*)\s*(\d{1,3})\s*[:.]\s*(.+)$/.exec(part);
+      if (!m) return null;
+      const bid = map[m[1].replace(/\s+/g, '').toLowerCase()];
+      if (!bid) return null;
+      const ch = +m[2];
+      const rest = m[3].replace(/\s+/g, ' ').trim();
+      if (!ch || !rest) return null;
+      // '12-5:3' 처럼 장을 넘어가는 범위
+      const cross = /^(\d+)\s*-\s*(\d+)\s*[:.]\s*(\d+)$/.exec(rest);
+      if (cross) {
+        const v1 = +cross[1], c2 = +cross[2], v2 = +cross[3];
+        if (!v1 || !c2 || !v2 || c2 < ch || (c2 === ch && v2 < v1)) return null;
+        out.push({ bid, c1: ch, v1, c2, v2 });
+        continue;
+      }
+      let curCh = ch;
+      const tokens = rest.split(',').map(x => x.trim()).filter(Boolean);
+      if (!tokens.length) return null;
+      for (const tk of tokens) {
+        const hasCh = /^(\d{1,3})\s*[:.]\s*(\d+)(?:\s*-\s*(\d+))?$/.exec(tk);
+        if (hasCh) {
+          const c = +hasCh[1], a = +hasCh[2], b = hasCh[3] ? +hasCh[3] : a;
+          if (!c || !a || !b || b < a) return null;
+          curCh = c;
+          out.push({ bid, c1: c, v1: a, c2: c, v2: b });
+          continue;
+        }
+        const rng = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(tk);
+        if (!rng) return null;
+        const a = +rng[1], b = rng[2] ? +rng[2] : a;
+        if (!a || !b || b < a) return null;
+        out.push({ bid, c1: curCh, v1: a, c2: curCh, v2: b });
+      }
+    }
+    return out.length ? out : null;
+  },
+
+  maxVerse(bid, c) {
+    let m = (typeof Torah !== 'undefined' && Torah.maxVerseIn) ? Torah.maxVerseIn(bid, c) : 0;
+    if (typeof TorahBible !== 'undefined' && TorahBible.maxVerse) m = Math.max(m, TorahBible.maxVerse(bid, c));
+    return m;
+  },
+
+  // 참조 목록 → 찾은 절·빠진 절·제목 라벨·넣을 본문 텍스트
+  build(refs) {
+    const verses = [], missing = [], seen = {};
+    refs.forEach(r => {
+      for (let c = r.c1; c <= r.c2; c++) {
+        const a = c === r.c1 ? r.v1 : 1;
+        const b = c === r.c2 ? r.v2 : this.maxVerse(r.bid, c);
+        if (!b) continue;
+        for (let v = a; v <= b; v++) {
+          const key = r.bid + '|' + c + '|' + v;
+          if (seen[key]) continue;
+          seen[key] = 1;
+          const t = (typeof Torah !== 'undefined' && Torah.verseText) ? Torah.verseText(key) : null;
+          if (t != null) verses.push({ bid: r.bid, c, v, t });
+          else missing.push({ bid: r.bid, c, v });
+        }
+      }
+    });
+    const label = this.refsLabel(refs);
+    const res = { refs, label, verses, missing, missingText: this.missLabel(missing), text: '' };
+    res.text = this.compose(label, verses);
+    return res;
+  },
+
+  // 제목 라벨 — 같은 책·같은 장의 한 절짜리 참조는 '요 3:16, 18'처럼 묶어 짧게
+  refsLabel(refs) {
+    const groups = [];
+    refs.forEach(r => {
+      const g = groups[groups.length - 1];
+      if (g && g.singleOnly && g.bid === r.bid && g.c === r.c1 && r.c1 === r.c2) g.items.push(r);
+      else groups.push({ bid: r.bid, c: r.c1, singleOnly: r.c1 === r.c2, items: [r] });
+    });
+    return groups.map(g => {
+      let t = Torah.fmtRef(g.items[0]);
+      for (let i = 1; i < g.items.length; i++) {
+        const x = g.items[i];
+        t += x.v1 === x.v2 ? `, ${x.v1}` : `, ${x.v1}–${x.v2}`;
+      }
+      return t;
+    }).join(' · ');
+  },
+
+  // 넣기 형식 — 제목 줄(선택) + 절마다 한 줄(절 번호 선택), 장이 바뀌면 한 줄 띄움
+  compose(label, verses) {
+    const lines = [];
+    if (this.includeTitle && label) lines.push(label);
+    let prev = null;
+    verses.forEach(x => {
+      if (prev && (x.bid !== prev.bid || x.c !== prev.c)) lines.push('');
+      lines.push(this.includeNums ? `${x.v} ${x.t}` : x.t);
+      prev = x;
+    });
+    return lines.join('\n');
+  },
+
+  // 빠진 절을 '히 4:12–13' 처럼 짧게 묶어 보여 준다
+  missLabel(missing) {
+    const out = [];
+    let i = 0;
+    while (i < missing.length) {
+      const s0 = missing[i];
+      let j = i;
+      while (j + 1 < missing.length && missing[j + 1].bid === s0.bid && missing[j + 1].c === s0.c && missing[j + 1].v === missing[j].v + 1) j++;
+      const e0 = missing[j];
+      out.push(Torah.fmtRef({ bid: s0.bid, c1: s0.c, v1: s0.v, c2: e0.c, v2: e0.v }));
+      i = j + 1;
+    }
+    return out.length > 3 ? out.slice(0, 3).join(' · ') + ` 외 ${out.length - 3}곳` : out.join(' · ');
+  },
+
+  // 그 날짜의 토라포션 주차(읽기 순서와 무관) — 토라·하프타라·브릿 하다샤 참조
+  weekInfo(date) {
+    if (typeof Torah === 'undefined' || !Torah.weekForDate) return null;
+    const w = Torah.weekForDate(date);
+    if (!w) return null;
+    const rr = Torah.readingRefs ? Torah.readingRefs(w) : null;
+    if (!rr) return null;
+    return { w, rr, badge: w.festival ? '절기' : (w.week + '주차'), title: Torah.weekTitle(w) };
+  },
+
+  sourceHTML() {
+    const ci = (typeof Torah.customInfo === 'function') ? Torah.customInfo() : null;
+    const def = Torah.defaultTrans();
+    const total = (typeof TorahBible !== 'undefined' && TorahBible.total) ? TorahBible.total() : Object.keys((TORAH_DATA.verses) || {}).length;
+    if (ci) {
+      const cnt = ci.count || 0, tc = (ci.torahCount != null ? ci.torahCount : cnt);
+      return `<div class="sb-src"><span class="sb-src-k">역본</span><b>내 성경 · ${esc(ci.name)}</b><span class="sb-src-d">66권 전체 ${cnt.toLocaleString('ko-KR')}절 · 토라포션 ${tc.toLocaleString('ko-KR')}/${total.toLocaleString('ko-KR')}절</span></div>`;
+    }
+    return `<div class="sb-src"><span class="sb-src-k">역본</span><b>${esc(def)}</b><span class="sb-src-d">토라포션 내장 본문 ${total.toLocaleString('ko-KR')}절</span></div>`;
+  },
+
+  bodyHTML() {
+    const wk = this._wk;
+    let quick;
+    if (wk) {
+      const chip = (k, label) => `<button type="button" class="chip sb-chip" data-sb-chip="${k}" aria-pressed="false"${wk.rr[k] ? '' : ' disabled'}>${label}</button>`;
+      quick = `<div class="sb-quick">
+          <div class="sb-lbl"><span>이번 주 토라포션</span><span class="sb-wk">${esc(wk.badge)} · ${esc(wk.title)}</span></div>
+          <div class="chip-row sb-chips">${chip('torah', '토라')}${chip('haft', '하프타라')}${chip('nt', '브릿 하다샤')}</div>
+        </div>`;
+    } else {
+      quick = `<div class="sb-quick"><div class="sb-lbl"><span>이번 주 토라포션</span></div><div class="small muted">이 설교 일자에 연결된 토라포션이 없어요.</div></div>`;
+    }
+    return `${this.sourceHTML()}
+      ${quick}
+      <label class="f sb-ref-label" for="sbRef">장절 입력</label>
+      <input type="text" id="sbRef" class="sb-ref" placeholder="예: 히 4:12-13 · 창 1:1-5 · 요 3:16, 18" autocomplete="off" enterkeyhint="search" aria-label="성경 장절">
+      <div class="sb-opts" role="group" aria-label="넣기 형식">
+        <button type="button" class="chip sb-opt${this.includeTitle ? ' on' : ''}" data-sb-opt="title" aria-pressed="${this.includeTitle}">장절 제목 포함</button>
+        <button type="button" class="chip sb-opt${this.includeNums ? ' on' : ''}" data-sb-opt="nums" aria-pressed="${this.includeNums}">절 번호 포함</button>
+      </div>
+      <div class="sb-prev" id="sbPrev" aria-live="polite"></div>`;
+  },
+
+  prevBox() { return this._el ? this._el.querySelector('#sbPrev') : null; },
+
+  prevHTML() {
+    const box = this.prevBox();
+    if (!box) return;
+    const st = this.state;
+    if (!st || st.mode === 'empty') {
+      box.innerHTML = `<div class="sb-empty">성경 장절을 적거나 위의 토라포션 버튼을 눌러 주세요.</div>`;
+      return;
+    }
+    if (st.mode === 'bad') {
+      box.innerHTML = `<div class="sb-err">장절을 알아보지 못했어요.<br>예: 히 4:12-13 · 창 1:1-5 · 요 3:16, 18</div>`;
+      return;
+    }
+    const res = st.res;
+    let html = '';
+    if (res.verses.length) {
+      if (this.includeTitle) html += `<div class="sb-ptitle">${esc(res.label)}</div>`;
+      let prev = null;
+      res.verses.forEach(x => {
+        if (prev && (x.bid !== prev.bid || x.c !== prev.c)) html += `<div class="sb-pgap"></div>`;
+        html += `<div class="sb-pline${this.includeNums ? ' num' : ''}">${this.includeNums ? `<span class="sb-pvn">${x.v}</span>` : ''}${esc(x.t)}</div>`;
+        prev = x;
+      });
+    }
+    if (res.missing.length) {
+      const ci = (typeof Torah.customInfo === 'function') ? Torah.customInfo() : null;
+      const why = ci
+        ? `불러온 내 성경 <b>${esc(ci.name)}</b>에도 없는 절이에요.`
+        : `내장 토라포션 외 장절은 <b>더보기 → 토라포션 성경 본문</b>에서 성경 TXT를 불러오면 쓸 수 있어요.`;
+      html += `<div class="sb-note"><b>찾지 못한 절</b> · ${esc(res.missingText)}<br>${why}</div>`;
+    }
+    if (!html) html = `<div class="sb-empty">보여 줄 본문이 없어요.</div>`;
+    box.innerHTML = html;
+    box.scrollTop = 0;
+  },
+
+  syncPreview() {
+    const el = this._el;
+    if (el) {
+      const chip = (this.state && this.state.chip) || '';
+      el.querySelectorAll('[data-sb-chip]').forEach(b => {
+        const on = b.dataset.sbChip === chip;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      el.querySelectorAll('[data-sb-opt]').forEach(b => {
+        const on = b.dataset.sbOpt === 'title' ? this.includeTitle : this.includeNums;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    this.prevHTML();
+  },
+
+  evalText(txt) {
+    const t = this.norm(txt);
+    if (!t) { this.state = { mode: 'empty' }; this.syncPreview(); return; }
+    const refs = this.parse(t);
+    if (!refs || !refs.length) { this.state = { mode: 'bad' }; this.syncPreview(); return; }
+    this.state = { mode: 'ok', refs, res: this.build(refs), chip: '' };
+    this.syncPreview();
+  },
+
+  pickChip(key) {
+    const wk = this._wk;
+    if (!wk) return;
+    const refStr = wk.rr[key];
+    const refs = refStr ? Torah.refs(refStr) : [];
+    if (!refs.length) { UI.toast('이 주에는 본문이 없어요'); return; }
+    const input = this._el ? this._el.querySelector('#sbRef') : null;
+    if (input) input.value = Torah.label(refStr);
+    this.state = { mode: 'ok', refs, res: this.build(refs), chip: key };
+    this.syncPreview();
+  },
+
+  toggleOpt(kind) {
+    if (kind === 'title') this.includeTitle = !this.includeTitle;
+    else this.includeNums = !this.includeNums;
+    if (this.state && this.state.mode === 'ok') this.state.res.text = this.compose(this.state.res.label, this.state.res.verses);
+    this.syncPreview();
+  },
+
+  resultText() {
+    const st = this.state;
+    return (st && st.mode === 'ok' && st.res && st.res.text && st.res.verses.length) ? st.res.text : '';
+  },
+
+  copy() {
+    const text = this.resultText();
+    if (!text) { UI.toast('복사할 본문이 없어요'); return false; }
+    const done = () => UI.toast('본문을 복사했습니다');
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      if (ok) done(); else UI.toast('복사하지 못했습니다');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(fallback);
+    else fallback();
+    return false;
+  },
+
+  // '본문에 넣기' — textarea의 실제 커서 위치(selectionStart~selectionEnd)에 넣는다. 넣을 수 없으면 false(창을 닫지 않음)
+  insert() {
+    const c = this.ctx;
+    const res = (this.state && this.state.mode === 'ok') ? this.state.res : null;
+    if (!c || !c.ta || !c.ta.isConnected) { UI.toast('설교 입력칸을 찾지 못했어요'); return false; }
+    if (!res || !res.text || !res.verses.length) { UI.toast('넣을 본문이 없어요'); return false; }
+    const ta = c.ta;
+    const val = ta.value || '';
+    const start = Math.max(0, Math.min(val.length, c.start));
+    const end = Math.max(start, Math.min(val.length, c.end));
+    let b = val.slice(0, start).replace(/[ \t]+$/, '');
+    let a = val.slice(end).replace(/^[ \t]+/, '');
+    if (!b.trim()) b = '';
+    if (!a.trim()) a = '';
+    let sepBefore = '';
+    if (b) sepBefore = /\n\s*\n$/.test(b) ? '' : (/\n$/.test(b) ? '\n' : '\n\n');
+    let sepAfter = '';
+    if (a) sepAfter = /^\n\s*\n/.test(a) ? '' : (/^\n/.test(a) ? '\n' : '\n\n');
+    const block = res.text;
+    const before = b + sepBefore + block;
+    ta.value = before + sepAfter + a;
+    const caret = before.length;
+    try { ta.setSelectionRange(caret, caret); } catch (e) { }
+    ta.dispatchEvent(new Event('input', { bubbles: true })); // 임시 저장·자동 저장·높이 갱신(onEdit·bindTA)을 그대로 태운다
+    // '본문' 칸이 비어 있을 때만 찾은 장절로 채운다 — 이미 적어 둔 본문은 그대로 둔다
+    if (c.passage && !c.passage.value.trim() && res.label) {
+      c.passage.value = res.label;
+      c.passage.dispatchEvent(new Event('input', { bubbles: true }));
+      c.passage.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    setTimeout(() => {
+      if (!ta.isConnected) return;
+      try { ta.focus({ preventScroll: true }); } catch (e) { try { ta.focus(); } catch (e2) { } }
+      try { ta.setSelectionRange(caret, caret); } catch (e) { }
+      if (typeof Sermon !== 'undefined') {
+        Sermon.growTA(ta);
+        Sermon.scheduleUpdate(ta, false);
+      }
+    }, 30);
+    UI.toast('설교 내용에 넣었습니다');
+    return true;
+  },
+
+  open(btn) {
+    if (typeof Torah === 'undefined' || typeof TORAH_DATA === 'undefined') { UI.toast('성경 본문을 불러오지 못했어요'); return; }
+    const form = btn && btn.closest ? btn.closest('.sermon-form') : null;
+    if (!form) return;
+    const ta = form.querySelector('textarea[data-sf="content"]');
+    if (!ta) return;
+    const passage = form.querySelector('input[data-sf="passage"]');
+    const dateEl = form.querySelector('input[data-sf="date"]');
+    const date = (dateEl && dateEl.value) || (typeof App !== 'undefined' && App.date) || D.today();
+    this.ctx = {
+      ta, passage,
+      start: typeof ta.selectionStart === 'number' ? ta.selectionStart : (ta.value || '').length,
+      end: typeof ta.selectionEnd === 'number' ? ta.selectionEnd : (ta.value || '').length
+    };
+    this._wk = this.weekInfo(date);
+    this._el = null;
+    const initial = passage ? passage.value.trim() : '';
+    UI.modal({
+      title: '성경 본문 불러오기',
+      center: true, // 가운데 팝업 — 편집 창 위에 겹쳐 열려도 뒤의 입력 내용은 그대로 남는다
+      body: this.bodyHTML(),
+      actions: [
+        { label: '닫기' },
+        { label: '복사', onClick: () => this.copy() },
+        { label: '본문에 넣기', cls: 'dark', onClick: () => this.insert() }
+      ],
+      onOpen: (el) => {
+        this._el = el;
+        const input = el.querySelector('#sbRef');
+        if (input) {
+          input.value = initial || '';
+          let timer = 0;
+          input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => this.evalText(input.value), 140); });
+          input.addEventListener('change', () => { clearTimeout(timer); this.evalText(input.value); });
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); clearTimeout(timer); this.evalText(input.value); }
+          });
+        }
+        el.querySelectorAll('[data-sb-chip]').forEach(b => b.addEventListener('click', () => this.pickChip(b.dataset.sbChip)));
+        el.querySelectorAll('[data-sb-opt]').forEach(b => b.addEventListener('click', () => this.toggleOpt(b.dataset.sbOpt)));
+        if (initial) this.evalText(initial); else { this.state = { mode: 'empty' }; this.syncPreview(); }
+      },
+      onClose: () => { this._el = null; }
     });
   }
 };

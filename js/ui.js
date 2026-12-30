@@ -288,6 +288,9 @@ const UI = (() => {
       el.querySelector('.actions').appendChild(b);
     });
     const key = (e) => {
+      // v1.2.96: 모달이 겹쳐 있을 때(설교 편집 창 위에 '성경 본문 불러오기' 창 등)는 맨 위 모달만 ESC·Ctrl+Enter에 반응한다
+      const backs = document.querySelectorAll('#modalRoot > .modal-back');
+      if (backs.length && backs[backs.length - 1] !== back) return;
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { const p = el.querySelector('.actions .btn.dark, .actions .btn.accent'); p && p.click(); }
     };

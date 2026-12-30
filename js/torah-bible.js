@@ -130,12 +130,13 @@ const TorahBible = (() => {
     return { text: t.replace(/^\uFEFF/, ''), encoding: 'UTF-8' };
   }
 
-  // ── 성경 TXT → TORAH_DATA에 필요한 절만 골라내기 ──
+  // ── 성경 TXT → 66권 전체 절을 읽는다 (v1.2.96: 토라포션 절만이 아니라 모든 장절을 저장) ──
+  // parsed.torahCount — 그중 토라포션 내장 7,817절에 해당하는 절 수 (더보기 화면의 '토라포션 N/7,817절')
   function parse(text) {
     const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
     const verses = {};
     const formats = {};
-    let count = 0;
+    let count = 0, torahCount = 0;
     for (let i = 0; i < lines.length; i++) {
       const ln = lines[i].trim();
       if (!ln || RE_BOOK_HDR.test(ln)) continue;
@@ -145,17 +146,18 @@ const TorahBible = (() => {
       if (!fm) { m = RE_NUM.exec(ln); if (m) { bid = String(+m[1]).padStart(2, '0'); c = +m[2]; v = +m[3]; t = m[4]; fm = '01 1:1'; } }
       if (!fm) { m = RE_KO.exec(ln); if (m) { bid = KO_MAP.get(m[1]) || null; c = +m[2]; v = +m[3]; t = m[4]; fm = '창 1:1'; } }
       if (!fm) { m = RE_EN.exec(ln); if (m) { bid = EN_MAP.get(enKey(m[1])) || null; c = +m[2]; v = +m[3]; t = m[4]; fm = 'Gen 1:1'; } }
-      if (!bid || !c || !v) continue;
+      if (!bid || !c || !v || +bid < 1 || +bid > 66) continue;
       const key = bid + '|' + c + '|' + v;
-      if (!hasOwn(baseVerses, key) || hasOwn(verses, key)) continue;
+      if (hasOwn(verses, key)) continue;
       const clean = String(t || '').replace(/\s+/g, ' ').trim();
       if (!clean) continue;
       verses[key] = clean;
       count++;
+      if (hasOwn(baseVerses, key)) torahCount++;
       formats[fm] = (formats[fm] || 0) + 1;
     }
     const format = Object.keys(formats).sort((a, b) => formats[b] - formats[a])[0] || '';
-    return { verses, count, format };
+    return { verses, count, torahCount, format };
   }
 
   // ── IndexedDB 저장 (용량 걱정 없음) · 실패하면 localStorage ──
@@ -191,24 +193,26 @@ const TorahBible = (() => {
   function normalize(obj) {
     if (!obj || typeof obj !== 'object' || !obj.verses || typeof obj.verses !== 'object') return null;
     const verses = {};
-    let n = 0;
+    let n = 0, torahCount = 0;
     Object.keys(obj.verses).forEach(k => {
-      if (!hasOwn(baseVerses, k)) return;
+      if (!/^\d{2}\|\d{1,3}\|\d{1,3}$/.test(k)) return;
       const t = String(obj.verses[k] == null ? '' : obj.verses[k]).trim();
       if (!t) return;
       verses[k] = t; n++;
+      if (hasOwn(baseVerses, k)) torahCount++;
     });
     if (!n) return null;
     return {
       fileName: String(obj.fileName || '내 성경.txt'),
       name: String(obj.name || transName(obj.fileName)),
-      count: n, total: TOTAL,
+      count: n, torahCount: torahCount, total: TOTAL,
       encoding: String(obj.encoding || ''), format: String(obj.format || ''),
       savedAt: Number(obj.savedAt) || 0,
       verses
     };
   }
-  function apply(obj) { current = normalize(obj); return !!current; }
+  let maxCache = null;
+  function apply(obj) { current = normalize(obj); maxCache = null; return !!current; }
 
   function load() {
     const fromLS = () => {
@@ -222,7 +226,7 @@ const TorahBible = (() => {
     catch (e) { localStorage.setItem(LS_KEY, JSON.stringify(obj)); return 'localStorage'; }
   }
   async function clear() {
-    current = null;
+    current = null; maxCache = null;
     try { await idbDel(); } catch (e) { }
     try { localStorage.removeItem(LS_KEY); } catch (e) { }
   }
@@ -237,19 +241,32 @@ const TorahBible = (() => {
     if (!parsed.count) return { zero: true, total: TOTAL, encoding: dec.encoding };
     const obj = normalize({
       fileName: fileName || '내 성경.txt', name: transName(fileName),
-      count: parsed.count, total: TOTAL,
       encoding: dec.encoding, format: parsed.format,
       savedAt: Date.now(), verses: parsed.verses
     });
+    if (!obj) return { zero: true, total: TOTAL, encoding: dec.encoding };
     const stored = await persist(obj);
-    current = obj;
-    return { ok: true, count: obj.count, total: TOTAL, name: obj.name, fileName: obj.fileName, encoding: obj.encoding, format: obj.format, stored };
+    current = obj; maxCache = null;
+    return { ok: true, count: obj.count, torahCount: obj.torahCount, total: TOTAL, name: obj.name, fileName: obj.fileName, encoding: obj.encoding, format: obj.format, stored };
   }
 
   const active = () => !!(current && current.count > 0);
   const verse = (key) => (active() && hasOwn(current.verses, key)) ? current.verses[key] : null;
-  const info = () => active() ? { fileName: current.fileName, name: current.name, count: current.count, total: TOTAL, encoding: current.encoding, format: current.format, savedAt: current.savedAt } : null;
+  const info = () => active() ? { fileName: current.fileName, name: current.name, count: current.count, torahCount: current.torahCount, total: TOTAL, encoding: current.encoding, format: current.format, savedAt: current.savedAt } : null;
   const total = () => TOTAL;
+  // v1.2.96: 불러온 성경에 있는 (책|장)의 가장 큰 절 번호 — 장을 넘어가는 범위의 끝을 알 때 쓴다
+  function maxVerse(bid, c) {
+    if (!active()) return 0;
+    if (!maxCache) {
+      const m = {};
+      Object.keys(current.verses).forEach(k => {
+        const a = k.split('|'); const ck = a[0] + '|' + a[1]; const v = +a[2];
+        if (!m[ck] || v > m[ck]) m[ck] = v;
+      });
+      maxCache = m;
+    }
+    return maxCache[bid + '|' + c] || 0;
+  }
 
-  return { init, active, verse, info, total, importBuffer, clear, parse, decode, transName, DB_NAME, LS_KEY };
+  return { init, active, verse, info, total, maxVerse, importBuffer, clear, parse, decode, transName, DB_NAME, LS_KEY };
 })();

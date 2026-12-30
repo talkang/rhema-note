@@ -278,7 +278,7 @@ const MoreView = {
 
       <section class="section card about">
         <div class="section-head"><h3>앱 정보</h3></div>
-        <div class="about-row"><img src="icons/icon-192.png?v=1.2.95" alt=""><div><b>레마 노트</b><div class="small muted">모바일 PWA · v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.95'} · 오프라인 사용 가능</div></div></div>
+        <div class="about-row"><img src="icons/icon-192.png?v=1.2.96" alt=""><div><b>레마 노트</b><div class="small muted">모바일 PWA · v${typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.2.96'} · 오프라인 사용 가능</div></div></div>
         <div class="small muted" style="line-height:1.8;margin-top:8px">
           ${nGoogle ? `· 구글 캘린더 일정 ${nGoogle}개 내장<br>` : ''}
           · 토라포션 54개(토라·하프타라·브릿 하다샤, ${esc(torahTrans)} 본문 내장) · 교회력 절기 · 대한민국 공휴일/음력<br>
@@ -359,15 +359,15 @@ const MoreView = {
         <div class="section-head"><h3>📖 토라포션 성경 본문</h3><span class="hint">내 성경 TXT 불러오기</span></div>
         ${ci
           ? `<div class="tbh-cur">현재 본문: 내 성경 TXT 적용 중 — <b>${esc(ci.name)}</b></div>
-             <div class="tbh-meta">파일: <span class="tbh-file">${esc(ci.fileName)}</span> · <b>${ci.count.toLocaleString('ko-KR')} / ${ci.total.toLocaleString('ko-KR')}절 적용됨</b>${ci.encoding ? ` · ${esc(ci.encoding)}` : ''}${when ? ` · ${esc(when)} 저장` : ''}</div>
-             <div class="tbh-meta">역본: <b>${esc(ci.name)}</b> — 토라포션 <b>본문 읽기</b> 창에서 기본 내장 본문(${esc(def)})보다 우선 표시하고, 파일에 없는 절은 기본 본문으로 채웁니다.</div>`
+             <div class="tbh-meta">파일: <span class="tbh-file">${esc(ci.fileName)}</span> · <b>66권 전체 ${ci.count.toLocaleString('ko-KR')}절 저장</b> (토라포션 ${(ci.torahCount != null ? ci.torahCount : ci.count).toLocaleString('ko-KR')} / ${ci.total.toLocaleString('ko-KR')}절)${ci.encoding ? ` · ${esc(ci.encoding)}` : ''}${when ? ` · ${esc(when)} 저장` : ''}</div>
+             <div class="tbh-meta">역본: <b>${esc(ci.name)}</b> — 토라포션 <b>본문 읽기</b> 창과 설교의 <b>성경 본문</b> 불러오기에서 기본 내장 본문(${esc(def)})보다 우선 표시하고, 파일에 없는 절은 기본 본문으로 채웁니다.</div>`
           : `<div class="tbh-cur">현재 본문: 기본 내장 — <b>${esc(def)}</b></div>
-             <div class="tbh-meta">${total.toLocaleString('ko-KR')}절 내장 (토라·하프타라·브릿 하다샤)</div>`}
+             <div class="tbh-meta">토라포션 ${total.toLocaleString('ko-KR')}절 내장 (토라·하프타라·브릿 하다샤)</div>`}
         <div class="tbh-actions">
           <button type="button" class="btn dark" data-act="torah-bible-import">내 성경 텍스트(.txt) 불러오기</button>
           <button type="button" class="btn" data-act="torah-bible-reset"${ci ? '' : ' disabled'}>기본 본문으로 되돌리기</button>
         </div>
-        <p class="small muted" style="margin:10px 0 0;line-height:1.7">예: <b>"창 1:1 태초에..."</b> 또는 <b>"창세기 1:1 ..."</b> 형식의 .txt 파일(UTF-8 · EUC-KR 자동 인식 · <b>01|1:1</b> 책번호 형식도 가능). 토라포션에 필요한 ${total.toLocaleString('ko-KR')}절(토라·하프타라·브릿 하다샤)만 골라 이 기기에만 저장하고, <b>본문 읽기</b> 창에서 기본 본문(${esc(def)})보다 우선 보여 줍니다.</p>
+        <p class="small muted" style="margin:10px 0 0;line-height:1.7">예: <b>"창 1:1 태초에..."</b> 또는 <b>"창세기 1:1 ..."</b> 형식의 .txt 파일(UTF-8 · EUC-KR 자동 인식 · <b>01|1:1</b> 책번호 형식도 가능). 66권 전체 절을 이 기기에만 저장하고(토라포션에 필요한 ${total.toLocaleString('ko-KR')}절 포함), 토라포션 <b>본문 읽기</b> 창과 설교의 <b>성경 본문</b> 불러오기에서 기본 본문(${esc(def)})보다 우선 보여 줍니다.</p>
       </section>`;
   },
 
@@ -379,7 +379,7 @@ const MoreView = {
     const prev = TorahBible.info();
     const newName = TorahBible.transName(picked.name);
     if (prev) {
-      const ok = await UI.confirm(`지금 적용 중인 내 성경 <b>${esc(prev.name)}</b>(${prev.count.toLocaleString('ko-KR')}/${prev.total.toLocaleString('ko-KR')}절)을 새 파일 <b>${esc(newName)}</b>(으)로 바꿀까요?`, '바꾸기');
+      const ok = await UI.confirm(`지금 적용 중인 내 성경 <b>${esc(prev.name)}</b>(66권 ${prev.count.toLocaleString('ko-KR')}절)을 새 파일 <b>${esc(newName)}</b>(으)로 바꿀까요?`, '바꾸기');
       if (!ok) return;
     }
     UI.toast('성경 TXT를 읽는 중…');
@@ -391,7 +391,7 @@ const MoreView = {
       return;
     }
     App.refresh();
-    UI.toast(`${res.total.toLocaleString('ko-KR')}절 중 ${res.count.toLocaleString('ko-KR')}절 적용됨 — 내 성경 '${res.name}'`, 3000);
+    UI.toast(`성경 ${res.count.toLocaleString('ko-KR')}절 저장 (토라포션 ${res.torahCount.toLocaleString('ko-KR')}/${res.total.toLocaleString('ko-KR')}절) — 내 성경 '${res.name}'`, 3000);
   },
 
   // v1.2.33: 기본 본문으로 되돌리기 — 저장한 내 성경 TXT를 지우고 기본 내장 본문으로 복귀

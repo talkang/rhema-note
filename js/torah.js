@@ -155,6 +155,22 @@ const Torah = (() => {
     };
   }
 
+  // v1.2.96: 그 날짜에 연결된 토라포션 행(보기 오프셋과 무관한 순수 조회) — 설교 '성경 본문' 불러오기 창의 이번 주 칩이 쓴다
+  function weekForDate(k) {
+    const bi = entryIdxFor(k);
+    if (bi < 0) return null;
+    return entryView(SCHEDULE[bi], bi);
+  }
+  // v1.2.96: 한 주(절기 포함)의 토라·하프타라·브릿 하다샤 참조 문자열 ('01|1|1|6|8;…' 형식)
+  function readingRefs(w) {
+    if (!w) return null;
+    if (w.festival) return { torah: w.torah || '', haft: w.haft || '', nt: w.nt || '' };
+    const ps = weekPortions(w);
+    if (!ps.length) return null;
+    return { torah: ps.map(p => p.torah).join(';'), haft: ps[0].haft || '', nt: ps[0].nt || '' };
+  }
+  function maxVerseIn(bid, c) { return maxVerse[bid + '|' + c] || 0; }
+
   // v1.2.33: 사용자 지정 성경 TXT (더보기 → 📖 토라포션 성경 본문에서 불러온 본문)
   function customInfo() { return (typeof TorahBible !== 'undefined' && TorahBible.active()) ? TorahBible.info() : null; }
   function defaultTrans() { return data.translation || '개역한글'; }
@@ -338,7 +354,7 @@ const Torah = (() => {
     SCHEDULE, MERGED_PAIRS, PORTION_WEEKS,
     hePlain, refs, fmtRef, label, portion, weekPortions, weekTitle, weekRange,
     weekRefs, dateLabel, versesForRef, versesHTML, torahCardHTML, openReading,
-    resetView, stepView, viewWeek,
+    resetView, stepView, viewWeek, weekForDate, readingRefs, maxVerseIn,
     verseText, transLabel, defaultTrans, customInfo
   };
 })();
