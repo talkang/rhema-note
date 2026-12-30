@@ -1,7 +1,7 @@
 // 레마 노트 (모바일 PWA) — 서비스 워커: 오프라인 캐시
 'use strict';
 
-const VERSION = 'rhema-note-v1.2.93';
+const VERSION = 'rhema-note-v1.2.95';
 // 캐시 이름에 개정 번호를 붙인다 (같은 버전으로 다시 올릴 때 옛 캐시와 확실히 갈라 새로 받게)
 // v1.2.18: 구글 드라이브 자동 동기화(js/sync.js 추가) · 주요 액션 버튼 #011337 · 기도 탭 활성 필터 #011337 — 새 버전이므로 r1
 // v1.2.19: 오늘의 체크 헤더(✓·0/6)를 아이콘 타일 폭(36px)에 맞춰 가운데 정렬 — ✓ 왼쪽 끝이 이모티콘 박스 왼쪽 시작선과 일치
@@ -74,13 +74,14 @@ const VERSION = 'rhema-note-v1.2.93';
 // v1.2.88: '오늘 기록' → '오늘의 기록' 문구 전수 통일 · 오늘 탭 '일일 기록' 헤더 '검색' 버튼 → '오늘의 기록 찾기' 가운데 팝업(검색칸 #dayRecQ · 범위 칩 전체/오늘의 기록/감사 · 날짜별 한 줄 목록 최신순 · 검색어 <mark> 강조 · 사진 N 배지 · 수입·지출 ledger 는 검색·미리보기에서 제외 · 행 누르면 그 날짜 오늘 화면으로) — 새 버전이므로 r1
 // v1.2.89: 설교·회의 자동 저장 — 새 설교는 입력 즉시 초안(localStorage · '-sermon-draft')으로 보존하고 다시 열면 '임시 저장됨 · 이어 쓰는 중' 안내 + '초기화' · 기존 설교는 입력 즉시 Store 저장(닫힘·화면 숨김 때 flush) · 설교 편집 창은 바깥(딤)을 터치해도 닫히지 않음(UI.modal backdropClose:false · '취소' → '닫기') · 새 회의 초안은 localStorage('-meeting-draft')에 적는 즉시 보존(결정사항 임시 입력칸 decText·decDue 포함 · '자동 임시 저장 중' 안내) · 저장된 회의의 결정사항 임시 입력칸도 보존 · Store.flush() 추가 — 새 버전이므로 r1
 // v1.2.93: 설교 탭 개편 — 상단 세그먼트 '새 설교' · '이전 설교'(기본) · '새 설교'는 페이지 본문 카드에서 바로 적는 인라인 폼(v1.2.89 초안 localStorage 공유 · '임시 저장됨 · 이어 쓰는 중' 바+초기화 · 자동 높이 · 비우기/저장 · 저장하면 '이전 설교'로 전환해 맨 위 표시) · '이전 설교'는 검색 범위 칩(#sermonQ·#sermonCount·#sermonClear)과 최신순 .sermon-list 유지(헤더 '새 설교노트' 버튼 삭제) · 설교자 placeholder '설교자 이름' · 이전 회의 카드에 날짜·시간·사진 아이콘·배지 / 제목 / 회의 내용 150자 미리보기(3줄) / 결정사항 1줄 미리보기 — 새 버전이므로 r1
+// v1.2.95: 설교 입력 커서 자동 추적 — 긴 설교 입력 시 화면이 앞부분에 머물러 커서 줄이 하단 탭바·가상 키보드 뒤로 가려지던 버그 수정 · 공용 Sermon.growTA(높이 재계산 중 scrollTop 보존) · Sermon.keepCaretVisible(mirror로 실제 커서 줄 y 좌표를 재서 .topbar 아래~하단 탭바/키보드 위·모달 .mbody 안으로만 스크롤) · 새 설교 인라인(#snContent·#snApplication)과 편집 모달(#sfContent·#sfApplication) 공용 · .sermon-form overflow-anchor: none — 새 버전이므로 r1
 const CACHE = VERSION + '-r1';
 const ASSETS = [
-  './', './index.html', './manifest.json?v=1.2.93', './css/style.css?v=1.2.93',
-  './js/data.js?v=1.2.93', './js/util.js?v=1.2.93', './js/lectionary.js?v=1.2.93', './js/torah-data.js?v=1.2.93', './js/torah-bible.js?v=1.2.93', './js/torah.js?v=1.2.93', './js/google-calendar.js?v=1.2.93', './js/store.js?v=1.2.93', './js/sync.js?v=1.2.93', './js/ui.js?v=1.2.93', './js/images.js?v=1.2.93',
-  './js/views-shared.js?v=1.2.93', './js/views-sermon.js?v=1.2.93', './js/views-today.js?v=1.2.93', './js/views-calendar.js?v=1.2.93', './js/views-ministry.js?v=1.2.93', './js/views-more.js?v=1.2.93', './js/app.js?v=1.2.93',
+  './', './index.html', './manifest.json?v=1.2.95', './css/style.css?v=1.2.95',
+  './js/data.js?v=1.2.95', './js/util.js?v=1.2.95', './js/lectionary.js?v=1.2.95', './js/torah-data.js?v=1.2.95', './js/torah-bible.js?v=1.2.95', './js/torah.js?v=1.2.95', './js/google-calendar.js?v=1.2.95', './js/store.js?v=1.2.95', './js/sync.js?v=1.2.95', './js/ui.js?v=1.2.95', './js/images.js?v=1.2.95',
+  './js/views-shared.js?v=1.2.95', './js/views-sermon.js?v=1.2.95', './js/views-today.js?v=1.2.95', './js/views-calendar.js?v=1.2.95', './js/views-ministry.js?v=1.2.95', './js/views-more.js?v=1.2.95', './js/app.js?v=1.2.95',
   './fonts/GowunBatang-Regular.woff2', './fonts/GowunBatang-Bold.woff2', './fonts/GowunDodum.woff2', './fonts/NanumBarunpen.woff2',
-  './icons/icon-192.png?v=1.2.93', './icons/icon-512.png?v=1.2.93', './icons/icon-maskable-192.png?v=1.2.93', './icons/icon-maskable-512.png?v=1.2.93', './icons/apple-touch-icon.png?v=1.2.93'
+  './icons/icon-192.png?v=1.2.95', './icons/icon-512.png?v=1.2.95', './icons/icon-maskable-192.png?v=1.2.95', './icons/icon-maskable-512.png?v=1.2.95', './icons/apple-touch-icon.png?v=1.2.95'
 ];
 
 self.addEventListener('install', (e) => {

@@ -1267,6 +1267,12 @@ input.grat-search:focus { background: var(--sky-soft-active); }
 .sermon-save-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-right: 58px; flex-wrap: wrap; } /* 떠 있는 ＋ 버튼 자리만큼 비워 둔다 */
 .sermon-save-row .btn { flex: none; }
 .sermon-page.sermon-new-page { padding-bottom: 66px; }
+/* v1.2.95: 설교 입력창 자동 높이·커서 자동 추적 — 높이를 다시 재는 동안 브라우저 스크롤 앵커링이 scrollTop을 바꾸지 않게 한다.
+   커서 줄 좌표를 재는 화면 밖 mirror(.ta-mirror)는 textarea와 같은 글꼴·폭·패딩으로 측정하고 화면·스크롤 폭을 늘리지 않는다. */
+.sermon-form, .sermon-form * { overflow-anchor: none; }
+.sermon-form .caret-tail { width: 100%; height: 0; pointer-events: none; }
+.ta-mirror { position: absolute; top: 0; left: -10000px; visibility: hidden; pointer-events: none; z-index: -1; margin: 0; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; }
+.ta-mirror .ta-mirror-caret { display: inline-block; width: 0; }
 
 .sermon-item { display: flex; flex-direction: column; gap: 3px; width: 100%; min-width: 0; text-align: left; border: 0; background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 4px; padding: 8px 10px; color: var(--ink); }
 .sermon-item:active { background: var(--sky-soft); }

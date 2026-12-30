@@ -132,6 +132,139 @@ const Sermon = {
       </div>`;
   },
 
+  // ── v1.2.95: 설교 입력창 자동 높이 · 현재 입력 위치(커서) 자동 추적 ──
+  // 긴 설교를 적을 때 화면이 앞부분에 머물러 현재 입력 줄이 하단 탭바·가상 키보드 뒤로 가려지던 문제를 고친다.
+  //  ① growTA: 높이를 다시 재는 동안(style.height='auto' → scrollHeight) 스크롤 컨테이너의 scrollTop을 저장했다가 그대로 복원 — 앞부분으로 튕기지 않는다.
+  //  ② keepCaretVisible: textarea와 글꼴·폭·패딩이 같은 화면 밖 mirror로 실제 커서(selectionEnd) 줄의 y 좌표를 재서,
+  //     보이는 영역(.topbar 아래 ~ 하단 탭바·키보드 위 · 모달 .mbody 안) 밖이면 그만큼만 스크롤한다. 실제 커서 줄 기준이라 위쪽 줄을 고칠 때는 맨 아래로 튀지 않는다.
+  caretScroller(ta) {
+    if (!ta || !ta.closest) return null;
+    return ta.closest('.mbody') || ta.closest('.view') || document.scrollingElement || document.documentElement;
+  },
+  growTA(ta) {
+    if (!ta) return;
+    const sc = this.caretScroller(ta);
+    const scTop = sc ? sc.scrollTop : 0;
+    const taTop = ta.scrollTop;
+    ta.style.height = 'auto';
+    ta.style.height = Math.max(ta.scrollHeight, 80) + 'px';
+    if (ta.scrollTop !== taTop) ta.scrollTop = taTop;
+    if (sc && sc.scrollTop !== scTop) sc.scrollTop = scTop; // 높이 재계산 때 화면이 앞으로 튕기지 않게
+  },
+  caretMirror() {
+    let m = this._mirrorNode;
+    if (m && m.isConnected) return m;
+    m = document.createElement('div');
+    m.className = 'ta-mirror';
+    m.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(m);
+    this._mirrorNode = m;
+    return m;
+  },
+  caretPoint(ta) {
+    const val = ta.value || '';
+    const pos = Math.max(0, Math.min(val.length, (typeof ta.selectionEnd === 'number' ? ta.selectionEnd : val.length)));
+    const cs = getComputedStyle(ta);
+    const m = this.caretMirror();
+    const copy = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontVariant', 'letterSpacing', 'lineHeight', 'wordSpacing', 'textTransform', 'textIndent', 'textAlign', 'tabSize', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'boxSizing'];
+    copy.forEach(p => { m.style[p] = cs[p]; });
+    m.style.width = ta.offsetWidth + 'px';
+    m.style.whiteSpace = 'pre-wrap';
+    m.style.wordWrap = 'break-word';
+    m.style.overflowWrap = cs.overflowWrap && cs.overflowWrap !== 'normal' ? cs.overflowWrap : 'break-word';
+    m.style.wordBreak = cs.wordBreak || 'normal';
+    m.style.overflow = 'hidden';
+    m.style.height = 'auto';
+    m.textContent = val.slice(0, pos);
+    const lh = parseFloat(cs.lineHeight) || Math.round((parseFloat(cs.fontSize) || 14) * 1.65);
+    const mark = document.createElement('span');
+    mark.className = 'ta-mirror-caret';
+    mark.textContent = '\u200b';
+    mark.style.display = 'inline-block';
+    mark.style.width = '0';
+    mark.style.height = lh + 'px';
+    mark.style.verticalAlign = 'top';
+    m.appendChild(mark);
+    const mr = m.getBoundingClientRect();
+    const kr = mark.getBoundingClientRect();
+    const tr = ta.getBoundingClientRect();
+    const top = tr.top + (kr.top - mr.top) - ta.scrollTop;
+    m.textContent = ''; // 다음 측정을 위해 비워 둔다 (노드는 재사용)
+    return { top, bottom: top + lh, pos };
+  },
+  caretLimits(sc) {
+    const vv = window.visualViewport;
+    const vvBottom = vv ? (vv.offsetTop + vv.height) : window.innerHeight; // 가상 키보드가 올라오면 줄어드는 보이는 영역의 아래 끝
+    const r = sc.getBoundingClientRect();
+    if (sc.classList.contains('mbody')) return { top: r.top + 16, bottom: Math.min(r.bottom, vvBottom) - 40 };
+    const tb = document.querySelector('.topbar');
+    const nav = document.querySelector('.tabbar') || document.querySelector('.bottom-nav');
+    const topEdge = tb ? tb.getBoundingClientRect().bottom : r.top;
+    const navTop = nav ? nav.getBoundingClientRect().top : vvBottom;
+    return { top: Math.max(r.top, topEdge + 16), bottom: Math.min(r.bottom, vvBottom, navTop) - 44 };
+  },
+  keepCaretVisible(ta) {
+    if (!ta || !ta.isConnected || document.activeElement !== ta) return;
+    const sc = this.caretScroller(ta);
+    if (!sc) return;
+    const lim = this.caretLimits(sc);
+    if (lim.bottom - lim.top < 24) return; // 보이는 영역이 너무 좁으면(키보드가 화면을 거의 덮은 경우 등) 건드리지 않는다
+    const pt = this.caretPoint(ta);
+    let delta = 0;
+    if (pt.bottom > lim.bottom) delta = pt.bottom - lim.bottom;
+    else if (pt.top < lim.top) delta = pt.top - lim.top;
+    if (Math.abs(delta) < 0.5) return;
+    const before = sc.scrollTop;
+    const want = before + delta;
+    sc.scrollTop = want;
+    const short = delta - (sc.scrollTop - before); // 스크롤 끝에 막혀 덜 움직인 양
+    if (delta > 0 && short > 0.5) {
+      // 여유 공간이 모자라면(모달 끝·키보드가 올라온 경우) 폼 끝에 임시 여백을 두어 마지막 줄까지 보이는 영역 위로 올린다
+      this.growTail(ta, short);
+      sc.scrollTop = want;
+    }
+  },
+  growTail(ta, add) {
+    const form = ta.closest ? ta.closest('.sermon-form') : null;
+    if (!form) return;
+    let tail = form.querySelector('.caret-tail');
+    if (!tail) { tail = document.createElement('div'); tail.className = 'caret-tail'; tail.setAttribute('aria-hidden', 'true'); tail.style.height = '0px'; form.appendChild(tail); }
+    tail.style.height = Math.ceil((parseFloat(tail.style.height) || 0) + add + 4) + 'px';
+  },
+  clearTail(ta) {
+    const form = ta && ta.closest ? ta.closest('.sermon-form') : null;
+    const tail = form ? form.querySelector('.caret-tail') : null;
+    if (tail) tail.remove();
+  },
+  _pend: null,
+  _raf: 0,
+  scheduleUpdate(ta, grow) {
+    if (!ta) return;
+    if (grow) ta._sermonNeedGrow = true;
+    if (!this._pend) this._pend = new Set();
+    this._pend.add(ta);
+    if (this._raf) return;
+    this._raf = requestAnimationFrame(() => {
+      this._raf = 0;
+      const list = this._pend; this._pend = null;
+      if (!list) return;
+      list.forEach(t => {
+        if (!t || !t.isConnected) return;
+        if (t._sermonNeedGrow) { t._sermonNeedGrow = false; this.growTA(t); }
+        this.keepCaretVisible(t);
+      });
+    });
+  },
+  bindTA(ta) {
+    if (!ta || ta._sermonBound) return;
+    ta._sermonBound = true;
+    const grow = () => this.scheduleUpdate(ta, true);
+    const caret = () => this.scheduleUpdate(ta, false);
+    ['input', 'compositionupdate', 'compositionend'].forEach(ev => ta.addEventListener(ev, grow)); // 한글 조합 중에도 높이·커서를 따라간다
+    ['keyup', 'focus', 'click'].forEach(ev => ta.addEventListener(ev, caret));
+    ta.addEventListener('blur', () => this.clearTail(ta));
+  },
+
   // 설교 입력/수정 폼 — 일자·본문·설교자·제목(선택)·설교 내용(길게)·적용/깨달은 점(별도 박스)
   openEditor(s, defDate) {
     const isNew = !s;
@@ -172,12 +305,8 @@ const Sermon = {
         } }
       ],
       onOpen: (el, close) => {
-        // 긴 설교도 한눈에 보이도록 입력하는 만큼 textarea 높이를 늘려 준다 (최소 높이는 CSS)
-        el.querySelectorAll('textarea').forEach(ta => {
-          const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 80) + 'px'; };
-          ta.addEventListener('input', grow);
-          grow();
-        });
+        // 긴 설교도 한눈에 보이도록 입력하는 만큼 textarea 높이를 늘려 주고, 현재 입력 줄이 항상 보이게 따라간다 (v1.2.95)
+        el.querySelectorAll('textarea').forEach(ta => { this.bindTA(ta); this.growTA(ta); });
         const form = el.querySelector('.sermon-form');
         const bar = el.querySelector('#sfDraftBar');
         const grab = () => {
@@ -205,7 +334,7 @@ const Sermon = {
           this.clearDraft();
           const set = (id, v) => { const i = el.querySelector('#' + id); if (i) i.value = v; };
           set('sfDate', baseDate); set('sfPreacher', ''); set('sfPassage', ''); set('sfTitle', ''); set('sfContent', ''); set('sfApplication', '');
-          el.querySelectorAll('textarea').forEach(ta => { ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 80) + 'px'; });
+          el.querySelectorAll('textarea').forEach(ta => this.growTA(ta));
           if (bar) bar.hidden = true;
         });
         // 화면을 떠나거나 앱이 닫히기 직전에 대기 중인 저장을 바로 기록한다
@@ -223,6 +352,20 @@ const Sermon = {
   }
 
 };
+
+// v1.2.95: 가상 키보드가 올라오거나 내려가는 등 보이는 영역(visualViewport)이 바뀌어도 현재 입력 줄을 다시 맞춘다
+(function bindSermonCaretViewport() {
+  const relayout = () => {
+    const t = document.activeElement;
+    if (t && t.tagName === 'TEXTAREA' && t.closest && t.closest('.sermon-form')) Sermon.scheduleUpdate(t, false);
+  };
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', relayout);
+    window.visualViewport.addEventListener('scroll', relayout);
+  }
+  window.addEventListener('resize', relayout);
+  document.addEventListener('selectionchange', relayout);
+})();
 
 const SermonView = {
   q: '',
@@ -367,12 +510,10 @@ const SermonView = {
   bindNew(root) {
     const form = $('.sermon-form', root);
     const bar = $('#snDraftBar', root);
-    const grow = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 80) + 'px'; };
-    const onEdit = (e) => {
+    const onEdit = () => {
       const val = this.newValues(root);
       Sermon.writeDraft(val);
       if (bar) bar.hidden = !Sermon.draftHasContent(val);
-      if (e && e.target && e.target.tagName === 'TEXTAREA') grow(e.target);
     };
     if (form) {
       form.addEventListener('input', onEdit);
@@ -380,7 +521,8 @@ const SermonView = {
     }
     root.querySelectorAll('.sermon-form textarea').forEach(ta => {
       ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.saveNew(root); } });
-      grow(ta);
+      Sermon.bindTA(ta); // v1.2.95: 자동 높이 + 현재 입력 줄 자동 추적 (모달 설교 편집 창과 같은 공용 도우미)
+      Sermon.growTA(ta);
     });
   },
 
@@ -388,7 +530,7 @@ const SermonView = {
     Sermon.clearDraft();
     const set = (k, v) => { const i = root.querySelector(`[data-sf="${k}"]`); if (i) i.value = v; };
     set('date', D.today()); set('preacher', ''); set('passage', ''); set('title', ''); set('content', ''); set('application', '');
-    root.querySelectorAll('.sermon-form textarea').forEach(ta => { ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight, 80) + 'px'; });
+    root.querySelectorAll('.sermon-form textarea').forEach(ta => Sermon.growTA(ta));
     const bar = $('#snDraftBar', root); if (bar) bar.hidden = true;
   },
 
